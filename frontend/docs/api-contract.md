@@ -342,6 +342,14 @@ Idempotency-Key: trip-1794582371070-u5qfir
 积分   awardedPoints = floor(reductionKg × pointsRatio)          // 负数取 0
 ```
 
+**取整必须按十进制定点算，不要用 `+1e-9` 之类的 epsilon 修浮点误差。**
+理由：epsilon 会把"略低于整数"的合法结果抬成整数，等于给用户多发积分。
+反例（评审实测）：`baseFactor=1.100000`、`modeFactor=0.098999`、`pointsRatio=1`、`distanceKm=0.999`，
+精确积分是 `0.999 × 1.001001 × 1 = 0.999999999`，应得 **0 分**；`floor(x + 1e-9)` 却给 1 分。
+建议实现：把三个因子与里程按十进制字面量转成「整数 + 10^n 缩放」的 `BigInt`，
+做 `(d×Δ×r) / 10^n` 的整数除法（向零截断后再处理负数），不要中途经过 `double`。
+同时要保证"恰为整数不丢分"：`2km × (0.2−0.05) × 10 = 3` 必须正好 3 分。
+
 参考因子（来自核算规则表 `carbon_rule`，以规则表为准）：
 
 | 出行方式 | modeFactor |

@@ -68,6 +68,45 @@ function selectRuleFor(mode: TripMode, atIso: string): CarbonRule {
   return hits.sort((a, b) => ruleTimeMs(b.effectiveFrom) - ruleTimeMs(a.effectiveFrom))[0]
 }
 
+/**
+ * 十进制字面量 → (整数, 10^小数位)。
+ * 积分不能"先浮点乘再加个 epsilon 修误差"：评审 P2 举的例子
+ * 0.999 × (1.100000 − 0.098999) × 1 精确值是 0.999999999，floor 应为 0，
+ * 而 +1e-9 会把它抬成 1 —— 合法输入被多发 1 分。所以这里按十进制定点做整数除法。
+ */
+function decimalParts(value: number): { n: bigint; scale: bigint } {
+  const s = String(value)
+  if (!/^-?\d+(\.\d+)?$/.test(s)) {
+    // 科学计数法（1e-7 这类）业务上不会出现，退回 12 位定点保底
+    const scale = 10n ** 12n
+    return { n: BigInt(Math.round(value * 1e12)), scale }
+  }
+  const neg = s.startsWith('-')
+  const body = neg ? s.slice(1) : s
+  const [int, frac = ''] = body.split('.')
+  const digits = (int + frac).replace(/^0+(?=\d)/, '')
+  const n = BigInt(digits === '' ? '0' : digits)
+  return { n: neg ? -n : n, scale: 10n ** BigInt(frac.length) }
+}
+
+/**
+ * 积分 = floor(里程 × (基准因子 − 方式因子) × 积分比例)，全程用 BigInt 做十进制精确运算。
+ * 不用浮点乘法 + epsilon：epsilon 会把"略低于整数"的合法结果抬高一分，也会改变业务结果。
+ */
+function floorPoints(distanceKm: number, baseFactor: number, modeFactor: number, pointsRatio: number): number {
+  const d = decimalParts(distanceKm)
+  const b = decimalParts(baseFactor)
+  const m = decimalParts(modeFactor)
+  const r = decimalParts(pointsRatio)
+  // 减排量 = d.n/d.scale × (b.n/b.scale − m.n/m.scale)，再乘 r.n/r.scale
+  const num = d.n * (b.n * m.scale - m.n * b.scale) * r.n
+  const den = d.scale * b.scale * m.scale * r.scale
+  if (den === 0n) return 0
+  let q = num / den
+  if (num % den !== 0n && num < 0n) q -= 1n // BigInt 除法向零截断，负数要再减一才是 floor
+  return q > 0n ? Number(q) : 0
+}
+
 let trips: TripDetail[] = []
 let flows: PointsFlow[] = []
 let orders: Order[] = []
@@ -866,7 +905,9 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
     // 快照写选中规则的全部因子/系数/版本；之后的规则变更不得影响已落库的旧行程。
     const rule = selectRuleFor(body.mode, body.endTime)
     const reductionKg = distanceKm * (rule.baseFactor - rule.modeFactor)
-    const awardedPoints = Math.max(0, Math.floor(reductionKg * rule.pointsRatio + 1e-9))
+    // 积分用十进制定点整数除法取整：不要写成 Math.floor(x * ratio + 1e-9)，
+    // 固定 epsilon 会把"略低于整数"的合法结果抬高一分（评审 P2 的 0.999999999 案例）。
+    const awardedPoints = floorPoints(distanceKm, rule.baseFactor, rule.modeFactor, rule.pointsRatio)
     // 业务主键由**服务端**生成，和前端传的 clientTripId 是两回事：
     // clientTripId 只用于幂等去重，绝不能当成 tripId 用（否则详情页拿它去查会 404）。
     // 也必须跨用户唯一：用 allOwners() 汇总全域编号 + 全局游标，而不是 trips.length

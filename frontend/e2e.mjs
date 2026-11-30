@@ -1034,6 +1034,55 @@ await ev(PAGE_HELPERS)
 const mallText = await ev(`__t.text()`)
 check('新商品在用户端商城可见（上架即时生效）', String(mallText).includes(newProductName), newProductName)
 
+console.log('\n=== 19. 积分取整：略低于整数不得进分，恰为整数不得丢分（评审 P2）===')
+
+// 评审复现用例：BIKE 规则 base=1.100000 / mode=0.098999 / ratio=1，0.999km 的精确积分是
+// 0.999 × 1.001001 × 1 = 0.999999999 → floor 必须为 0。旧写法 +1e-9 会返回 1 分。
+await login('admin', '123456', true)
+const edgeSoon = isoSec(new Date(Date.now() + 2 * 1000))
+const bikeEdgeRule = await ev(
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'BIKE', baseFactor:1.1, modeFactor:0.098999, pointsRatio:1, effectiveFrom:'${edgeSoon}'}})
+     .then(r => r.ruleId).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('能新增边界用例的骑行规则（ratio=1）', typeof bikeEdgeRule === 'string' && !String(bikeEdgeRule).startsWith('ERR'), String(bikeEdgeRule))
+await wait(3000)
+
+await login('13800138000', '123456', true)
+const almostOne = await ev(
+  `(() => {
+     const end = new Date();
+     const start = new Date(end.getTime() - 10 * 60 * 1000);
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'e2e-edge-' + Date.now()}, body:{
+       clientTripId: 'CT-edge-' + Date.now(), mode: 'BIKE', distanceKm: 0.999,
+       startPlace: '取整边界起点', endPlace: '取整边界终点',
+       startTime: start.toISOString(), endTime: end.toISOString(),
+     }}).then(t => ({reductionKg:t.reductionKg, awardedPoints:t.awardedPoints, pointsRatio:t.pointsRatio}))
+       .catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check(
+  '积分略低于整数必须仍向下取整（0.999999999 → 0 分）',
+  !!almostOne &&
+    Math.abs(Number(almostOne.reductionKg) - 0.999999999) < 1e-9 &&
+    Number(almostOne.awardedPoints) === 0,
+  JSON.stringify(almostOne),
+)
+
+// 恰为整数：公交 base=0.2 / mode=0.05 / ratio=10，2km 的积分是 2 × 0.15 × 10 = 3，必须恰好 3 分
+const exactThree = await ev(
+  `(() => {
+     const end = new Date();
+     const start = new Date(end.getTime() - 10 * 60 * 1000);
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'e2e-edge2-' + Date.now()}, body:{
+       clientTripId: 'CT-edge2-' + Date.now(), mode: 'BUS', distanceKm: 2,
+       startPlace: '整数边界起点', endPlace: '整数边界终点',
+       startTime: start.toISOString(), endTime: end.toISOString(),
+     }}).then(t => ({awardedPoints:t.awardedPoints, pointsRatio:t.pointsRatio}))
+       .catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check('积分恰为整数时不丢分（2km 公交 = 3 分）', !!exactThree && Number(exactThree.awardedPoints) === 3, JSON.stringify(exactThree))
+
 console.log('\n=== 运行时报错 ===')
 check('全程无未捕获异常', runtimeErrors.length === 0, runtimeErrors.slice(0, 3).join(' | '))
 
