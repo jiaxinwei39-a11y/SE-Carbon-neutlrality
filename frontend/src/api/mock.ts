@@ -207,6 +207,30 @@ function nextOrderId(): string {
   return nextGlobalId('order')
 }
 
+/** 本地日期字符串 YYYY-MM-DD（不能用 toISOString：那是 UTC，晚上会差一天） */
+function localDateStr(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** 商品编号：G01、G02…，在已有最大值上加一（真后端是自增主键） */
+function nextProductId(): string {
+  let max = 0
+  for (const p of state.products) {
+    const m = /^G(\d+)$/.exec(p.productId)
+    if (m) max = Math.max(max, Number(m[1]))
+  }
+  return `G${String(max + 1).padStart(2, '0')}`
+}
+
+/** 规则编号：R-生效日-MODE（如 R-20261117-BUS），撞号就加后缀 */
+function nextRuleId(mode: TripMode, effectiveFrom: string): string {
+  const base = `R-${effectiveFrom.replace(/-/g, '')}-${mode}`
+  if (!state.rules.some((r) => r.ruleId === base)) return base
+  let i = 2
+  while (state.rules.some((r) => r.ruleId === `${base}-${i}`)) i += 1
+  return `${base}-${i}`
+}
+
 /**
  * 按订单号跨用户找订单（管理端履约/取消要用）。
  * 订单号全站唯一是本函数的前提；万一真的撞号（历史脏数据），宁可报错也不要
@@ -1150,6 +1174,104 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
     if (next.status !== undefined) p.status = next.status
 
     return ok({ ...p }) as unknown as T
+  }
+
+  /* ---------- 管理端写操作（新增商品 / 新增规则版本） ---------- */
+  if (url === '/admin/products' && method === 'POST') {
+    requireAdmin()
+    const body = (req.body ?? {}) as {
+      name?: string
+      icon?: string
+      points?: number
+      stock?: number
+      desc?: string
+      status?: 'ON' | 'OFF'
+    }
+    const name = (body.name ?? '').trim()
+    if (!name) throw new ApiError('请填写商品名称', 40000, 400)
+    if (name.length > 30) throw new ApiError('商品名称最长 30 个字', 40000, 400)
+    const icon = (body.icon ?? '').trim() || '🎁'
+    if ([...icon].length > 2) throw new ApiError('图标请填 1~2 个字符（建议单个 emoji）', 40000, 400)
+    if (!Number.isInteger(body.points) || Number(body.points) < 1) {
+      throw new ApiError('积分单价必须是大于 0 的整数', 40041, 400)
+    }
+    if (!Number.isInteger(body.stock) || Number(body.stock) < 0) {
+      throw new ApiError('库存必须是不小于 0 的整数', 40042, 400)
+    }
+    const status = body.status ?? 'ON'
+    if (status !== 'ON' && status !== 'OFF') {
+      throw new ApiError('商品状态只能是 ON 或 OFF', 40043, 400)
+    }
+    // 校验全部通过才落库：失败请求不允许留下半条商品
+    const product: Product = {
+      productId: nextProductId(),
+      name,
+      icon,
+      points: Number(body.points),
+      stock: Number(body.stock),
+      status,
+      desc: (body.desc ?? '').trim() || undefined,
+    }
+    state.products.unshift(product)
+    return ok({ ...product }) as unknown as T
+  }
+
+  if (url === '/admin/rules' && method === 'POST') {
+    requireAdmin()
+    const body = (req.body ?? {}) as {
+      mode?: TripMode
+      baseFactor?: number
+      modeFactor?: number
+      pointsRatio?: number
+      effectiveFrom?: string
+      version?: string
+    }
+    const modes: TripMode[] = ['BUS', 'SUBWAY', 'BIKE', 'WALK']
+    const mode = body.mode
+    if (!mode || !modes.includes(mode)) throw new ApiError('出行方式不合法', 40000, 400)
+    const baseFactor = Number(body.baseFactor)
+    const modeFactor = Number(body.modeFactor)
+    if (!Number.isFinite(baseFactor) || baseFactor <= 0 || baseFactor > 10) {
+      throw new ApiError('基准因子必须是 0~10 之间的数字', 40000, 400)
+    }
+    if (!Number.isFinite(modeFactor) || modeFactor < 0) {
+      throw new ApiError('方式因子不能为负', 40000, 400)
+    }
+    if (modeFactor >= baseFactor) {
+      throw new ApiError('方式因子必须小于基准因子，否则减排量会 ≤ 0', 40000, 400)
+    }
+    if (!Number.isInteger(body.pointsRatio) || Number(body.pointsRatio) < 1) {
+      throw new ApiError('积分比例必须是大于 0 的整数', 40000, 400)
+    }
+    const effectiveFrom = (body.effectiveFrom ?? '').trim()
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom)) {
+      throw new ApiError('生效日期格式应为 YYYY-MM-DD', 40000, 400)
+    }
+    // 规则不可追溯：生效日期早于今天就等于要改历史口径，历史行程里只有因子快照，重算必然对不上账
+    if (effectiveFrom < localDateStr()) {
+      throw new ApiError('生效日期不能早于今天：规则不可追溯生效，历史行程按原快照核算', 40909, 409)
+    }
+    // 同一方式同一天只能有一个版本生效，否则区间重叠、无法判定用哪条
+    if (state.rules.some((r) => r.mode === mode && r.effectiveFrom === effectiveFrom)) {
+      throw new ApiError('该出行方式已有同一天生效的规则版本，生效区间不能重叠', 40907, 409)
+    }
+    const version = (body.version ?? '').trim() || `R-${effectiveFrom.slice(0, 7).replace('-', '')}`
+    const rule: CarbonRule = {
+      ruleId: nextRuleId(mode, effectiveFrom),
+      version,
+      mode,
+      baseFactor,
+      modeFactor,
+      pointsRatio: Number(body.pointsRatio),
+      effectiveFrom,
+      status: 'ACTIVE',
+    }
+    // 只归档同一方式的旧版本：新版本从 effectiveFrom 起接管，旧版本区间被收口
+    for (const r of state.rules) {
+      if (r.mode === mode && r.status === 'ACTIVE') r.status = 'ARCHIVED'
+    }
+    state.rules.unshift(rule)
+    return ok({ ...rule }) as unknown as T
   }
 
   throw new ApiError(`mock 未实现的接口：${method} ${url}`, 40400, 404)

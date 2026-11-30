@@ -2,28 +2,126 @@
 import { computed, onMounted, ref } from 'vue'
 import AppCard from '@/components/AppCard.vue'
 import AppTag from '@/components/AppTag.vue'
-import { listRules } from '@/api/admin'
+import AppSelect from '@/components/AppSelect.vue'
+import AppButton from '@/components/AppButton.vue'
+import AppModal from '@/components/AppModal.vue'
+import { createRule, listRules } from '@/api/admin'
 import { errorMessage } from '@/api/http'
 import { fmtKg9 } from '@/utils/format'
-import { modeLabel } from '@/utils/constants'
-import type { CarbonRule } from '@/types'
+import { MODES, MODE_META, modeLabel } from '@/utils/constants'
+import { useToast } from '@/composables/useToast'
+import type { CarbonRule, TripMode } from '@/types'
 
 const rules = ref<CarbonRule[]>([])
 const loading = ref(true)
 const err = ref('')
 
-const active = computed(() => rules.value.filter((r) => r.status === 'ACTIVE'))
-const archived = computed(() => rules.value.filter((r) => r.status === 'ARCHIVED'))
+const active = computed(() =>
+  rules.value
+    .filter((r) => r.status === 'ACTIVE')
+    .slice()
+    .sort((a, b) => (MODES.indexOf(a.mode) - MODES.indexOf(b.mode))),
+)
+const archived = computed(() =>
+  rules.value
+    .filter((r) => r.status === 'ARCHIVED')
+    .slice()
+    .sort((a, b) => (a.effectiveFrom < b.effectiveFrom ? 1 : -1)),
+)
+
+/** 某个已归档版本的区间终点：同方式里比它更晚的那个版本（没有则一直是它的 */
+function closedAt(r: CarbonRule): string {
+  const newer = rules.value
+    .filter((x) => x.mode === r.mode && x.effectiveFrom > r.effectiveFrom)
+    .sort((a, b) => (a.effectiveFrom < b.effectiveFrom ? -1 : 1))[0]
+  return newer ? `${newer.effectiveFrom} 前` : '被新版本替代'
+}
 
 async function load() {
   loading.value = true
   err.value = ''
   try {
-    rules.value = await listRules()
+    // 注意：必须拷贝成新数组/新对象。
+    // mock 的 listRules() 直接返回内部的 rules 数组引用，新增规则时是「就地 unshift」，
+    // 引用没变 → ref 认为没变化 → 保存成功后表格不刷新（这个 bug 就是 e2e 抓到的）。
+    const list = await listRules()
+    rules.value = list.map((r) => ({ ...r }))
   } catch (e) {
     err.value = errorMessage(e, '规则加载失败')
   } finally {
     loading.value = false
+  }
+}
+
+/* ---------------- 新增规则版本 ---------------- */
+const { toast } = useToast()
+const createOpen = ref(false)
+const saving = ref(false)
+const formErr = ref('')
+
+const modeOptions = MODES.map((m) => ({ value: m, label: `${MODE_META[m].icon} ${MODE_META[m].label}` }))
+
+const form = ref({
+  mode: 'BUS' as TripMode,
+  baseFactor: 0.2 as number,
+  modeFactor: 0.05 as number,
+  pointsRatio: 10 as number,
+  effectiveFrom: '',
+  version: '',
+})
+
+/** 该方式当前生效的版本：新版本保存后它会被归档 */
+const currentActive = computed(() => rules.value.find((r) => r.mode === form.value.mode && r.status === 'ACTIVE'))
+
+function localToday(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function openCreate() {
+  form.value = {
+    mode: 'BUS',
+    baseFactor: 0.2,
+    modeFactor: 0.05,
+    pointsRatio: 10,
+    // 默认今天：规则不可追溯，过去日期会被后端 40909 拒绝
+    effectiveFrom: localToday(),
+    version: '',
+  }
+  formErr.value = ''
+  createOpen.value = true
+}
+
+async function submitCreate() {
+  const f = form.value
+  // 本地只做"必然错"的拦截，口径判断（追溯/重叠/因子合理性）交给服务端，避免两套规则
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.effectiveFrom)) {
+    formErr.value = '请选择生效日期'
+    return
+  }
+  if (!Number.isInteger(Number(f.pointsRatio)) || Number(f.pointsRatio) < 1) {
+    formErr.value = '积分比例必须是大于 0 的整数'
+    return
+  }
+  saving.value = true
+  formErr.value = ''
+  try {
+    const created = await createRule({
+      mode: f.mode,
+      baseFactor: Number(f.baseFactor),
+      modeFactor: Number(f.modeFactor),
+      pointsRatio: Number(f.pointsRatio),
+      effectiveFrom: f.effectiveFrom,
+      version: f.version.trim() || undefined,
+    })
+    createOpen.value = false
+    toast(`已新增规则版本 ${created.ruleId}，旧版本自动归档`)
+    await load()
+  } catch (e) {
+    // 40907 区间重叠 / 40909 不可追溯：直接把后端原话展示给运营看
+    formErr.value = errorMessage(e, '保存失败，请重试')
+  } finally {
+    saving.value = false
   }
 }
 
@@ -38,12 +136,12 @@ onMounted(load)
         <h1>核算规则</h1>
         <p>规则按版本管理，历史行程必须能对上当时使用的版本</p>
       </div>
-      <span class="tag tag-gray">只读 · 规则维护排期 v1.1</span>
+      <AppButton variant="primary" @click="openCreate">新增规则版本</AppButton>
     </div>
 
     <div class="notice">
-      本页 v1 只读：修改因子会改变历史行程的核算口径，需要「版本 + 生效时间 + 审核留痕」一整套流程，
-      v1.1 通过独立流程维护，绝不直接改历史版本数值 —— 否则账就算不平。
+      只允许「新增版本」，不允许改历史数值：保存后同一出行方式的旧版本自动归档，新版本从生效日期起接管；
+      已发生的行程保存的是当时的因子快照，不会被重新核算。生效日期早于今天会被拒绝（规则不可追溯）。
     </div>
 
     <div v-if="loading" class="card"><div v-for="i in 5" :key="i" class="skel skel-row"></div></div>
@@ -64,7 +162,7 @@ onMounted(load)
                 <th class="r">基准因子</th>
                 <th class="r">方式因子</th>
                 <th class="r">积分比例</th>
-                <th>生效日期</th>
+                <th>生效区间</th>
                 <th>状态</th>
               </tr>
             </thead>
@@ -76,7 +174,7 @@ onMounted(load)
                 <td class="r num">{{ fmtKg9(r.baseFactor) }}</td>
                 <td class="r num">{{ fmtKg9(r.modeFactor) }}</td>
                 <td class="r num">{{ r.pointsRatio }} 分/kg</td>
-                <td class="mono">{{ r.effectiveFrom }}</td>
+                <td class="hint">{{ r.effectiveFrom }} 起 · 长期有效</td>
                 <td><AppTag tone="green">生效中</AppTag></td>
               </tr>
             </tbody>
@@ -84,7 +182,7 @@ onMounted(load)
         </div>
       </AppCard>
 
-      <AppCard title="历史版本" hint="只读，用于追溯" tight style="margin-top: 16px">
+      <AppCard title="历史版本" hint="只读，用于追溯当时用的是哪一版" tight style="margin-top: 16px">
         <div class="table-wrap">
           <table class="table">
             <thead>
@@ -94,7 +192,7 @@ onMounted(load)
                 <th>出行方式</th>
                 <th class="r">基准因子</th>
                 <th class="r">方式因子</th>
-                <th>生效日期</th>
+                <th>生效区间</th>
                 <th>状态</th>
               </tr>
             </thead>
@@ -105,7 +203,7 @@ onMounted(load)
                 <td>{{ modeLabel(r.mode) }}</td>
                 <td class="r num">{{ fmtKg9(r.baseFactor) }}</td>
                 <td class="r num">{{ fmtKg9(r.modeFactor) }}</td>
-                <td class="mono">{{ r.effectiveFrom }}</td>
+                <td class="hint">{{ r.effectiveFrom }} 起 → {{ closedAt(r) }}</td>
                 <td><AppTag tone="gray">已归档</AppTag></td>
               </tr>
             </tbody>
@@ -113,5 +211,74 @@ onMounted(load)
         </div>
       </AppCard>
     </template>
+
+    <AppModal
+      v-model="createOpen"
+      title="新增规则版本"
+      subtitle="只新增、不改历史；保存后同方式的旧版本自动归档"
+      :closeable="!saving"
+      wide
+    >
+      <div class="stack">
+        <div class="field">
+          <label>出行方式<span class="req">*</span></label>
+          <AppSelect v-model="form.mode" :options="modeOptions" />
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="rule-base">基准排放因子（kgCO₂e/km）<span class="req">*</span></label>
+            <input id="rule-base" v-model.number="form.baseFactor" class="input num" type="number" step="0.000001" min="0" />
+            <p class="hint">当前口径 0.200000</p>
+          </div>
+          <div class="field">
+            <label for="rule-mode-factor">该方式排放因子（kgCO₂e/km）<span class="req">*</span></label>
+            <input
+              id="rule-mode-factor"
+              v-model.number="form.modeFactor"
+              class="input num"
+              type="number"
+              step="0.000001"
+              min="0"
+            />
+            <p class="hint">必须小于基准因子；公交 0.05、地铁 0.03、骑行/步行 0</p>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="rule-ratio">积分比例（分/kg）<span class="req">*</span></label>
+            <input id="rule-ratio" v-model.number="form.pointsRatio" class="input num" type="number" step="1" min="1" />
+            <p class="hint">减排量 × 该比例，向下取整</p>
+          </div>
+          <div class="field">
+            <label for="rule-from">生效日期<span class="req">*</span></label>
+            <input id="rule-from" v-model="form.effectiveFrom" class="input" type="date" />
+            <p class="hint">不能早于今天（规则不可追溯）</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rule-version">版本号（选填）</label>
+          <input id="rule-version" v-model="form.version" class="input" type="text" placeholder="留空自动生成，如 R-202612" />
+        </div>
+
+        <div class="notice" style="margin: 0">
+          <b>生效区间预览：</b>新版本 <span class="mono">{{ form.effectiveFrom || '—' }}</span> 起长期有效；
+          <template v-if="currentActive">
+            {{ modeLabel(currentActive.mode) }}当前版本 <span class="mono">{{ currentActive.ruleId }}</span> 的区间将被收口为
+            <span class="mono">{{ currentActive.effectiveFrom }}</span> 起 → <span class="mono">{{ form.effectiveFrom || '新版本生效' }}</span> 前。
+          </template>
+          <template v-else>{{ modeLabel(form.mode) }}暂无生效版本，保存后直接生效。</template>
+        </div>
+
+        <p v-if="formErr" class="err-msg">{{ formErr }}</p>
+      </div>
+
+      <template #footer>
+        <AppButton variant="secondary" :disabled="saving" @click="createOpen = false">取消</AppButton>
+        <AppButton variant="primary" :loading="saving" @click="submitCreate">保存新版本</AppButton>
+      </template>
+    </AppModal>
   </div>
 </template>

@@ -1,4 +1,4 @@
-﻿# 前端 → 后端 接口变更单
+# 前端 → 后端 接口变更单
 
 | 项目 | 内容 |
 | --- | --- |
@@ -99,17 +99,19 @@ Authorization: Bearer <admin token>
 
 | 接口 | 当前状态 |
 | --- | --- |
-| `POST /admin/products`（新增商品） | **后端已实现**，前端页面排期 v1.1（不是"后端没做"） |
-| `PUT /admin/products/{id}`（改名称/描述/图文） | 后端已有，但**全量必填**；前端页面未做 |
+| `POST /admin/products`（新增商品） | **前后端均已实现**（2026-11-30 前端接入完成，见契约 §3.19） |
+| `PUT /admin/products/{id}`（改名称/描述/图文） | 后端已有，但**全量必填**；前端仍不发 PUT（改价/库存/上下架走 PATCH），改名称/图文页面未做 |
 | `POST /admin/products/{id}/status` | 后端已有；契约仍以 `PATCH /admin/products/{id}` 为准 |
 | `POST /admin/products/{id}/stock` | 后端已有；契约仍以 `PATCH /admin/products/{id}` 为准 |
-| `POST /admin/rules`（新增规则版本） | **后端已实现**，前端页面排期 v1.1 |
+| `POST /admin/rules`（新增规则版本） | **前后端均已实现**（2026-11-30 前端接入完成，见契约 §3.20） |
 | `POST /admin/users/{id}/status`（用户启停） | **P1 后续**，不在本阶段 P0 范围，不阻塞验收 |
 | `POST /auth/register`（注册） | **前后端均已实现**（2026-11-17 前端接入完成，见契约 §3.1.1） |
 
-> **口径提醒（2026-11-17）**：上面"前端页面排期 v1.1"指的是**前端页面**没做，
-> 不是后端没实现——后端在 `gts-backend` 里已经有 `POST /admin/products`、`POST /admin/rules`、`POST /auth/register`。
-> 评审/组会时别把"前端未做页面"误读成"实现了不该做的功能"。
+> **口径提醒（2026-11-30 更新）**：`POST /admin/products` 与 `POST /admin/rules` 的前端页面已在
+> 2026-11-30 补齐（商品管理右上「新增商品」、核算规则右上「新增规则版本」），P0 的两个缺口闭合。
+> 仍属 P1：商品图片上传 / 删除、用户启停、规则审计留痕。
+> 新增规则版本必须**不可追溯**（`effectiveFrom` 早于服务端当天 → `40909`）、**同方式同日不得重叠**（`40907`），
+> 后端在 `AdminController`/`AdminService` 里要和 Mock 保持一致，否则前端页面会出现"提交成功但历史账不平"。
 
 > **商品更新以 `PATCH` 为准（2026-11-17 与后端确认选 A，已随 #31 落地）**：契约只保留
 > `PATCH /admin/products/{productId}` 局部更新（`{points?, stock?, status?}`）。
@@ -166,7 +168,7 @@ VITE_DATA_SOURCE=api
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
-切完我会重跑 `npm run e2e`（110 条断言），后端只要按本文实现，断言应全绿。
+切完我会重跑 `npm run e2e`（123 条断言），后端只要按本文实现，断言应全绿。
 
 ---
 

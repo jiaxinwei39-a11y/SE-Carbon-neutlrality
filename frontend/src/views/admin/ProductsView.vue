@@ -5,7 +5,7 @@ import AppTag from '@/components/AppTag.vue'
 import AppSelect from '@/components/AppSelect.vue'
 import AppButton from '@/components/AppButton.vue'
 import AppModal from '@/components/AppModal.vue'
-import { listAdminProducts, updateProduct } from '@/api/admin'
+import { listAdminProducts, createProduct, updateProduct } from '@/api/admin'
 import { errorMessage } from '@/api/http'
 import { fmtPoints } from '@/utils/format'
 import { useToast } from '@/composables/useToast'
@@ -96,6 +96,53 @@ async function toggleStatus(p: Product) {
 }
 
 onMounted(load)
+
+/* ---------------- 新增商品 ---------------- */
+const createOpen = ref(false)
+const creating = ref(false)
+const createErr = ref('')
+const createForm = ref({ name: '', icon: '🎁', points: 500, stock: 10, desc: '' })
+
+function openCreate() {
+  createForm.value = { name: '', icon: '🎁', points: 500, stock: 10, desc: '' }
+  createErr.value = ''
+  createOpen.value = true
+}
+
+async function submitCreate() {
+  const f = createForm.value
+  // 本地只挡必然非法的输入，单价/库存的最终判定在服务端（40041/40042）
+  if (!f.name.trim()) {
+    createErr.value = '请填写商品名称'
+    return
+  }
+  if (!Number.isInteger(Number(f.points)) || Number(f.points) < 1) {
+    createErr.value = '积分单价必须是大于 0 的整数'
+    return
+  }
+  if (!Number.isInteger(Number(f.stock)) || Number(f.stock) < 0) {
+    createErr.value = '库存必须是不小于 0 的整数'
+    return
+  }
+  creating.value = true
+  createErr.value = ''
+  try {
+    const created = await createProduct({
+      name: f.name.trim(),
+      icon: f.icon.trim() || '🎁',
+      points: Number(f.points),
+      stock: Number(f.stock),
+      desc: f.desc.trim() || undefined,
+    })
+    createOpen.value = false
+    toast(`已新增商品：${created.name}（${created.productId}）`)
+    await load()
+  } catch (e) {
+    createErr.value = errorMessage(e, '新增失败，请重试')
+  } finally {
+    creating.value = false
+  }
+}
 </script>
 
 <template>
@@ -104,10 +151,13 @@ onMounted(load)
       <div>
         <p class="crumb">管理端 / <b>商品管理</b></p>
         <h1>商品管理</h1>
-        <p>可改积分单价与库存、可上下架；名称与图文维护仍在 P1</p>
+        <p>可新增商品、改积分单价与库存、上下架；图片上传仍属 P1</p>
       </div>
-      <div style="width: 160px">
-        <AppSelect v-model="status" :options="statusOptions" @update:model-value="load" />
+      <div style="display: flex; gap: 8px; align-items: center">
+        <div style="width: 160px">
+          <AppSelect v-model="status" :options="statusOptions" @update:model-value="load" />
+        </div>
+        <AppButton variant="primary" @click="openCreate">新增商品</AppButton>
       </div>
     </div>
 
@@ -182,6 +232,51 @@ onMounted(load)
       <template #footer>
         <AppButton variant="secondary" :disabled="saving" @click="editOpen = false">取消</AppButton>
         <AppButton variant="primary" :loading="saving" @click="submitEdit">保存</AppButton>
+      </template>
+    </AppModal>
+
+    <AppModal
+      v-model="createOpen"
+      title="新增商品"
+      subtitle="新增后默认上架，用户端立刻可见；也可先下架，等配好再上"
+      :closeable="!creating"
+      wide
+    >
+      <div class="stack">
+        <div class="row2">
+          <div class="field">
+            <label for="new-name">商品名称<span class="req">*</span></label>
+            <input id="new-name" v-model="createForm.name" class="input" type="text" placeholder="例如 定制环保帆布袋" maxlength="30" />
+          </div>
+          <div class="field">
+            <label for="new-icon">图标</label>
+            <input id="new-icon" v-model="createForm.icon" class="input" type="text" placeholder="🎁" maxlength="2" />
+            <p class="hint">建议单个 emoji，库表是 VARCHAR(255)</p>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label for="new-points">所需积分<span class="req">*</span></label>
+            <input id="new-points" v-model.number="createForm.points" class="input num" type="number" min="1" step="1" />
+          </div>
+          <div class="field">
+            <label for="new-stock">初始库存<span class="req">*</span></label>
+            <input id="new-stock" v-model.number="createForm.stock" class="input num" type="number" min="0" step="1" />
+            <p class="hint">0 表示暂时兑完，用户端置灰但仍可见</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="new-desc">说明（选填）</label>
+          <input id="new-desc" v-model="createForm.desc" class="input" type="text" placeholder="例如 校内咖啡店通用，有效期 30 天" />
+        </div>
+
+        <p v-if="createErr" class="err-msg">{{ createErr }}</p>
+      </div>
+      <template #footer>
+        <AppButton variant="secondary" :disabled="creating" @click="createOpen = false">取消</AppButton>
+        <AppButton variant="primary" :loading="creating" @click="submitCreate">新增</AppButton>
       </template>
     </AppModal>
   </div>

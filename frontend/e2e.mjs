@@ -1,4 +1,4 @@
-﻿// 端到端回归：把「答辩前要人工点一遍」的链路自动化
+// 端到端回归：把「答辩前要人工点一遍」的链路自动化
 // 用法：先起无头 Chrome（带 --remote-debugging-port），再 `node e2e.mjs <port>`
 // 任一断言失败 → 进程退出码 1，可以直接接进 CI
 const PORT = Number(process.argv[2] || 9231)
@@ -816,6 +816,130 @@ check('B 的单仍是「已取消」，没被 A 的履约波及', orderBState ==
 
 // 回到演示账号，避免影响收尾断言
 await login('13800138000', '123456', true)
+
+console.log('\n=== 15. 规则维护（新增版本 / 不可追溯 / 区间重叠）===')
+
+const pad2 = (n) => String(n).padStart(2, '0')
+const fmtDay = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+const todayStr = fmtDay(new Date())
+const yesterdayStr = fmtDay(new Date(Date.now() - 86400000))
+
+await login('admin', '123456', true)
+await ev(`location.hash = '#/admin/rules'`)
+await wait(1400)
+await ev(PAGE_HELPERS)
+
+const rulesBefore = await ev(
+  `__carbonDebug.call({url:'/admin/rules'}).then(rs => ({
+     total: rs.length,
+     active: rs.filter(r => r.status === 'ACTIVE').length,
+   }))`,
+)
+check('规则页初始：四种出行方式各有一条生效版本', !!rulesBefore && rulesBefore.active === 4, JSON.stringify(rulesBefore))
+
+const openRuleForm = await ev(`__t.click('新增规则版本')`)
+await wait(500)
+const ruleModalOpen = await ev(`!!document.querySelector('.modal.on')`)
+check('有「新增规则版本」入口且能打开表单', openRuleForm === 'OK' && ruleModalOpen === true, String(openRuleForm))
+
+// 规则不可追溯：过去日期必须被后端拒绝（40909），页面要原样展示后端理由
+await ev(`__t.fill('#rule-from', '${yesterdayStr}')`)
+await ev(`__t.click('保存新版本', '.modal.on')`)
+await wait(900)
+const pastErr = await ev(`document.querySelector('.modal.on .err-msg')?.innerText.trim() || ''`)
+check(
+  '生效日期早于今天被拒绝（40909 不可追溯）',
+  /不可追溯|不能早于今天/.test(String(pastErr)),
+  String(pastErr),
+)
+
+// 今天生效的新版本：保存成功，同方式旧版本自动归档
+await ev(`__t.fill('#rule-from', '${todayStr}')`)
+await ev(`__t.fill('#rule-mode-factor', '0.048')`)
+await ev(`__t.click('保存新版本', '.modal.on')`)
+await wait(1400)
+const ruleToast = await ev(`__t.toast()`)
+check('新增规则版本成功并有提示', /新增规则版本/.test(String(ruleToast)), String(ruleToast))
+
+const rulesAfter = await ev(
+  `__carbonDebug.call({url:'/admin/rules'}).then(rs => ({
+     total: rs.length,
+     active: rs.filter(r => r.status === 'ACTIVE').length,
+     bus: rs.find(r => r.mode === 'BUS' && r.status === 'ACTIVE'),
+   }))`,
+)
+check(
+  '新增版本后仍是四种方式各一条生效（旧版本被归档）',
+  !!rulesAfter && rulesAfter.active === 4 && rulesAfter.total === rulesBefore.total + 1,
+  JSON.stringify({ before: rulesBefore, after: { total: rulesAfter.total, active: rulesAfter.active } }),
+)
+check(
+  '新的公交版本按 0.048 生效',
+  !!rulesAfter?.bus && Math.abs(Number(rulesAfter.bus.modeFactor) - 0.048) < 1e-9,
+  JSON.stringify(rulesAfter?.bus && { ruleId: rulesAfter.bus.ruleId, modeFactor: rulesAfter.bus.modeFactor }),
+)
+// 页面刷新是异步的（提交成功 → toast → load()），轮询等新行出现，避免偶发假红
+let ruleRowSeen = false
+for (let i = 0; i < 12 && !ruleRowSeen; i++) {
+  const rowsNow = await ev(`__t.rows()`)
+  ruleRowSeen =
+    Array.isArray(rowsNow) && rowsNow.some((r) => String(r).includes(String(rulesAfter?.bus?.ruleId)))
+  if (!ruleRowSeen) await wait(300)
+}
+check('规则表里能看到新版本编号', ruleRowSeen, String(rulesAfter?.bus?.ruleId))
+
+// 同方式同一天再来一条：区间重叠必须报 40907
+await ev(`__t.click('新增规则版本')`)
+await wait(600)
+await ev(`__t.fill('#rule-from', '${todayStr}')`)
+await ev(`__t.click('保存新版本', '.modal.on')`)
+await wait(900)
+const dupErr = await ev(`document.querySelector('.modal.on .err-msg')?.innerText.trim() || ''`)
+check('同方式同一天再建被拒绝（40907 区间重叠）', /重叠/.test(String(dupErr)), String(dupErr))
+await ev(`__t.click('取消', '.modal.on')`)
+await wait(300)
+
+console.log('\n=== 16. 商品新增（#13 P0）===')
+
+await ev(`location.hash = '#/admin/products'`)
+await wait(1300)
+await ev(PAGE_HELPERS)
+const openProductForm = await ev(`__t.click('新增商品')`)
+await wait(500)
+check('有「新增商品」入口且能打开表单', openProductForm === 'OK' && (await ev(`!!document.querySelector('.modal.on')`)), String(openProductForm))
+
+const newProductName = '测试礼品-' + String(Date.now()).slice(-5)
+await ev(`__t.fill('#new-name', '${newProductName}')`)
+await ev(`__t.fill('#new-points', '520')`)
+await ev(`__t.fill('#new-stock', '3')`)
+await ev(`__t.click('新增', '.modal.on')`)
+await wait(1300)
+const productToast = await ev(`__t.toast()`)
+check('新增商品成功并有提示', /已新增商品/.test(String(productToast)), String(productToast))
+
+const productRows = await ev(`__t.rows()`)
+check(
+  '商品表里出现刚新增的商品',
+  Array.isArray(productRows) && productRows.some((r) => String(r).includes(newProductName) && /G\d{2,}/.test(String(r))),
+  newProductName,
+)
+const newProduct = await ev(
+  `__carbonDebug.call({url:'/admin/products', query:{page:1, size:50}})
+     .then(p => p.items.find(x => x.name === '${newProductName}'))`,
+)
+check(
+  '新商品默认上架、单价与库存按填写值落库',
+  !!newProduct && newProduct.status === 'ON' && Number(newProduct.points) === 520 && Number(newProduct.stock) === 3,
+  JSON.stringify(newProduct && { id: newProduct.productId, points: newProduct.points, stock: newProduct.stock, status: newProduct.status }),
+)
+
+// 用户端立刻可见（商城列表读的是同一份 mock 数据）
+await login('13800138000', '123456', true)
+await ev(`location.hash = '#/app/mall'`)
+await wait(1400)
+await ev(PAGE_HELPERS)
+const mallText = await ev(`__t.text()`)
+check('新商品在用户端商城可见（上架即时生效）', String(mallText).includes(newProductName), newProductName)
 
 console.log('\n=== 运行时报错 ===')
 check('全程无未捕获异常', runtimeErrors.length === 0, runtimeErrors.slice(0, 3).join(' | '))

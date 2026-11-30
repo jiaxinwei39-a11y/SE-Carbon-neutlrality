@@ -482,6 +482,35 @@ paths:
                       data:
                         type: array
                         items: { $ref: "#/components/schemas/CarbonRule" }
+    post:
+      tags: [admin]
+      summary: 新增规则版本（2026-11-30，#13 P0）
+      description: |
+        只追加版本，不改历史：新增成功后同方式的旧 ACTIVE 版本自动转 ARCHIVED。
+        effectiveFrom 早于服务器当天 → 40909（不可追溯生效）；同方式同一天已有版本 → 40907（区间重叠）。
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateRulePayload" }
+      responses:
+        "200":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ApiResult"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/CarbonRule" }
+        "400":
+          description: 40000 参数非法（mode/因子区间/pointsRatio/日期格式）
+        "403":
+          description: 40301 非管理员
+        "409":
+          description: 40907 区间重叠 / 40909 不可追溯生效
 
   /admin/products:
     get:
@@ -508,6 +537,33 @@ paths:
                               items:
                                 type: array
                                 items: { $ref: "#/components/schemas/Product" }
+    post:
+      tags: [admin]
+      summary: 新增商品（2026-11-30，#13 P0）
+      description: |
+        productId 由服务端生成；status 缺省为 ON，上架后用户端商城立即可见。
+        先校验全部字段再落库：points 非正整数 → 40041，stock 非非负整数 → 40042，status 非法 → 40043。
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateProductPayload" }
+      responses:
+        "200":
+          description: 新增成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/ApiResult"
+                  - type: object
+                    properties:
+                      data: { $ref: "#/components/schemas/Product" }
+        "400":
+          description: 40000 / 40041 / 40042 / 40043
+        "403":
+          description: 40301 非管理员
 
   /admin/products/{productId}:
     patch:
@@ -818,6 +874,28 @@ components:
         stock: { type: integer }
         status: { type: string, enum: [ON, OFF] }
         desc: { type: string }
+
+    CreateProductPayload:
+      type: object
+      required: [name, points, stock]
+      properties:
+        name: { type: string, maxLength: 30 }
+        icon: { type: string, description: "默认 🎁；超过 2 个字符（含 emoji 组合）返回 40000" }
+        points: { type: integer, minimum: 1, description: "非正整数 → 40041" }
+        stock: { type: integer, minimum: 0, description: "非非负整数 → 40042" }
+        desc: { type: string }
+        status: { type: string, enum: [ON, OFF], description: "缺省 ON；非法值 → 40043" }
+
+    CreateRulePayload:
+      type: object
+      required: [mode, baseFactor, modeFactor, pointsRatio, effectiveFrom]
+      properties:
+        mode: { $ref: "#/components/schemas/TripMode" }
+        baseFactor: { type: number, minimum: 0, maximum: 10 }
+        modeFactor: { type: number, minimum: 0, description: "必须小于 baseFactor" }
+        pointsRatio: { type: integer, minimum: 1 }
+        effectiveFrom: { type: string, format: date, description: "早于服务器当天 → 40909；同方式同日重复 → 40907" }
+        version: { type: string, description: "可选，缺省由服务端生成" }
 
     Order:
       type: object
