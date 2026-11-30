@@ -118,29 +118,35 @@
 
 管理规则变更必须锁定 `rule_mode_lock` 对应行，重新校验同方式区间并原子结束旧区间/插入新版本；行程事务按结束时间读取已提交规则并保存快照。业务和 DB 均校验非负、取值范围、身份权限；涉及数据库约束无法表达的区间、状态转换等使用事务和应用校验。事务锁、隔离级别和并发逻辑在真实数据库上做集成测试后才可认定有效。
 
-## 4 API 草案
+## 4 API 约定
 
-统一 `/api` 前缀、JSON、UTF-8；成功响应 `{"code":"OK","message":"成功","data":...}`，错误 `{"code":"...","message":"...","data":null}`。金额、主键按字符串返回，时间使用带时区的 ISO 8601；列表使用 `page`（从1开始）、`size`（建议1–100），返回 `items,total,page,size`。非匿名请求先验身份及状态再按角色与资源归属授权；未认证 401，无权限 403，校验错误 400，不存在 404，状态/幂等冲突 409。会话方案（Cookie/Token）、CSRF、跨域及过期策略待技术评审，不在此假定已实现。
+以 [接口契约 v2](api-contract.md) 为唯一依据（2026-11-17 冻结）。统一 `/api` 前缀、JSON、UTF-8；成功 `{"code":0,"message":"ok","data":...}`，失败 `data=null`、`message` 可直接展示给用户——**业务码是数字**（`0` 表示成功），不是字符串。时间用带时区 ISO 8601；积分是整数，减排量保留十进制不截断；列表用 `page`（从 1 开始）/`size`，返回 `items,total,page,size`。
 
-| 用例 | 方法 / 路径 | 请求要点 | 返回与权限 |
-| --- | --- | --- | --- |
-| 注册 | POST /api/auth/register | username,password,nickname | 用户信息；匿名 |
-| 登录 | POST /api/auth/login | username,password | 登录态及当前用户；匿名 |
-| 个人资料 | GET/PATCH /api/users/me | nickname 等可修改字段 | 当前用户；本人 |
-| 上报行程 | POST /api/trips | clientTripId,mode,distanceKm,origin,destination,startTime,endTime | 行程 id、规则、减排与积分、余额；用户 |
-| 查询行程 | GET /api/trips；GET /api/trips/{id} | page,size,mode,start,end | 本人数据与快照；用户 |
-| 余额与流水 | GET /api/points/account；GET /api/points/ledger | page,size | 本人余额或流水；用户 |
-| 商品 | GET /api/products；GET /api/products/{id} | page,size | 上架商品、积分价格及库存；已授权 |
-| 兑换 | POST /api/orders | requestId,productId,quantity | 订单、价格快照、余额；用户 |
-| 订单 | GET /api/orders；GET /api/orders/{id} | page,size | 用户仅本人，管理员按授权查询 |
-| 商品维护 | POST /api/admin/products；PATCH /api/admin/products/{id} | 名称、商户、价格、库存、状态及原因 | 管理员；记录审计 |
-| 订单履约/取消 | POST /api/admin/orders/{id}/fulfill；POST /api/admin/orders/{id}/cancel | cancel 必填 reason | 结果状态及冲正结果；管理员 |
-| 规则配置 | POST /api/admin/carbon-rules；GET /api/admin/carbon-rules | 方式、因子、生效时间及原因 | 新版本或列表；管理员 |
-| 积分对账 | POST /api/admin/points/reconciliations | 可选筛选范围 | 只读核对时间及差异；管理员 |
-| 运营统计 | GET /api/admin/statistics | start,end | 指定区间统计；管理员，P1 |
-| 停启账户 | POST /api/admin/users/{id}/status | status,reason | 结果及审计；管理员，P1 |
+鉴权用 `Authorization: Bearer <token>`，服务端只存 token 的 SHA-256；**每次登录签发不同的 token**，前端靠"旧 token ≠ 当前 token"丢弃迟到响应；失效返回 401 并清会话。未认证 401、无权限 403、校验 400、不存在 404、状态或幂等冲突 409。完整错误码见契约 §5（含 40041/40042/40043、40905–40909、50001）。
 
-行程和兑换的幂等重放在身份和归属检查之后；同一键不同业务参数返回 409。成功/失败不应暴露密码、token或他人资料。以上接口字段为初稿，实际路径和字段以[当前 API 契约](api-contract.md)为准。
+写操作 `POST /trips`、`POST /mall/orders` 必须带 `Idempotency-Key`；同一键重复提交返回首次结果，同键不同参数返回 40904。
+
+| 用例 | 方法 / 路径 | 返回与权限 |
+| --- | --- | --- |
+| 注册 | POST /api/auth/register | 用户信息；匿名 |
+| 登录 | POST /api/auth/login | token 及当前用户；匿名 |
+| 当前用户 | GET /api/auth/me | 本人资料；登录 |
+| 退出 | POST /api/auth/logout | 注销当前 token；登录 |
+| 上报行程 | POST /api/trips | 行程、规则快照、减排与积分、余额；本人 |
+| 行程列表/详情 | GET /api/trips；GET /api/trips/{tripId} | 本人数据，列表每条含 tripId |
+| 积分账户 | GET /api/points/account | 余额与累计；本人 |
+| 积分流水 | GET /api/points/flows | 分页流水；本人 |
+| 商品列表/详情 | GET /api/mall/products；GET /api/mall/products/{productId} | 上架商品；登录 |
+| 兑换 | POST /api/mall/orders | 订单、价格快照、余额；本人 |
+| 我的订单 | GET /api/orders；GET /api/orders/{orderId} | 仅本人；管理员可按授权查询 |
+| 商品维护 | GET /api/admin/products；GET /api/admin/products/{id}；POST /api/admin/products；PATCH /api/admin/products/{productId} | 管理员；PATCH 局部更新并审计 |
+| 订单履约/取消 | POST /api/admin/orders/{orderId}/fulfill；POST /api/admin/orders/{orderId}/cancel | 管理员；取消必填 reason，重复发放返回 40903 |
+| 规则 | GET /api/admin/rules；POST /api/admin/rules | 管理员；区间不重叠、不可追溯 |
+| 对账 | GET /api/admin/reconciliation | 只读差异；管理员 |
+| 数据概览 | GET /api/admin/dashboard | 只读聚合；管理员 |
+| 用户列表 | GET /api/admin/users | 管理员（只读；账户启停属 P1） |
+
+后端已实现前端清单的 22 个接口；`POST /admin/products`、`POST /admin/rules` 后端已实现而前端页面排在 v1.1；`POST /admin/users/{id}/status` 属 P1，尚未实现。
 
 ## 5 需求追踪和待办
 
@@ -151,7 +157,10 @@
 | US-10、US-13 | 库存、订单、积分和审计同事务 | 不超卖、不透支、取消只冲正一次、失败回滚 |
 | 用户权限 | 用户角色、接口授权及数据归属 | 普通用户越权、停用用户和匿名接口 |
 
-待确认：① 确切依赖版本及 JDK/Spring Boot兼容性（教师无额外技术限制，Vue3/Spring Boot/MySQL为建议方案）；② 产品工作台拟议模拟因子、积分系数的评审结论；③ API 的会话方式及字段；④ 商户运营管理的范围和教师对 EDA 的意见；⑤ 小组核对正式图、实现代码和数据库字段的一致性，记录评审结论。
+**已确定（2026-11-27 与各仓库核对）**：依赖为 JDK 21、Spring Boot 4.1.2 / Spring 7.0.10、Tomcat 11、MySQL 8.4、Maven 3.9.16、Vue 3 + TypeScript + Vite；会话为 Bearer Token（每次登录新串、库内存 SHA-256、401 清会话）；字段、错误码与响应包以 [api-contract v2](api-contract.md) 为准；商户运营管理纳入 P1。
+
+**仍待小组评审**：① 模拟因子与积分系数的具体取值；② 事件/EDA 的取舍与事件语义；③ 三种架构比较后的正式选择结论；④ DR-01～DR-12 逐项记录、复查与关闭。
+
 
 ## 6 依据与参考
 
