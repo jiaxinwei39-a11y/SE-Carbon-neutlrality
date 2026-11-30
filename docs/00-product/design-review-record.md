@@ -12,7 +12,7 @@
 | 技术主讲 | 郭浚文 |
 | 到场人员 | 魏嘉鑫、郭浚文、李金平、高泽、张生阳（5 人，全员到场） |
 | 缺席人员及异步意见 | 无 |
-| 评审文档提交 SHA | `4229bde`（记录表与文档对齐版本） |
+| 评审文档提交 SHA | `ba36eae`（本记录与状态更新的定稿提交） |
 | 教师意见 | 未收到 |
 
 评审输入：[设计评审核对表](design-review.md)、[关键设计方案](../02-design/key-design.md)、[接口契约 v2](../02-design/api-contract.md)、[UML 工程与预览](../02-design/uml/README.md)、[数据字典](../../db/schema-dict.md)、[后端测试报告](../../gts-backend/TEST-REPORT.md)、[页面规格](page-spec.md)。
