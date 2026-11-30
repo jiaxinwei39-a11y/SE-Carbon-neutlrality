@@ -109,7 +109,7 @@ const beforeTotal = before.length
 const future = iso(Date.now() + 10 * 60 * 1000)
 const rule = await call('POST', '/admin/rules', {
   token: admin.token,
-  body: { mode: 'WALK', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: future, version: 'E2E-2026-11' },
+  body: { mode: 'WALK', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: future },
 })
 check('新增规则版本成功', rule.status === 200 && rule.json?.code === 0, `ruleId=${rule.json?.data?.ruleId} from=${rule.json?.data?.effectiveFrom}`)
 
@@ -123,7 +123,7 @@ check(
 
 const dup = await call('POST', '/admin/rules', {
   token: admin.token,
-  body: { mode: 'WALK', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: future, version: 'E2E-dup' },
+  body: { mode: 'WALK', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: future },
 })
 check('同方式同一时刻再来一条 → 40907', dup.status === 409 && dup.json?.code === 40907, `code=${dup.json?.code} status=${dup.status}`)
 
@@ -138,6 +138,60 @@ const badDate = await call('POST', '/admin/rules', {
   body: { mode: 'BIKE', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: '2026-12-01' },
 })
 check('纯日期（无时刻）被拒绝 → 40011', badDate.status === 400, `code=${badDate.json?.code} message=${String(badDate.json?.message || '').slice(0, 40)}`)
+
+/* ---------------- 2.5 新规则参与行程核算（评审 P1） ---------------- */
+// 规则不可追溯生效，所以造一条 2 秒后生效的地铁版本，等它生效后立刻上报行程：
+// 10km 地铁按 base 0.2 / mode 0.04 / ratio 20 → 1.6kg / 32 分（旧规则是 0.03/10 → 17 分）
+const soon = await call('POST', '/admin/rules', {
+  token: admin.token,
+  body: { mode: 'SUBWAY', baseFactor: 0.2, modeFactor: 0.04, pointsRatio: 20, effectiveFrom: iso(Date.now() + 2000) },
+})
+check('新增 2 秒后生效的地铁规则', soon.status === 200 && soon.json?.code === 0, `ruleId=${soon.json?.data?.ruleId} from=${soon.json?.data?.effectiveFrom}`)
+await new Promise((r) => setTimeout(r, 3200))
+
+const demo = await login('13800138000')
+const tripKey = `smoke-rule-${stamp}`
+const tripRes = await call('POST', '/trips', {
+  token: demo.token,
+  key: tripKey,
+  body: {
+    clientTripId: `CT-${tripKey}`,
+    mode: 'SUBWAY',
+    distanceKm: 10,
+    startPlace: '规则用例起点',
+    endPlace: '规则用例终点',
+    startTime: iso(Date.now() - 20 * 60 * 1000),
+    endTime: iso(Date.now()),
+  },
+})
+const trip = tripRes.json?.data
+check(
+  '新规则生效后，10km 地铁按 0.04/20 核算（1.6kg / 32 分）',
+  tripRes.status === 200 && !!trip && Math.abs(Number(trip.reductionKg) - 1.6) < 1e-6 && Number(trip.awardedPoints) === 32,
+  `reductionKg=${trip?.reductionKg} points=${trip?.awardedPoints}`,
+)
+check(
+  '行程快照写的是选中规则的因子/比例/版本',
+  !!trip && Math.abs(Number(trip.modeFactor) - 0.04) < 1e-9 && Number(trip.pointsRatio) === 20,
+  `modeFactor=${trip?.modeFactor} ratio=${trip?.pointsRatio} ruleVersion=${trip?.ruleVersion}`,
+)
+
+/* ---------------- 2.6 跨日期区间重叠（评审 P2） ---------------- */
+const far = await call('POST', '/admin/rules', {
+  token: admin.token,
+  body: { mode: 'SUBWAY', baseFactor: 0.2, modeFactor: 0.03, pointsRatio: 25, effectiveFrom: '2026-12-30T09:00:00' },
+})
+check('先建 12-30 起的开放区间版本', far.status === 200 && far.json?.code === 0, `code=${far.json?.code} ruleId=${far.json?.data?.ruleId}`)
+
+const cover = await call('POST', '/admin/rules', {
+  token: admin.token,
+  body: { mode: 'SUBWAY', baseFactor: 0.2, modeFactor: 0.03, pointsRatio: 25, effectiveFrom: '2026-12-10T09:00:00' },
+})
+check(
+  '再建 12-10 起（会覆盖未来版本）被拒 → 40907',
+  cover.status === 409 && cover.json?.code === 40907,
+  `code=${cover.json?.code} status=${cover.status}`,
+)
 
 /* ---------------- 3. 越权 ---------------- */
 const forbidden = await call('POST', '/admin/products', {

@@ -42,6 +42,32 @@ function calcReduction(distanceKm: number, mode: TripMode): number {
   return distanceKm * (BASE_FACTOR - MODE_FACTOR[mode])
 }
 
+/**
+ * 规则时间 → 毫秒。种子数据里的 `effectiveFrom` 是纯日期（2026-11-01），
+ * 按当天 00:00 处理；实时新增的是 ISO 到秒。空串/null 表示"到无穷"。
+ */
+function ruleTimeMs(value?: string): number {
+  if (!value) return Number.POSITIVE_INFINITY
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value
+  const ms = new Date(iso).getTime()
+  return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms
+}
+
+/**
+ * 按「行程结束时间」选规则，与后端 RuleService 一致：半开区间 [effectiveFrom, effectiveTo)。
+ * 命中多条取起点最晚的（新版本覆盖旧版本）；一条都没命中就 40905，不能悄悄退回硬编码因子。
+ */
+function selectRuleFor(mode: TripMode, atIso: string): CarbonRule {
+  const at = new Date(atIso).getTime()
+  const hits = state.rules.filter(
+    (r) => r.mode === mode && ruleTimeMs(r.effectiveFrom) <= at && at < ruleTimeMs(r.effectiveTo),
+  )
+  if (hits.length === 0) {
+    throw new ApiError('该时间没有可用的碳核算规则，请先由管理员配置规则版本', 40905, 409)
+  }
+  return hits.sort((a, b) => ruleTimeMs(b.effectiveFrom) - ruleTimeMs(a.effectiveFrom))[0]
+}
+
 let trips: TripDetail[] = []
 let flows: PointsFlow[] = []
 let orders: Order[] = []
@@ -836,8 +862,11 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
       throw new ApiError('结束时间必须晚于开始时间', 40011, 400)
     }
 
-    const reductionKg = calcReduction(distanceKm, body.mode)
-    const awardedPoints = Math.max(0, Math.floor(reductionKg * POINTS_RATIO))
+    // 核算走「规则表」而不是硬编码因子：按行程**结束时间**选版本，
+    // 快照写选中规则的全部因子/系数/版本；之后的规则变更不得影响已落库的旧行程。
+    const rule = selectRuleFor(body.mode, body.endTime)
+    const reductionKg = distanceKm * (rule.baseFactor - rule.modeFactor)
+    const awardedPoints = Math.max(0, Math.floor(reductionKg * rule.pointsRatio + 1e-9))
     // 业务主键由**服务端**生成，和前端传的 clientTripId 是两回事：
     // clientTripId 只用于幂等去重，绝不能当成 tripId 用（否则详情页拿它去查会 404）。
     // 也必须跨用户唯一：用 allOwners() 汇总全域编号 + 全局游标，而不是 trips.length
@@ -854,11 +883,11 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
       startPlace: body.startPlace,
       endPlace: body.endPlace,
       createdAt: new Date().toISOString(),
-      baseFactor: BASE_FACTOR,
-      modeFactor: MODE_FACTOR[body.mode],
-      pointsRatio: POINTS_RATIO,
+      baseFactor: rule.baseFactor,
+      modeFactor: rule.modeFactor,
+      pointsRatio: rule.pointsRatio,
       calculatedAt: new Date().toISOString(),
-      ruleVersion: 'R-2026-11',
+      ruleVersion: rule.version,
     }
     trips = [trip, ...trips]
     tripIdByClientId.set(body.clientTripId, tripId)
@@ -1253,11 +1282,34 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
     if (new Date(effectiveFrom).getTime() <= Date.now()) {
       throw new ApiError('规则不能追溯生效：生效时间必须不早于当前时间', 40909, 409)
     }
-    // 该方式已有版本起点不早于新起点 → 区间重叠，无法判定用哪条
-    if (state.rules.some((r) => r.mode === mode && r.status === 'ACTIVE' && r.effectiveFrom >= effectiveFrom)) {
-      throw new ApiError('该出行方式已有更晚或同一时刻生效的规则版本，生效区间不能重叠', 40907, 409)
+    // 区间用半开区间 [from, effectiveTo) 判重叠，不能只比"日期是否相等"：
+    // 已有一条 12-30 起的版本时，再插一条 12-10 起的，会把未来版本覆盖掉 → 40907。
+    // 已有版本起点更早、且还没结束的，允许被新版本收口（写 effectiveTo = 新起点）。
+    const fromMs = new Date(effectiveFrom).getTime()
+    const sameMode = state.rules.filter((r) => r.mode === mode)
+    // 先全量校验再改数据：校验中途抛错不能留下"旧版本已经被收口"的半截状态
+    for (const r of sameMode) {
+      const startMs = ruleTimeMs(r.effectiveFrom)
+      const endMs = ruleTimeMs(r.effectiveTo)
+      if (fromMs >= endMs) continue // 新区间落在旧版本之后，互不影响
+      if (startMs >= fromMs) {
+        throw new ApiError(
+          `该出行方式已有更晚生效的规则版本（${r.effectiveFrom}），新区间会覆盖未来版本，生效区间不能重叠`,
+          40907,
+          409,
+        )
+      }
     }
-    const version = (body.version ?? '').trim() || `R-${effectiveFrom.slice(0, 7).replace('-', '')}`
+    for (const r of sameMode) {
+      const startMs = ruleTimeMs(r.effectiveFrom)
+      const endMs = ruleTimeMs(r.effectiveTo)
+      if (fromMs >= endMs || startMs >= fromMs) continue
+      // startMs < fromMs < endMs：旧版本被新版本收口
+      r.effectiveTo = effectiveFrom
+      r.status = 'ARCHIVED'
+    }
+    // 版本号由服务端生成：后端 RuleCreateRequest 没有 version 字段，前端不要传自定义版本
+    const version = `R-${effectiveFrom.slice(0, 10).replace(/-/g, '')}`
     const rule: CarbonRule = {
       ruleId: nextRuleId(mode, effectiveFrom),
       version,
@@ -1267,10 +1319,6 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
       pointsRatio: Number(body.pointsRatio),
       effectiveFrom,
       status: 'ACTIVE',
-    }
-    // 只归档同一方式的旧版本：新版本从 effectiveFrom 起接管，旧版本区间被收口
-    for (const r of state.rules) {
-      if (r.mode === mode && r.status === 'ACTIVE') r.status = 'ARCHIVED'
     }
     state.rules.unshift(rule)
     return ok({ ...rule }) as unknown as T

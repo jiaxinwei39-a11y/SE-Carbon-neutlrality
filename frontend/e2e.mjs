@@ -902,6 +902,96 @@ check('同方式同一时刻再建被拒绝（40907 区间重叠）', /重叠/.t
 await ev(`__t.click('取消', '.modal.on')`)
 await wait(300)
 
+console.log('\n=== 17. 新规则参与行程核算（评审 P1）===')
+
+// 关键点：核算必须按「行程结束时间」选规则，而不是硬编码因子。
+// 规则不允许追溯生效（40909），所以这里造一条 2 秒后生效的版本，等它生效后再报行程。
+// 精确到秒：只有分钟的话 "现在+2 秒" 会被截断到整分，反而变成过去时刻（40909）
+const isoSec = (d) => `${fmtLocal(d)}:${pad2(d.getSeconds())}`
+const soonStr = isoSec(new Date(Date.now() + 2 * 1000))
+const laterStr = isoSec(new Date(Date.now() + 10 * 60 * 1000))
+
+const subwayRule = await ev(
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.04, pointsRatio:20, effectiveFrom:'${soonStr}'}})
+     .then(r => ({ruleId:r.ruleId, version:r.version, from:r.effectiveFrom})).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('能新增一条 2 秒后生效的地铁规则', !!subwayRule && subwayRule !== 'null' && !String(subwayRule).startsWith('ERR'), JSON.stringify(subwayRule))
+
+await wait(3000) // 等规则真正生效
+
+const tripByRule = await ev(
+  `(() => {
+     const end = new Date();
+     const start = new Date(end.getTime() - 20 * 60 * 1000);
+     const z = (d) => d.toISOString();
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'e2e-rule-' + Date.now()}, body:{
+       clientTripId: 'CT-rule-' + Date.now(), mode: 'SUBWAY', distanceKm: 10,
+       startPlace: '规则用例起点', endPlace: '规则用例终点', startTime: z(start), endTime: z(end),
+     }}).then(t => ({tripId:t.tripId, reductionKg:t.reductionKg, awardedPoints:t.awardedPoints, baseFactor:t.baseFactor, modeFactor:t.modeFactor, pointsRatio:t.pointsRatio, ruleVersion:t.ruleVersion}))
+       .catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check(
+  '新规则生效后，10km 地铁按 0.04/20 分核算（1.6kg / 32 分）',
+  !!tripByRule && Math.abs(Number(tripByRule.reductionKg) - 1.6) < 1e-9 && Number(tripByRule.awardedPoints) === 32,
+  JSON.stringify(tripByRule),
+)
+check(
+  '行程快照写的是选中规则的因子与版本',
+  !!tripByRule &&
+    Math.abs(Number(tripByRule.modeFactor) - 0.04) < 1e-9 &&
+    Number(tripByRule.pointsRatio) === 20 &&
+    String(tripByRule.ruleVersion) === String(subwayRule?.version),
+  JSON.stringify(tripByRule && { modeFactor: tripByRule.modeFactor, pointsRatio: tripByRule.pointsRatio, ruleVersion: tripByRule.ruleVersion }),
+)
+
+// 再造一条 10 分钟后生效的版本：它不能影响“现在”的行程，也不能改动旧行程的快照
+const laterRule = await ev(
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:30, effectiveFrom:'${laterStr}'}})
+     .then(r => r.ruleId).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('能新增一条 10 分钟后生效的地铁规则（未来版本）', typeof laterRule === 'string' && !String(laterRule).startsWith('ERR'), String(laterRule))
+
+const tripAfterFuture = await ev(
+  `(() => {
+     const end = new Date();
+     const start = new Date(end.getTime() - 15 * 60 * 1000);
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'e2e-rule2-' + Date.now()}, body:{
+       clientTripId: 'CT-rule2-' + Date.now(), mode: 'SUBWAY', distanceKm: 10,
+       startPlace: '未来版本前起点', endPlace: '未来版本前终点',
+       startTime: start.toISOString(), endTime: end.toISOString(),
+     }}).then(t => ({awardedPoints:t.awardedPoints, pointsRatio:t.pointsRatio})).catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check(
+  '未来版本不影响当前行程（仍按 20 分/kg 给 32 分）',
+  !!tripAfterFuture && Number(tripAfterFuture.awardedPoints) === 32 && Number(tripAfterFuture.pointsRatio) === 20,
+  JSON.stringify(tripAfterFuture),
+)
+
+const oldTripNow = await ev(
+  `__carbonDebug.call({url:'/trips/${tripByRule?.tripId}'}).then(t => ({awardedPoints:t.awardedPoints, modeFactor:t.modeFactor, pointsRatio:t.pointsRatio, ruleVersion:t.ruleVersion})).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check(
+  '旧行程快照不被后续规则改动',
+  !!oldTripNow && Number(oldTripNow.awardedPoints) === 32 && Number(oldTripNow.pointsRatio) === 20,
+  JSON.stringify(oldTripNow),
+)
+
+console.log('\n=== 18. 规则区间重叠：跨日期也要拒绝（评审 P2）===')
+
+const farRule = await ev(
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:25, effectiveFrom:'2026-12-30T09:00:00'}})
+     .then(r => r.ruleId).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('先建 12-30 起的开放区间版本', typeof farRule === 'string' && !String(farRule).startsWith('ERR'), String(farRule))
+
+const coverErr = await ev(
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:25, effectiveFrom:'2026-12-10T09:00:00'}})
+     .then(() => 'NO_ERROR').catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('再建 12-10 起（会覆盖未来版本）被拒（40907）', String(coverErr) === 'ERR:40907', String(coverErr))
+
 console.log('\n=== 16. 商品新增（#13 P0）===')
 
 await ev(`location.hash = '#/admin/products'`)

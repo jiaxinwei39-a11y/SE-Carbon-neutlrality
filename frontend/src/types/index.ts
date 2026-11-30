@@ -116,7 +116,13 @@ export interface CarbonRule {
   baseFactor: number
   modeFactor: number
   pointsRatio: number
+  /** 生效起点：后端为 ISO 到秒；历史种子数据是纯日期，解析时按当天 00:00 处理 */
   effectiveFrom: string
+  /**
+   * 生效终点（不含）：被新版本收口时写入，与后端 `effectiveTo` 对齐。
+   * 为空表示长期有效。选中规则用「半开区间 [effectiveFrom, effectiveTo)」判断。
+   */
+  effectiveTo?: string
   status: 'ACTIVE' | 'ARCHIVED'
 }
 

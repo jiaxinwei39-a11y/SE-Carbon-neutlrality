@@ -67,7 +67,6 @@ const form = ref({
   modeFactor: 0.05 as number,
   pointsRatio: 10 as number,
   effectiveFrom: '',
-  version: '',
 })
 
 /** 该方式当前生效的版本：新版本保存后它会被归档 */
@@ -97,7 +96,6 @@ function openCreate() {
     modeFactor: 0.05,
     pointsRatio: 10,
     effectiveFrom: defaultFrom(),
-    version: '',
   }
   formErr.value = ''
   createOpen.value = true
@@ -128,7 +126,6 @@ async function submitCreate() {
       pointsRatio: Number(f.pointsRatio),
       // 后端要 ISO 到秒：datetime-local 只给到分钟，这里补 :00
       effectiveFrom: f.effectiveFrom.length === 16 ? `${f.effectiveFrom}:00` : f.effectiveFrom,
-      version: f.version.trim() || undefined,
     })
     createOpen.value = false
     toast(`已新增规则版本 ${created.ruleId}，旧版本自动归档`)
@@ -268,15 +265,10 @@ onMounted(load)
             <p class="hint">减排量 × 该比例，向下取整</p>
           </div>
           <div class="field">
-            <label for="rule-from">生效日期<span class="req">*</span></label>
+            <label for="rule-from">生效时间<span class="req">*</span></label>
             <input id="rule-from" v-model="form.effectiveFrom" class="input" type="datetime-local" />
-            <p class="hint">不能早于今天（规则不可追溯）</p>
+            <p class="hint">必须晚于当前时刻（规则不可追溯生效）；当天零点已是过去，会被拒绝</p>
           </div>
-        </div>
-
-        <div class="field">
-          <label for="rule-version">版本号（选填）</label>
-          <input id="rule-version" v-model="form.version" class="input" type="text" placeholder="留空自动生成，如 R-202612" />
         </div>
 
         <div class="notice" style="margin: 0">

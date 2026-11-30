@@ -678,8 +678,11 @@ Authorization: Bearer <admin token>
 Content-Type: application/json
 
 { "mode": "BUS", "baseFactor": 0.2, "modeFactor": 0.048,
-  "pointsRatio": 10, "effectiveFrom": "2026-12-01T09:00:00", "version": "可选" }
+  "pointsRatio": 10, "effectiveFrom": "2026-12-01T09:00:00" }
 ```
+
+> **不要传 `version`**：后端 `RuleCreateRequest` 没有这个字段（传了也会被忽略）。版本号 `version`
+> 由服务端在响应里给出，前端只展示、不回写。这一条是评审指出的"别把 Mock 扩展字段当真实契约"。
 
 > **`effectiveFrom` 必须是带时刻的 ISO**（`yyyy-MM-ddTHH:mm:ss`，`TimeUtil.parseIso`）：
 > 只传 `2026-12-01` 后端返回 `40011 时间格式不正确`。前端表单用 `datetime-local`，提交时补 `:00` 到秒。
@@ -701,8 +704,16 @@ Content-Type: application/json
 | 因子为负 / `pointsRatio` 非正整数 | 400 `40000` |
 | `effectiveFrom` 不是带时刻的 ISO | 400 **`40011`**（时间格式不正确） |
 | **`effectiveFrom` 早于服务器当前时刻** | 409 **`40909`**（规则不可追溯生效） |
-| **同方式已有起点不早于新起点的版本** | 409 **`40907`**（生效区间不能重叠） |
+| **已有版本的起点不早于新起点，且新区间会覆盖它** | 409 **`40907`**（生效区间不能重叠） |
 | 非管理员 | 403 `40301` |
+
+- **区间判重叠用半开区间 `[effectiveFrom, effectiveTo)`，不是"日期是否相等"**：
+  先建 `12-30` 起的开放版本、再建 `12-10` 起的，会覆盖未来版本 → `40907`；
+  反之先建 `12-10`、再建 `12-30`，则旧版本被收口（`effectiveTo = 12-30`，`status = ARCHIVED`）。
+- **行程核算必须读规则表**：`POST /trips` 按**行程结束时间**选版本（同一 mode 命中的多条取起点最晚的），
+  用该版本的 `baseFactor`、`modeFactor`、`pointsRatio` 计算，并把这三个值 + `ruleVersion` 写进行程快照；
+  一条都没命中返回 `40905`，**不允许退回硬编码因子**。实测（真后端）：新增 `0.04 / 20 分` 的地铁版本后，
+  10km 地铁从未改规则前的 `1.7kg / 17 分` 变为 `1.6kg / 32 分`，且此后新增的未来版本不影响这条已落库的行程。
 
 - **只追加、不改历史**：新增成功后，同一方式的旧 `ACTIVE` 版本自动转 `ARCHIVED`，
   页面用「生效区间」列展示 `2026-11-01 起 → 2026-12-01 前`，前端不提供"编辑历史版本"。
