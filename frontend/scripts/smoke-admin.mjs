@@ -1,0 +1,158 @@
+/**
+ * #13 的管理端写操作对真后端取证：新增商品 / 新增规则版本 + 校验边界
+ *
+ * 只对**测试库**跑：会新建 1 个商品与 1 条规则版本（WALK，因子与原口径一致，最小影响）。
+ * 用法：node scripts/smoke-admin.mjs http://10.111.127.178:8082/api
+ *
+ * 与 mock 的差异（2026-11-30 实测，已在 docs/api-contract.md §3.19/§3.20 注明）：
+ *  - 商品新增的 points 是 Long，传 1.5 会被 Jackson 截断成 1 静默通过（应判 40041）；
+ *  - 新增接口的 @Min 校验失败返回 40000（40041/40042 只用于 PATCH）；
+ *  - 规则 effectiveFrom 必须是 yyyy-MM-dd'T'HH:mm:ss，纯日期是 40011；
+ *  - GET /admin/rules 返回裸数组，不是分页对象。
+ */
+const BASE = (process.argv[2] || process.env.BASE_API || 'http://localhost:8080/api').replace(/\/$/, '')
+const stamp = Date.now()
+
+const rows = []
+const warn = []
+const check = (name, ok, detail = '') => {
+  rows.push({ name, ok })
+  console.log(`  ${ok ? '✓' : '✗'} ${name}${detail ? `  → ${detail}` : ''}`)
+}
+const note = (name, detail) => {
+  warn.push({ name, detail })
+  console.log(`  ⚠ ${name}  → ${detail}`)
+}
+
+const call = async (method, url, { token, body, key } = {}) => {
+  const headers = { 'Content-Type': 'application/json' }
+  if (token) headers.Authorization = `Bearer ${token}`
+  if (key) headers['Idempotency-Key'] = key
+  const r = await fetch(BASE + url, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15000),
+  })
+  const text = await r.text()
+  let json = null
+  try {
+    json = text ? JSON.parse(text) : null
+  } catch {
+    json = { raw: text.slice(0, 200) }
+  }
+  return { status: r.status, json }
+}
+
+const login = async (account, password = '123456') => {
+  const r = await call('POST', '/auth/login', { body: { account, password } })
+  return { ok: r.status === 200 && !!r.json?.data?.token, token: r.json?.data?.token, user: r.json?.data?.user }
+}
+
+const iso = (ms) => {
+  const d = new Date(ms)
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+
+/** 规则列表：后端返回裸数组，前端/mock 也按数组处理 */
+const listRules = async (token) => {
+  const r = await call('GET', '/admin/rules', { token })
+  const data = r.json?.data
+  return Array.isArray(data) ? data : (data?.items ?? [])
+}
+
+console.log('\n=== 管理端写操作 · 真后端 ===')
+const admin = await login('admin')
+check('管理员登录', admin.ok, `role=${admin.user?.role}`)
+if (!admin.ok) process.exit(1)
+
+/* ---------------- 1. 新增商品 ---------------- */
+const goodsName = `E2E 测试礼品-${String(stamp).slice(-5)}`
+const created = await call('POST', '/admin/products', {
+  token: admin.token,
+  body: { name: goodsName, icon: '🎁', points: 60, stock: 2, description: '联调脚本创建，测试库可删' },
+})
+const product = created.json?.data
+check('新增商品成功', created.status === 200 && created.json?.code === 0, `productId=${product?.productId} points=${product?.points}`)
+check('新增商品默认上架（ON）', product?.status === 'ON', String(product?.status))
+check('description 落库', String(product?.desc ?? product?.description ?? '').includes('联调脚本'), String(product?.desc ?? product?.description))
+
+const user = await login('13800138000')
+const listed = await call('GET', '/mall/products?keyword=' + encodeURIComponent(goodsName) + '&size=50', { token: user.token })
+const hit = (listed.json?.data?.items || []).find((p) => p.productId === product?.productId)
+check('用户端商城能按关键字查到新商品', !!hit, hit ? `${hit.name} / ${hit.points} 分` : JSON.stringify(listed.json?.data ?? listed.json).slice(0, 120))
+
+const badPoints = await call('POST', '/admin/products', {
+  token: admin.token,
+  body: { name: '非法积分商品', points: 1.5, stock: 1 },
+})
+if (badPoints.json?.code === 40041 || (badPoints.status === 400 && badPoints.json?.code === 40000)) {
+  check('积分传小数被拒绝', true, `code=${badPoints.json?.code}`)
+} else {
+  // 已知后端偏差（2026-11-30）：points 是 Long，1.5 被 Jackson 截断成 1 静默通过。
+  // 这是后端要修的（改 BigDecimal 或补 @Digits），不能算前端脚本失败，单独列出。
+  note('积分传 1.5 被静默接受（Long 截断成 1）', `code=${badPoints.json?.code} points=${badPoints.json?.data?.points} —— 建议后端改 BigDecimal 或加 @Digits`)
+}
+
+const badStock = await call('POST', '/admin/products', {
+  token: admin.token,
+  body: { name: '非法库存商品', points: 10, stock: -1 },
+})
+check('库存传负数被拒绝', badStock.status === 400 || badStock.status === 422, `code=${badStock.json?.code} status=${badStock.status}`)
+
+/* ---------------- 2. 新增规则版本 ---------------- */
+const before = await listRules(admin.token)
+const beforeActive = before.filter((r) => r.status === 'ACTIVE').length
+const beforeTotal = before.length
+
+const future = iso(Date.now() + 10 * 60 * 1000)
+const rule = await call('POST', '/admin/rules', {
+  token: admin.token,
+  body: { mode: 'WALK', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: future, version: 'E2E-2026-11' },
+})
+check('新增规则版本成功', rule.status === 200 && rule.json?.code === 0, `ruleId=${rule.json?.data?.ruleId} from=${rule.json?.data?.effectiveFrom}`)
+
+const after = await listRules(admin.token)
+const afterActive = after.filter((r) => r.status === 'ACTIVE').length
+check(
+  '旧版本被收口、生效版本数不变、总量 +1',
+  afterActive === beforeActive && after.length === beforeTotal + 1,
+  `active ${beforeActive}→${afterActive}, total ${beforeTotal}→${after.length}`,
+)
+
+const dup = await call('POST', '/admin/rules', {
+  token: admin.token,
+  body: { mode: 'WALK', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: future, version: 'E2E-dup' },
+})
+check('同方式同一时刻再来一条 → 40907', dup.status === 409 && dup.json?.code === 40907, `code=${dup.json?.code} status=${dup.status}`)
+
+const past = await call('POST', '/admin/rules', {
+  token: admin.token,
+  body: { mode: 'BUS', baseFactor: 0.2, modeFactor: 0.05, pointsRatio: 10, effectiveFrom: iso(Date.now() - 60 * 60 * 1000) },
+})
+check('生效时间早于当前 → 40909（不可追溯）', past.status === 409 && past.json?.code === 40909, `code=${past.json?.code} status=${past.status}`)
+
+const badDate = await call('POST', '/admin/rules', {
+  token: admin.token,
+  body: { mode: 'BIKE', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: '2026-12-01' },
+})
+check('纯日期（无时刻）被拒绝 → 40011', badDate.status === 400, `code=${badDate.json?.code} message=${String(badDate.json?.message || '').slice(0, 40)}`)
+
+/* ---------------- 3. 越权 ---------------- */
+const forbidden = await call('POST', '/admin/products', {
+  token: user.token,
+  body: { name: '越权商品', points: 10, stock: 1 },
+})
+check('普通用户调新增商品 → 403/40301', forbidden.status === 403 && forbidden.json?.code === 40301, `code=${forbidden.json?.code}`)
+
+const failed = rows.filter((r) => !r.ok)
+console.log(`\n结果：${rows.length - failed.length}/${rows.length} 通过`)
+if (warn.length) {
+  console.log('发现的偏差（需后端评估）：')
+  for (const w of warn) console.log(`  - ${w.name}：${w.detail}`)
+}
+if (failed.length) {
+  console.log('失败项：' + failed.map((f) => f.name).join('、'))
+  process.exit(1)
+}

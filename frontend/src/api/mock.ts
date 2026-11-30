@@ -207,10 +207,7 @@ function nextOrderId(): string {
   return nextGlobalId('order')
 }
 
-/** 本地日期字符串 YYYY-MM-DD（不能用 toISOString：那是 UTC，晚上会差一天） */
-function localDateStr(d = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+
 
 /** 商品编号：G01、G02…，在已有最大值上加一（真后端是自增主键） */
 function nextProductId(): string {
@@ -222,9 +219,10 @@ function nextProductId(): string {
   return `G${String(max + 1).padStart(2, '0')}`
 }
 
-/** 规则编号：R-生效日-MODE（如 R-20261117-BUS），撞号就加后缀 */
+/** 规则编号：R-生效日时刻-MODE（如 R-202611301600-BUS），撞号就加后缀 */
 function nextRuleId(mode: TripMode, effectiveFrom: string): string {
-  const base = `R-${effectiveFrom.replace(/-/g, '')}-${mode}`
+  const stamp = `${effectiveFrom.slice(0, 10).replace(/-/g, '')}${effectiveFrom.slice(11, 16).replace(':', '')}`
+  const base = `R-${stamp}-${mode}`
   if (!state.rules.some((r) => r.ruleId === base)) return base
   let i = 2
   while (state.rules.some((r) => r.ruleId === `${base}-${i}`)) i += 1
@@ -1185,6 +1183,8 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
       points?: number
       stock?: number
       desc?: string
+      /** 后端 ProductCreateRequest 用的字段名是 description，不是 desc */
+      description?: string
       status?: 'ON' | 'OFF'
     }
     const name = (body.name ?? '').trim()
@@ -1210,7 +1210,7 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
       points: Number(body.points),
       stock: Number(body.stock),
       status,
-      desc: (body.desc ?? '').trim() || undefined,
+      desc: (body.description ?? body.desc ?? '').trim() || undefined,
     }
     state.products.unshift(product)
     return ok({ ...product }) as unknown as T
@@ -1243,17 +1243,19 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
     if (!Number.isInteger(body.pointsRatio) || Number(body.pointsRatio) < 1) {
       throw new ApiError('积分比例必须是大于 0 的整数', 40000, 400)
     }
+    // 生效时间是「日期 + 时刻」，与后端 RuleCreateRequest.effectiveFrom + TimeUtil.parseIso 一致：
+    // 只传 2026-11-30 会被后端判 40011（时间格式不正确），mock 也必须要求带时刻
     const effectiveFrom = (body.effectiveFrom ?? '').trim()
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom)) {
-      throw new ApiError('生效日期格式应为 YYYY-MM-DD', 40000, 400)
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(effectiveFrom)) {
+      throw new ApiError('生效时间格式应为 YYYY-MM-DDTHH:mm:ss', 40011, 400)
     }
-    // 规则不可追溯：生效日期早于今天就等于要改历史口径，历史行程里只有因子快照，重算必然对不上账
-    if (effectiveFrom < localDateStr()) {
-      throw new ApiError('生效日期不能早于今天：规则不可追溯生效，历史行程按原快照核算', 40909, 409)
+    // 规则不可追溯：生效时间必须严格晚于此刻（与后端一致，不设容差）
+    if (new Date(effectiveFrom).getTime() <= Date.now()) {
+      throw new ApiError('规则不能追溯生效：生效时间必须不早于当前时间', 40909, 409)
     }
-    // 同一方式同一天只能有一个版本生效，否则区间重叠、无法判定用哪条
-    if (state.rules.some((r) => r.mode === mode && r.effectiveFrom === effectiveFrom)) {
-      throw new ApiError('该出行方式已有同一天生效的规则版本，生效区间不能重叠', 40907, 409)
+    // 该方式已有版本起点不早于新起点 → 区间重叠，无法判定用哪条
+    if (state.rules.some((r) => r.mode === mode && r.status === 'ACTIVE' && r.effectiveFrom >= effectiveFrom)) {
+      throw new ApiError('该出行方式已有更晚或同一时刻生效的规则版本，生效区间不能重叠', 40907, 409)
     }
     const version = (body.version ?? '').trim() || `R-${effectiveFrom.slice(0, 7).replace('-', '')}`
     const rule: CarbonRule = {

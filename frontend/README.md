@@ -139,27 +139,38 @@ npm run smoke:api -- http://10.111.127.178:8082/api
 # ② 业务流：兑换（含幂等/40904）→订单→管理员履约（二次 409/40903）→对账→零积分行程不写流水
 npm run smoke:flow -- http://10.111.127.178:8082/api
 
-# ③ 页面层：真实浏览器 + 真后端（要绕开 CORS，所以用同源静态服务反代 /api）
+# ③ 管理端写操作：新增商品（含用户端可见）→新增规则版本（40909 不可追溯 / 40907 区间重叠 / 40011 纯日期）→越权
+npm run smoke:admin -- http://10.111.127.178:8082/api
+
+# ④ 页面层：真实浏览器 + 真后端（要绕开 CORS，所以用同源静态服务反代 /api）
 set VITE_DATA_SOURCE=api && npm run build:only
 npm run preview:api -- 5199 http://10.111.127.178:8082     # 后台跑，静态服务 dist/ 并把 /api 反代到真后端
 # 起无头 Chrome 打开 http://127.0.0.1:5199/#/login，再：
 npm run verify:ui -- 9440 http://127.0.0.1:5199
 ```
 
-结果（日志见 `docs/evidence/smoke-api-*.txt`、`smoke-flow-*.txt`、`ui-verify-*.txt`，截图 `ui-*-real-backend.png`）：
+结果（日志见 `docs/evidence/smoke-api-*.txt`、`smoke-flow-*.txt`、`smoke-admin-*.txt`、`ui-verify-*.txt`，截图 `ui-*-real-backend.png`）：
 
 | 层 | 结果 | 关键实测值 |
 | --- | --- | --- |
 | 接口 `smoke:api` | **31/31** | 10 km 公交 `1.5 kg / 15 分`；7.77 km `1.1655 kg / 11 分`（没被舍成 1.17）；同键重放余额与流水都不变；同键换内容 `40904`；越权查他人行程 `404/40401` |
 | 业务流 `smoke:flow` | **20/20** | 兑换同键重放只扣一次（150→90）；同键换数量 `40904`；履约后再履约 `409/40903`；对账 200 且差异 0；步行 0.1 km 减排 0.02 但**不写流水、不增积分** |
+| 管理端 `smoke:admin` | **12/12** | 新增商品 `productId=P2026…`（服务端生成）、默认上架、`description` 落库、用户端按关键字立即可见；新增规则版本后 `active 4→4、total +1`（旧版本被收口）、同一时刻再来 `40907`、过去时间 `40909`、纯日期 `40011`、越权 `40301` |
 | 页面 `verify:ui` | **6/6** | 首页真实数据 `42 分 / 3 次 / 4.36 kg`（mock 是 837 分，用来区分真假）；行程 3 条、商品 7 件来自后端；token 失效后被送回 `#/login?redirect=/app/points` |
 
-两个只有真联调才会踩到的坑，记在这里免得后人再踩：
+三个只有真联调才会踩到的坑，记在这里免得后人再踩：
 
 1. **登录字段叫 `account` 不是 `phone`**（后端 `LoginPayload` 是 `{ account, password }`）。写成 `phone` 会返回
    `{"code":40000,"message":"请输入账号"}`——看着像参数校验，其实是字段名不对。用户端传手机号、管理端传 `admin`，都走 `account`。
 2. **页面不要用 `file://` 或 `vite dev` 直连真后端**：`file://` 会被 module 的 CORS 规则拦（白屏），
    dev server 的 watcher 又会去扫无头浏览器 profile 目录报 `EBUSY`。用 `tools/preview-api.mjs` 起同源服务最省事。
+3. **规则的 `effectiveFrom` 必须是带时刻的 ISO**（`2026-12-01T09:00:00`）：后端走 `TimeUtil.parseIso`，
+   纯日期 `2026-12-01` 直接 `40011`；而且必须**严格晚于服务端当前时间**，否则 `40909`（不可追溯）。
+   前端表单因此用 `datetime-local`，并默认填「现在 + 3 分钟」。
+
+**真后端发现的一个后端小缺陷（已写进 `docs/api-contract.md` §3.19，待后端修）**：
+`ProductCreateRequest.points` 是 `Long`，传 `1.5` 会被 Jackson 截断成 `1` 并返回 200 —— 商品以 1 分上架。
+新增商品接口的 `@Min` 校验失败也只返回 `40000`（`40041/40042` 只用在 PATCH）。前端已做本地整数校验 + 只展示后端 message，功能不受影响。
 
 ## 六、这份 demo 有意做的"较真"之处（答辩加分点）
 

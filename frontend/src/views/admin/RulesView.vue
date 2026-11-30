@@ -34,7 +34,7 @@ function closedAt(r: CarbonRule): string {
   const newer = rules.value
     .filter((x) => x.mode === r.mode && x.effectiveFrom > r.effectiveFrom)
     .sort((a, b) => (a.effectiveFrom < b.effectiveFrom ? -1 : 1))[0]
-  return newer ? `${newer.effectiveFrom} 前` : '被新版本替代'
+  return newer ? `${ruleTime(newer.effectiveFrom)} 前` : '被新版本替代'
 }
 
 async function load() {
@@ -73,9 +73,21 @@ const form = ref({
 /** 该方式当前生效的版本：新版本保存后它会被归档 */
 const currentActive = computed(() => rules.value.find((r) => r.mode === form.value.mode && r.status === 'ACTIVE'))
 
-function localToday(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+/**
+ * 生效时间用「日期 + 时刻」，不是纯日期：
+ * 后端 RuleCreateRequest.effectiveFrom 走 TimeUtil.parseIso()，
+ * 必须是 yyyy-MM-dd'T'HH:mm:ss，只传 2026-11-30 会被判 40011（时间格式不正确）。
+ * 另外规则不可追溯：生效时间必须严格晚于服务端当前时间，否则 409/40909。
+ */
+function defaultFrom(): string {
+  const d = new Date(Date.now() + 3 * 60 * 1000)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+/** yyyy-MM-dd HH:mm —— 表格里展示用，别把 T 直接露给运营看 */
+function ruleTime(iso: string): string {
+  return String(iso || '').replace('T', ' ').slice(0, 16)
 }
 
 function openCreate() {
@@ -84,8 +96,7 @@ function openCreate() {
     baseFactor: 0.2,
     modeFactor: 0.05,
     pointsRatio: 10,
-    // 默认今天：规则不可追溯，过去日期会被后端 40909 拒绝
-    effectiveFrom: localToday(),
+    effectiveFrom: defaultFrom(),
     version: '',
   }
   formErr.value = ''
@@ -95,8 +106,12 @@ function openCreate() {
 async function submitCreate() {
   const f = form.value
   // 本地只做"必然错"的拦截，口径判断（追溯/重叠/因子合理性）交给服务端，避免两套规则
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.effectiveFrom)) {
-    formErr.value = '请选择生效日期'
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(f.effectiveFrom)) {
+    formErr.value = '请选择生效时间（精确到分钟）'
+    return
+  }
+  if (new Date(f.effectiveFrom).getTime() <= Date.now()) {
+    formErr.value = '生效时间必须晚于当前时间（规则不可追溯生效）'
     return
   }
   if (!Number.isInteger(Number(f.pointsRatio)) || Number(f.pointsRatio) < 1) {
@@ -111,7 +126,8 @@ async function submitCreate() {
       baseFactor: Number(f.baseFactor),
       modeFactor: Number(f.modeFactor),
       pointsRatio: Number(f.pointsRatio),
-      effectiveFrom: f.effectiveFrom,
+      // 后端要 ISO 到秒：datetime-local 只给到分钟，这里补 :00
+      effectiveFrom: f.effectiveFrom.length === 16 ? `${f.effectiveFrom}:00` : f.effectiveFrom,
       version: f.version.trim() || undefined,
     })
     createOpen.value = false
@@ -174,7 +190,7 @@ onMounted(load)
                 <td class="r num">{{ fmtKg9(r.baseFactor) }}</td>
                 <td class="r num">{{ fmtKg9(r.modeFactor) }}</td>
                 <td class="r num">{{ r.pointsRatio }} 分/kg</td>
-                <td class="hint">{{ r.effectiveFrom }} 起 · 长期有效</td>
+                <td class="hint">{{ ruleTime(r.effectiveFrom) }} 起 · 长期有效</td>
                 <td><AppTag tone="green">生效中</AppTag></td>
               </tr>
             </tbody>
@@ -203,7 +219,7 @@ onMounted(load)
                 <td>{{ modeLabel(r.mode) }}</td>
                 <td class="r num">{{ fmtKg9(r.baseFactor) }}</td>
                 <td class="r num">{{ fmtKg9(r.modeFactor) }}</td>
-                <td class="hint">{{ r.effectiveFrom }} 起 → {{ closedAt(r) }}</td>
+                <td class="hint">{{ ruleTime(r.effectiveFrom) }} 起 → {{ closedAt(r) }}</td>
                 <td><AppTag tone="gray">已归档</AppTag></td>
               </tr>
             </tbody>
@@ -253,7 +269,7 @@ onMounted(load)
           </div>
           <div class="field">
             <label for="rule-from">生效日期<span class="req">*</span></label>
-            <input id="rule-from" v-model="form.effectiveFrom" class="input" type="date" />
+            <input id="rule-from" v-model="form.effectiveFrom" class="input" type="datetime-local" />
             <p class="hint">不能早于今天（规则不可追溯）</p>
           </div>
         </div>
@@ -264,10 +280,10 @@ onMounted(load)
         </div>
 
         <div class="notice" style="margin: 0">
-          <b>生效区间预览：</b>新版本 <span class="mono">{{ form.effectiveFrom || '—' }}</span> 起长期有效；
+          <b>生效区间预览：</b>新版本 <span class="mono">{{ ruleTime(form.effectiveFrom) || '—' }}</span> 起长期有效；
           <template v-if="currentActive">
             {{ modeLabel(currentActive.mode) }}当前版本 <span class="mono">{{ currentActive.ruleId }}</span> 的区间将被收口为
-            <span class="mono">{{ currentActive.effectiveFrom }}</span> 起 → <span class="mono">{{ form.effectiveFrom || '新版本生效' }}</span> 前。
+            <span class="mono">{{ ruleTime(currentActive.effectiveFrom) }}</span> 起 → <span class="mono">{{ ruleTime(form.effectiveFrom) || '新版本生效' }}</span> 前。
           </template>
           <template v-else>{{ modeLabel(form.mode) }}暂无生效版本，保存后直接生效。</template>
         </div>

@@ -632,23 +632,36 @@ POST /admin/products
 Authorization: Bearer <admin token>
 Content-Type: application/json
 
-{ "name": "测试礼品", "icon": "🎁", "points": 520, "stock": 3, "desc": "可选说明" }
+{ "name": "测试礼品", "icon": "🎁", "points": 520, "stock": 3, "description": "可选说明" }
 ```
+
+> 字段名注意：**线上字段是 `description`**（后端 `AdminDto.ProductCreateRequest` 第 6 个参数）。
+> 前端 UI 内部叫 `desc`，`src/api/admin.ts#createProduct` 在发请求时改名为 `description`；
+> 直接用 `desc` 发，后端不会报错但也**不会保存说明**。
 
 ```json
 { "code": 0, "message": "ok",
-  "data": { "productId": "G09", "name": "测试礼品", "icon": "🎁", "points": 520,
-            "stock": 3, "status": "ON", "desc": "可选说明" } }
+  "data": { "productId": "P202611301553549994", "name": "测试礼品", "icon": "🎁",
+            "points": 520, "stock": 3, "status": "ON", "desc": "可选说明" } }
 ```
+
+- `productId` 形态：真后端 `P<yyyyMMddHHmmssSSS><随机后缀>`，mock 用 `G09` 递增；**都当不透明字符串**。
 
 | 情况 | 返回 |
 |---|---|
 | 名称为空或超过 30 字 | 400 `40000` |
-| `icon` 超过 2 个字符（含 emoji 组合） | 400 `40000` |
-| `points` 不是正整数（含小数、0、负数） | 400 **`40041`** |
-| `stock` 不是非负整数 | 400 **`40042`** |
-| `status` 不是 `ON`/`OFF` | 400 **`40043`** |
+| `icon` 超过 255 个字符（按 code point 计） | 400 `40000` |
+| `points` 不是正整数（含小数、0、负数） | mock: 400 `40041`；真后端: 400 `40000`（见下） |
+| `stock` 不是非负整数 | mock: 400 `40042`；真后端: 400 `40000` |
+| `status` 不是 `ON`/`OFF` | 400 **`40043`**（仅 PATCH/上下架接口；新增固定 `ON`） |
 | 非管理员 | 403 `40301` |
+
+- **真后端实测（2026-11-30，`scripts/smoke-admin.mjs` 12/12）**：`@Valid` + `@Min` 失败统一映射成
+  `40000 PARAM_INVALID`，**40041/40042 只在 `PATCH /admin/products/{id}` 里用**（那边的 DTO 是 `BigDecimal`）。
+  前端按"展示后端 message"处理，不依赖具体码，所以两边都能跑。
+- **已知后端偏差（需评估）**：`ProductCreateRequest.points` 是 `Long`，传 `1.5` 会被 Jackson **截断成 1 并返回 200**，
+  商品就以 1 分上架了。建议后端把新增 DTO 的 `points/stock` 改成 `BigDecimal` + `@Digits`，或直接复用 PATCH 的校验。
+  前端已做本地整数校验，正常点选不会触发，但接口层面仍是漏洞。
 
 - **先校验全部字段、再落库**：任一字段非法都不允许改动数据（与 §3.16 PATCH 同一口径）。
 - `productId` 由服务端生成，前端不要自己拼；新商品默认 `status=ON`，**上架后用户端商城立即可见**
@@ -665,23 +678,30 @@ Authorization: Bearer <admin token>
 Content-Type: application/json
 
 { "mode": "BUS", "baseFactor": 0.2, "modeFactor": 0.048,
-  "pointsRatio": 10, "effectiveFrom": "2026-12-01", "version": "可选" }
+  "pointsRatio": 10, "effectiveFrom": "2026-12-01T09:00:00", "version": "可选" }
 ```
+
+> **`effectiveFrom` 必须是带时刻的 ISO**（`yyyy-MM-ddTHH:mm:ss`，`TimeUtil.parseIso`）：
+> 只传 `2026-12-01` 后端返回 `40011 时间格式不正确`。前端表单用 `datetime-local`，提交时补 `:00` 到秒。
+> 另外它必须**严格晚于服务端当前时间**（不设容差），否则 `40909`。
 
 ```json
 { "code": 0, "message": "ok",
-  "data": { "ruleId": "R-20261201-BUS", "version": "2026-12", "mode": "BUS",
-            "baseFactor": 0.2, "modeFactor": 0.048, "pointsRatio": 10,
-            "effectiveFrom": "2026-12-01", "status": "ACTIVE" } }
+  "data": { "ruleId": "R-20261130155427984-935-WALK", "version": "2026-11",
+            "mode": "BUS", "baseFactor": 0.2, "modeFactor": 0.048, "pointsRatio": 10,
+            "effectiveFrom": "2026-12-01T09:00:00", "status": "ACTIVE" } }
 ```
+
+- `ruleId` 形态：真后端 `R-<yyyyMMddHHmmssSSS>-<随机3位>-<MODE>`，mock 用 `R-<日期时刻>-<MODE>`；**都当不透明字符串**。
+- `GET /admin/rules` 真后端返回**裸数组** `data: [ ... ]`（不是分页对象）；mock 同；列表页不要按 `data.items` 解。
 
 | 情况 | 返回 |
 |---|---|
 | `mode` 不是 `BUS/SUBWAY/BIKE/WALK` | 400 `40000` |
-| `baseFactor` 不在 0~10 / `modeFactor` ≥ `baseFactor` / `pointsRatio` 非正整数 | 400 `40000` |
-| `effectiveFrom` 不是 `yyyy-MM-dd` | 400 `40000` |
-| **`effectiveFrom` 早于服务器当天** | 409 **`40909`**（规则不可追溯生效，历史行程按原快照核算） |
-| **同方式、同一天已有版本** | 409 **`40907`**（生效区间不能重叠） |
+| 因子为负 / `pointsRatio` 非正整数 | 400 `40000` |
+| `effectiveFrom` 不是带时刻的 ISO | 400 **`40011`**（时间格式不正确） |
+| **`effectiveFrom` 早于服务器当前时刻** | 409 **`40909`**（规则不可追溯生效） |
+| **同方式已有起点不早于新起点的版本** | 409 **`40907`**（生效区间不能重叠） |
 | 非管理员 | 403 `40301` |
 
 - **只追加、不改历史**：新增成功后，同一方式的旧 `ACTIVE` 版本自动转 `ARCHIVED`，

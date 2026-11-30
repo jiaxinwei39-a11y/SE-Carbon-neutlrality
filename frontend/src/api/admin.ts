@@ -85,6 +85,7 @@ export interface CreateProductPayload {
   points: number
   /** 库存，非负整数 */
   stock: number
+  /** 说明文字；发给后端时字段名是 description（这里保留 desc 是给 UI 用的习惯叫法） */
   desc?: string
   /** 默认 ON */
   status?: 'ON' | 'OFF'
@@ -95,10 +96,11 @@ export interface CreateProductPayload {
  * 新商品默认上架；下架的商品用户端立刻看不到（40402）。
  */
 export function createProduct(payload: CreateProductPayload): Promise<Product> {
-  return request<Product, CreateProductPayload>({
+  const { desc, ...rest } = payload
+  return request<Product, Record<string, unknown>>({
     url: '/admin/products',
     method: 'POST',
-    body: payload,
+    body: { ...rest, description: desc },
   })
 }
 
@@ -110,7 +112,11 @@ export interface CreateRulePayload {
   modeFactor: number
   /** 积分比例：每 kg 减排给多少分，正整数 */
   pointsRatio: number
-  /** 生效日期 YYYY-MM-DD，不能早于今天（规则不可追溯） */
+  /**
+   * 生效时间，ISO 到秒：YYYY-MM-DDTHH:mm:ss。
+   * 后端 TimeUtil.parseIso() 只认带时刻的格式，纯日期会被判 40011；
+   * 且必须严格晚于服务端当前时间，否则 40909（规则不可追溯）。
+   */
   effectiveFrom: string
   /** 版本号，留空则由后端按生效月份生成 */
   version?: string

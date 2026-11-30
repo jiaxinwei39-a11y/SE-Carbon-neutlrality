@@ -820,9 +820,12 @@ await login('13800138000', '123456', true)
 console.log('\n=== 15. 规则维护（新增版本 / 不可追溯 / 区间重叠）===')
 
 const pad2 = (n) => String(n).padStart(2, '0')
-const fmtDay = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
-const todayStr = fmtDay(new Date())
-const yesterdayStr = fmtDay(new Date(Date.now() - 86400000))
+// 生效时间要「日期 + 时刻」（后端 parseIso 只认 yyyy-MM-ddTHH:mm:ss，纯日期是 40011），
+// 而且必须严格晚于当前时刻，否则 40909 不可追溯
+const fmtLocal = (d) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+const pastStr = fmtLocal(new Date(Date.now() - 60 * 60 * 1000))
+const futureStr = fmtLocal(new Date(Date.now() + 5 * 60 * 1000))
 
 await login('admin', '123456', true)
 await ev(`location.hash = '#/admin/rules'`)
@@ -843,18 +846,18 @@ const ruleModalOpen = await ev(`!!document.querySelector('.modal.on')`)
 check('有「新增规则版本」入口且能打开表单', openRuleForm === 'OK' && ruleModalOpen === true, String(openRuleForm))
 
 // 规则不可追溯：过去日期必须被后端拒绝（40909），页面要原样展示后端理由
-await ev(`__t.fill('#rule-from', '${yesterdayStr}')`)
+await ev(`__t.fill('#rule-from', '${pastStr}')`)
 await ev(`__t.click('保存新版本', '.modal.on')`)
 await wait(900)
 const pastErr = await ev(`document.querySelector('.modal.on .err-msg')?.innerText.trim() || ''`)
 check(
-  '生效日期早于今天被拒绝（40909 不可追溯）',
-  /不可追溯|不能早于今天/.test(String(pastErr)),
+  '生效时间早于当前被拒绝（40909 不可追溯）',
+  /不可追溯|不能追溯|晚于当前/.test(String(pastErr)),
   String(pastErr),
 )
 
 // 今天生效的新版本：保存成功，同方式旧版本自动归档
-await ev(`__t.fill('#rule-from', '${todayStr}')`)
+await ev(`__t.fill('#rule-from', '${futureStr}')`)
 await ev(`__t.fill('#rule-mode-factor', '0.048')`)
 await ev(`__t.click('保存新版本', '.modal.on')`)
 await wait(1400)
@@ -891,11 +894,11 @@ check('规则表里能看到新版本编号', ruleRowSeen, String(rulesAfter?.bu
 // 同方式同一天再来一条：区间重叠必须报 40907
 await ev(`__t.click('新增规则版本')`)
 await wait(600)
-await ev(`__t.fill('#rule-from', '${todayStr}')`)
+await ev(`__t.fill('#rule-from', '${futureStr}')`)
 await ev(`__t.click('保存新版本', '.modal.on')`)
 await wait(900)
 const dupErr = await ev(`document.querySelector('.modal.on .err-msg')?.innerText.trim() || ''`)
-check('同方式同一天再建被拒绝（40907 区间重叠）', /重叠/.test(String(dupErr)), String(dupErr))
+check('同方式同一时刻再建被拒绝（40907 区间重叠）', /重叠/.test(String(dupErr)), String(dupErr))
 await ev(`__t.click('取消', '.modal.on')`)
 await wait(300)
 
