@@ -15,6 +15,9 @@
     "e2e": "node e2e.mjs",
     "e2e:api": "node e2e-api401.mjs",
     "smoke:api": "node scripts/smoke-api.mjs",
+    "smoke:flow": "node scripts/smoke-flow.mjs",
+    "preview:api": "node tools/preview-api.mjs",
+    "verify:ui": "node verify-ui.mjs",
     "app": "npm run build:single && electron .",
     "app:only": "electron ."
   },
