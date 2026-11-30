@@ -1,0 +1,5 @@
+﻿restart test
+pid=3276
+balance before restart = 57
+balance after restart  = 57
+persisted = True

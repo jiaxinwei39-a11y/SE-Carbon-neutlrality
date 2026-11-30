@@ -1,0 +1,24 @@
+﻿== 1. prerequisites ==
+  [PASS] Java available -> C:\Users\LENOVO\.jdks\openjdk-25.0.1\bin\java.exe
+  [PASS] MySQL client available -> D:\MySQL\MySQL Server 8.0\bin\mysql.exe
+  [PASS] Maven available -> C:\Users\LENOVO\Documents\deepseek-harness\default-workspace\_tmp\maven\apache-maven-3.9.11\bin\mvn.cmd
+  [PASS] MySQL server reachable -> mysql: [Warning] Using a password on the command line interface can be insecure. 8.0.45
+== 2. initialize database (gts_ops) ==
+  [PASS] schema.sql applied
+  [PASS] seed.sql applied
+  [PASS] schema version V1-V4 -> mysql: [Warning] Using a password on the command line interface can be insecure. V1,V2,V3,V4
+== 3. build backend ==
+  [PASS] jar present (build skipped) -> C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar
+== 4. start backend (port 18090, db gts_ops) ==
+  [PASS] backend started and login ok -> pid=27820
+== 5. core loop (http://127.0.0.1:18090/api) ==
+  [PASS] user login -> user=U001
+  [PASS] query account -> balance=42
+  [PASS] report trip 10km -> tripId=TR202611301610146386043
+  [PASS] points +15 -> balance 42->57
+  [PASS] idempotent replay returns same trip -> TR202611301610146386043
+  [PASS] admin login
+  [PASS] reconciliation clean -> items=0
+  [PASS] admin dashboard reachable -> userCount=3
+
+===== deployment verification: PASS 17 / FAIL 0 =====

@@ -1,0 +1,22 @@
+# OPS-01 部署方案（李金平 · jipi151）
+
+> 对应任务 [OPS-01 完成可重复部署与演示环境](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/issues/15)
+
+## 交付物
+
+| 文件 | 说明 |
+|---|---|
+| [DEPLOYMENT.md](DEPLOYMENT.md) | 部署方案（拓扑/依赖锁定/凭据/首次部署/连通验证/日志排错/真实部署重启记录/AI 使用记录） |
+| `evidence/verify-deployment.log` | 一键验证脚本输出（17/17 通过） |
+| `evidence/smoke-api.log` | 前端对真实后端联调冒烟（31/31 通过） |
+| `evidence/restart.log` | 重启后状态持久化证据（余额 57 → 57） |
+| `evidence/frontend-build.log` | 前端生产构建成功 |
+| `evidence/dependency-tree.txt` | 后端依赖树（版本锁定依据） |
+| [`../../deploy/env.example`](../../deploy/env.example) | 环境变量示例（只含占位符） |
+| [`../../deploy/verify-deployment.ps1`](../../deploy/verify-deployment.ps1) | 一键部署验证脚本 |
+
+## 一键验证
+
+```powershell
+pwsh -File deploy/verify-deployment.ps1 -DbName gts_ops -Port 18090 -InitDb -Start -RecreateDb
+```

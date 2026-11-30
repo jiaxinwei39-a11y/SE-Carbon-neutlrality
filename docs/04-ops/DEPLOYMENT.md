@@ -1,0 +1,118 @@
+# 部署方案（OPS-01 / Issue #15）
+
+> 主责：李金平（jipi151） · 优先级 P0 · 对应任务 [OPS-01 完成可重复部署与演示环境](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/issues/15)
+
+本文给出从干净环境到核心业务闭环的可重复部署步骤，并附本机真实部署/重启/连通验证记录。
+
+## 1. 部署拓扑与端口
+
+| 组件 | 技术 | 默认端口 | 说明 |
+|---|---|---|---|
+| 数据库 | MySQL 8.0+（InnoDB） | 3306 | 库名 `gts`，字符集 `utf8mb4` |
+| 后端 | Spring Boot 4.1.2（JDK 21+，编译目标 21） | 8080 | context-path `/api` |
+| 前端 | Vue 3 + Vite 6（Node ≥ 18） | 5173（dev）/ 静态托管 | dev 代理 `/api` → 后端 |
+
+## 2. 依赖版本锁定
+
+| 项 | 锁定方式 | 关键版本 |
+|---|---|---|
+| 后端 | `gts-backend/pom.xml`：`spring-boot-starter-parent` 4.1.2 锁定 BOM；`java.version=21` | Spring Boot 4.1.2 / Spring 7.0.10 / Tomcat 11.0.27 / mysql-connector-j（由 BOM 管） |
+| 前端 | `frontend/package-lock.json` 锁定精确版本 | vue 3.5 / vite 6 / pinia 3 / vue-router 4 / typescript 5 |
+| 运行环境 | 本机实测 | JDK 25.0.1（编译目标 21）、Maven 3.9.11、MySQL 8.0.45、Node 24.21 |
+
+> 完整后端依赖树见 `docs/04-ops/evidence/dependency-tree.txt`。
+
+## 3. 凭据与配置（真实密码不进 Git）
+
+- 后端数据库口令通过环境变量 `GTS_DB_PASSWORD` 注入，`application.properties` 只留空占位。
+- 部署示例见 [`deploy/env.example`](../../deploy/env.example)（只含占位符）。
+- 前端变量见 `frontend/.env.example`（`VITE_` 前缀会被打包进产物，只能放地址，不放密钥）。
+
+## 4. 首次部署（干净环境）
+
+### 4.1 初始化数据库
+
+```bash
+# 空库初始化（schema.sql 带安装闸门：检测到已有结构会中止，防止假升级）
+mysql -uroot -p < db/schema.sql
+# 演示种子（只插入不覆盖；含 U001~U004 演示账号、规则、商品）
+mysql -uroot -p gts < db/seed.sql
+```
+
+> 已有库升级必须走 `db/migrations/` 的 V1→V2→V3→V4，不要重跑 schema.sql（见 `db/migrations/README.md`）。
+
+### 4.2 构建并启动后端
+
+```powershell
+$env:GTS_DB_PASSWORD="你的MySQL口令"        # 口令只进环境变量
+cd gts-backend
+mvn -DskipTests package                      # 产出 target/gts-backend-1.0.0.jar
+java -jar target/gts-backend-1.0.0.jar       # 默认 8080；被占用加 --server.port=8082
+```
+
+### 4.3 启动前端
+
+```powershell
+cd frontend
+npm install          # 或 pnpm install --frozen-lockfile
+# 复制 .env.example → .env.local，设 VITE_DATA_SOURCE=api、VITE_PROXY_TARGET=http://localhost:8080
+npm run dev          # http://localhost:5173，/api 代理到后端
+# 生产构建
+npm run build        # 多文件 dist/（nginx 托管）；npm run build:single 为单文件桌面版
+```
+
+### 4.4 演示账号（由 seed.sql 创建）
+
+| 角色 | 账号 | 口令 |
+|---|---|---|
+| 普通用户 | 13800138000 | 123456 |
+| 普通用户 | 13900139000 | 123456 |
+| 普通用户 | 13700137000 | 123456 |
+| 管理员 | admin | 123456 |
+
+## 5. 连通性与核心闭环验证
+
+一键脚本 [`deploy/verify-deployment.ps1`](../../deploy/verify-deployment.ps1) 会完成：前置检查 → 初始化库 → 构建 → 启动 → 核心闭环（登录 → 查账户 → 上报行程 → 幂等重放 → 对账 → 概览）。
+
+```powershell
+pwsh -File deploy/verify-deployment.ps1 -DbName gts_ops -Port 18090 -InitDb -Start -RecreateDb
+```
+
+前端对真实后端的联调冒烟（不经过浏览器，走与前端一致的链路）：
+
+```bash
+node frontend/scripts/smoke-api.mjs http://localhost:8080/api
+```
+
+## 6. 日志与排错
+
+| 现象 | 排查 | 解决 |
+|---|---|---|
+| 启动报 `Port 8080 was already in use` | `netstat -ano | findstr 8080` | 换 `--server.port=8082`，并把前端 `VITE_PROXY_TARGET` 改到 8082 |
+| `Access denied for user 'root'` | 口令是否通过 `GTS_DB_PASSWORD` 注入 | 设置环境变量后重启终端/服务 |
+| schema.sql 报“检测到已有结构” | 旧库上跑 schema 被安装闸门拦截 | 改走 `db/migrations/` V1→V2→V3→V4 |
+| 中文乱码 | 连接串/客户端字符集 | 连接串带 `characterEncoding=utf8`；mysql 客户端加 `--default-character-set=utf8mb4` |
+| 后端日志 | 默认 DEBUG 打印 SQL | `gts-backend` 启动日志（`--logging.level.com.gts=DEBUG` 已在配置中） |
+
+## 7. 本机真实部署/重启记录（证据）
+
+提交基线：`c8d148a`；执行时间：2026-11-30；执行人：李金平（jipi151）。
+
+| 步骤 | 结果 | 证据 |
+|---|---|---|
+| 前置检查（Java/Maven/MySQL 可达） | 通过 | `docs/04-ops/evidence/verify-deployment.log` |
+| 干净库 `gts_ops` 初始化（schema+seed） | 通过，结构版本 V1-V4 | 同上 |
+| 后端构建（jar） | 通过 | 同上 |
+| 后端启动 + 登录 | 通过 | 同上 |
+| 核心闭环（登录→账户42→上报+15→幂等重放→对账0差异→概览） | 17/17 通过 | 同上 |
+| 前端联调冒烟（注册/登录/上报/幂等/越权） | 31/31 通过 | `docs/04-ops/evidence/smoke-api.log` |
+| 重启后状态持久化 | U001 余额 57 重启后仍 57（存 MySQL） | `docs/04-ops/evidence/restart.log` |
+| 前端生产构建 | `vite build` 成功 | `docs/04-ops/evidence/frontend-build.log` |
+
+## 8. AI 使用记录（本环节）
+
+- 工具：DeepSeek 编程助手（本机 DSH）。
+- 使用环节：部署文档与验证脚本编写。
+- 做了什么：生成部署方案初稿与 `verify-deployment.ps1` 验证脚本骨架。
+- 人工修改与验证：验证脚本针对本机 Windows PowerShell 5.1 做了多处修正（原生命令 stderr 干扰、`$checks` 作用域、JSON 请求体被 curl 参数引用截断改为 `Invoke-WebRequest` 等）；部署/重启/连通全部在本机真实执行，日志未改写。
+- 经验：Windows PowerShell 5.1 传参给原生命令时会破坏含引号的 JSON，改用 `Invoke-WebRequest` 更稳；含中文注释的 `.ps1` 在无 BOM 时会被 5.1 按 GBK 误读，脚本正文保持 ASCII。
