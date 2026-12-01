@@ -42,6 +42,71 @@ function calcReduction(distanceKm: number, mode: TripMode): number {
   return distanceKm * (BASE_FACTOR - MODE_FACTOR[mode])
 }
 
+/**
+ * 规则时间 → 毫秒。种子数据里的 `effectiveFrom` 是纯日期（2026-11-01），
+ * 按当天 00:00 处理；实时新增的是 ISO 到秒。空串/null 表示"到无穷"。
+ */
+function ruleTimeMs(value?: string): number {
+  if (!value) return Number.POSITIVE_INFINITY
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value
+  const ms = new Date(iso).getTime()
+  return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms
+}
+
+/**
+ * 按「行程结束时间」选规则，与后端 RuleService 一致：半开区间 [effectiveFrom, effectiveTo)。
+ * 命中多条取起点最晚的（新版本覆盖旧版本）；一条都没命中就 40905，不能悄悄退回硬编码因子。
+ */
+function selectRuleFor(mode: TripMode, atIso: string): CarbonRule {
+  const at = new Date(atIso).getTime()
+  const hits = state.rules.filter(
+    (r) => r.mode === mode && ruleTimeMs(r.effectiveFrom) <= at && at < ruleTimeMs(r.effectiveTo),
+  )
+  if (hits.length === 0) {
+    throw new ApiError('该时间没有可用的碳核算规则，请先由管理员配置规则版本', 40905, 409)
+  }
+  return hits.sort((a, b) => ruleTimeMs(b.effectiveFrom) - ruleTimeMs(a.effectiveFrom))[0]
+}
+
+/**
+ * 十进制字面量 → (整数, 10^小数位)。
+ * 积分不能"先浮点乘再加个 epsilon 修误差"：评审 P2 举的例子
+ * 0.999 × (1.100000 − 0.098999) × 1 精确值是 0.999999999，floor 应为 0，
+ * 而 +1e-9 会把它抬成 1 —— 合法输入被多发 1 分。所以这里按十进制定点做整数除法。
+ */
+function decimalParts(value: number): { n: bigint; scale: bigint } {
+  const s = String(value)
+  if (!/^-?\d+(\.\d+)?$/.test(s)) {
+    // 科学计数法（1e-7 这类）业务上不会出现，退回 12 位定点保底
+    const scale = 10n ** 12n
+    return { n: BigInt(Math.round(value * 1e12)), scale }
+  }
+  const neg = s.startsWith('-')
+  const body = neg ? s.slice(1) : s
+  const [int, frac = ''] = body.split('.')
+  const digits = (int + frac).replace(/^0+(?=\d)/, '')
+  const n = BigInt(digits === '' ? '0' : digits)
+  return { n: neg ? -n : n, scale: 10n ** BigInt(frac.length) }
+}
+
+/**
+ * 积分 = floor(里程 × (基准因子 − 方式因子) × 积分比例)，全程用 BigInt 做十进制精确运算。
+ * 不用浮点乘法 + epsilon：epsilon 会把"略低于整数"的合法结果抬高一分，也会改变业务结果。
+ */
+function floorPoints(distanceKm: number, baseFactor: number, modeFactor: number, pointsRatio: number): number {
+  const d = decimalParts(distanceKm)
+  const b = decimalParts(baseFactor)
+  const m = decimalParts(modeFactor)
+  const r = decimalParts(pointsRatio)
+  // 减排量 = d.n/d.scale × (b.n/b.scale − m.n/m.scale)，再乘 r.n/r.scale
+  const num = d.n * (b.n * m.scale - m.n * b.scale) * r.n
+  const den = d.scale * b.scale * m.scale * r.scale
+  if (den === 0n) return 0
+  let q = num / den
+  if (num % den !== 0n && num < 0n) q -= 1n // BigInt 除法向零截断，负数要再减一才是 floor
+  return q > 0n ? Number(q) : 0
+}
+
 let trips: TripDetail[] = []
 let flows: PointsFlow[] = []
 let orders: Order[] = []
@@ -205,6 +270,28 @@ function nextGlobalId(kind: 'trip' | 'order'): string {
 
 function nextOrderId(): string {
   return nextGlobalId('order')
+}
+
+
+
+/** 商品编号：G01、G02…，在已有最大值上加一（真后端是自增主键） */
+function nextProductId(): string {
+  let max = 0
+  for (const p of state.products) {
+    const m = /^G(\d+)$/.exec(p.productId)
+    if (m) max = Math.max(max, Number(m[1]))
+  }
+  return `G${String(max + 1).padStart(2, '0')}`
+}
+
+/** 规则编号：R-生效日时刻-MODE（如 R-202611301600-BUS），撞号就加后缀 */
+function nextRuleId(mode: TripMode, effectiveFrom: string): string {
+  const stamp = `${effectiveFrom.slice(0, 10).replace(/-/g, '')}${effectiveFrom.slice(11, 16).replace(':', '')}`
+  const base = `R-${stamp}-${mode}`
+  if (!state.rules.some((r) => r.ruleId === base)) return base
+  let i = 2
+  while (state.rules.some((r) => r.ruleId === `${base}-${i}`)) i += 1
+  return `${base}-${i}`
 }
 
 /**
@@ -814,8 +901,13 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
       throw new ApiError('结束时间必须晚于开始时间', 40011, 400)
     }
 
-    const reductionKg = calcReduction(distanceKm, body.mode)
-    const awardedPoints = Math.max(0, Math.floor(reductionKg * POINTS_RATIO))
+    // 核算走「规则表」而不是硬编码因子：按行程**结束时间**选版本，
+    // 快照写选中规则的全部因子/系数/版本；之后的规则变更不得影响已落库的旧行程。
+    const rule = selectRuleFor(body.mode, body.endTime)
+    const reductionKg = distanceKm * (rule.baseFactor - rule.modeFactor)
+    // 积分用十进制定点整数除法取整：不要写成 Math.floor(x * ratio + 1e-9)，
+    // 固定 epsilon 会把"略低于整数"的合法结果抬高一分（评审 P2 的 0.999999999 案例）。
+    const awardedPoints = floorPoints(distanceKm, rule.baseFactor, rule.modeFactor, rule.pointsRatio)
     // 业务主键由**服务端**生成，和前端传的 clientTripId 是两回事：
     // clientTripId 只用于幂等去重，绝不能当成 tripId 用（否则详情页拿它去查会 404）。
     // 也必须跨用户唯一：用 allOwners() 汇总全域编号 + 全局游标，而不是 trips.length
@@ -832,11 +924,11 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
       startPlace: body.startPlace,
       endPlace: body.endPlace,
       createdAt: new Date().toISOString(),
-      baseFactor: BASE_FACTOR,
-      modeFactor: MODE_FACTOR[body.mode],
-      pointsRatio: POINTS_RATIO,
+      baseFactor: rule.baseFactor,
+      modeFactor: rule.modeFactor,
+      pointsRatio: rule.pointsRatio,
       calculatedAt: new Date().toISOString(),
-      ruleVersion: 'R-2026-11',
+      ruleVersion: rule.version,
     }
     trips = [trip, ...trips]
     tripIdByClientId.set(body.clientTripId, tripId)
@@ -1150,6 +1242,127 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
     if (next.status !== undefined) p.status = next.status
 
     return ok({ ...p }) as unknown as T
+  }
+
+  /* ---------- 管理端写操作（新增商品 / 新增规则版本） ---------- */
+  if (url === '/admin/products' && method === 'POST') {
+    requireAdmin()
+    const body = (req.body ?? {}) as {
+      name?: string
+      icon?: string
+      points?: number
+      stock?: number
+      desc?: string
+      /** 后端 ProductCreateRequest 用的字段名是 description，不是 desc */
+      description?: string
+      status?: 'ON' | 'OFF'
+    }
+    const name = (body.name ?? '').trim()
+    if (!name) throw new ApiError('请填写商品名称', 40000, 400)
+    if (name.length > 30) throw new ApiError('商品名称最长 30 个字', 40000, 400)
+    const icon = (body.icon ?? '').trim() || '🎁'
+    if ([...icon].length > 2) throw new ApiError('图标请填 1~2 个字符（建议单个 emoji）', 40000, 400)
+    if (!Number.isInteger(body.points) || Number(body.points) < 1) {
+      throw new ApiError('积分单价必须是大于 0 的整数', 40041, 400)
+    }
+    if (!Number.isInteger(body.stock) || Number(body.stock) < 0) {
+      throw new ApiError('库存必须是不小于 0 的整数', 40042, 400)
+    }
+    const status = body.status ?? 'ON'
+    if (status !== 'ON' && status !== 'OFF') {
+      throw new ApiError('商品状态只能是 ON 或 OFF', 40043, 400)
+    }
+    // 校验全部通过才落库：失败请求不允许留下半条商品
+    const product: Product = {
+      productId: nextProductId(),
+      name,
+      icon,
+      points: Number(body.points),
+      stock: Number(body.stock),
+      status,
+      desc: (body.description ?? body.desc ?? '').trim() || undefined,
+    }
+    state.products.unshift(product)
+    return ok({ ...product }) as unknown as T
+  }
+
+  if (url === '/admin/rules' && method === 'POST') {
+    requireAdmin()
+    const body = (req.body ?? {}) as {
+      mode?: TripMode
+      baseFactor?: number
+      modeFactor?: number
+      pointsRatio?: number
+      effectiveFrom?: string
+      version?: string
+    }
+    const modes: TripMode[] = ['BUS', 'SUBWAY', 'BIKE', 'WALK']
+    const mode = body.mode
+    if (!mode || !modes.includes(mode)) throw new ApiError('出行方式不合法', 40000, 400)
+    const baseFactor = Number(body.baseFactor)
+    const modeFactor = Number(body.modeFactor)
+    if (!Number.isFinite(baseFactor) || baseFactor <= 0 || baseFactor > 10) {
+      throw new ApiError('基准因子必须是 0~10 之间的数字', 40000, 400)
+    }
+    if (!Number.isFinite(modeFactor) || modeFactor < 0) {
+      throw new ApiError('方式因子不能为负', 40000, 400)
+    }
+    if (modeFactor >= baseFactor) {
+      throw new ApiError('方式因子必须小于基准因子，否则减排量会 ≤ 0', 40000, 400)
+    }
+    if (!Number.isInteger(body.pointsRatio) || Number(body.pointsRatio) < 1) {
+      throw new ApiError('积分比例必须是大于 0 的整数', 40000, 400)
+    }
+    // 生效时间是「日期 + 时刻」，与后端 RuleCreateRequest.effectiveFrom + TimeUtil.parseIso 一致：
+    // 只传 2026-11-30 会被后端判 40011（时间格式不正确），mock 也必须要求带时刻
+    const effectiveFrom = (body.effectiveFrom ?? '').trim()
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(effectiveFrom)) {
+      throw new ApiError('生效时间格式应为 YYYY-MM-DDTHH:mm:ss', 40011, 400)
+    }
+    // 规则不可追溯：生效时间必须严格晚于此刻（与后端一致，不设容差）
+    if (new Date(effectiveFrom).getTime() <= Date.now()) {
+      throw new ApiError('规则不能追溯生效：生效时间必须不早于当前时间', 40909, 409)
+    }
+    // 区间用半开区间 [from, effectiveTo) 判重叠，不能只比"日期是否相等"：
+    // 已有一条 12-30 起的版本时，再插一条 12-10 起的，会把未来版本覆盖掉 → 40907。
+    // 已有版本起点更早、且还没结束的，允许被新版本收口（写 effectiveTo = 新起点）。
+    const fromMs = new Date(effectiveFrom).getTime()
+    const sameMode = state.rules.filter((r) => r.mode === mode)
+    // 先全量校验再改数据：校验中途抛错不能留下"旧版本已经被收口"的半截状态
+    for (const r of sameMode) {
+      const startMs = ruleTimeMs(r.effectiveFrom)
+      const endMs = ruleTimeMs(r.effectiveTo)
+      if (fromMs >= endMs) continue // 新区间落在旧版本之后，互不影响
+      if (startMs >= fromMs) {
+        throw new ApiError(
+          `该出行方式已有更晚生效的规则版本（${r.effectiveFrom}），新区间会覆盖未来版本，生效区间不能重叠`,
+          40907,
+          409,
+        )
+      }
+    }
+    for (const r of sameMode) {
+      const startMs = ruleTimeMs(r.effectiveFrom)
+      const endMs = ruleTimeMs(r.effectiveTo)
+      if (fromMs >= endMs || startMs >= fromMs) continue
+      // startMs < fromMs < endMs：旧版本被新版本收口
+      r.effectiveTo = effectiveFrom
+      r.status = 'ARCHIVED'
+    }
+    // 版本号由服务端生成：后端 RuleCreateRequest 没有 version 字段，前端不要传自定义版本
+    const version = `R-${effectiveFrom.slice(0, 10).replace(/-/g, '')}`
+    const rule: CarbonRule = {
+      ruleId: nextRuleId(mode, effectiveFrom),
+      version,
+      mode,
+      baseFactor,
+      modeFactor,
+      pointsRatio: Number(body.pointsRatio),
+      effectiveFrom,
+      status: 'ACTIVE',
+    }
+    state.rules.unshift(rule)
+    return ok({ ...rule }) as unknown as T
   }
 
   throw new ApiError(`mock 未实现的接口：${method} ${url}`, 40400, 404)

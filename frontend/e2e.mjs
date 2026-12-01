@@ -1,4 +1,4 @@
-﻿// 端到端回归：把「答辩前要人工点一遍」的链路自动化
+// 端到端回归：把「答辩前要人工点一遍」的链路自动化
 // 用法：先起无头 Chrome（带 --remote-debugging-port），再 `node e2e.mjs <port>`
 // 任一断言失败 → 进程退出码 1，可以直接接进 CI
 const PORT = Number(process.argv[2] || 9231)
@@ -816,6 +816,272 @@ check('B 的单仍是「已取消」，没被 A 的履约波及', orderBState ==
 
 // 回到演示账号，避免影响收尾断言
 await login('13800138000', '123456', true)
+
+console.log('\n=== 15. 规则维护（新增版本 / 不可追溯 / 区间重叠）===')
+
+const pad2 = (n) => String(n).padStart(2, '0')
+// 生效时间要「日期 + 时刻」（后端 parseIso 只认 yyyy-MM-ddTHH:mm:ss，纯日期是 40011），
+// 而且必须严格晚于当前时刻，否则 40909 不可追溯
+const fmtLocal = (d) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+const pastStr = fmtLocal(new Date(Date.now() - 60 * 60 * 1000))
+const futureStr = fmtLocal(new Date(Date.now() + 5 * 60 * 1000))
+
+await login('admin', '123456', true)
+await ev(`location.hash = '#/admin/rules'`)
+await wait(1400)
+await ev(PAGE_HELPERS)
+
+const rulesBefore = await ev(
+  `__carbonDebug.call({url:'/admin/rules'}).then(rs => ({
+     total: rs.length,
+     active: rs.filter(r => r.status === 'ACTIVE').length,
+   }))`,
+)
+check('规则页初始：四种出行方式各有一条生效版本', !!rulesBefore && rulesBefore.active === 4, JSON.stringify(rulesBefore))
+
+const openRuleForm = await ev(`__t.click('新增规则版本')`)
+await wait(500)
+const ruleModalOpen = await ev(`!!document.querySelector('.modal.on')`)
+check('有「新增规则版本」入口且能打开表单', openRuleForm === 'OK' && ruleModalOpen === true, String(openRuleForm))
+
+// 规则不可追溯：过去日期必须被后端拒绝（40909），页面要原样展示后端理由
+await ev(`__t.fill('#rule-from', '${pastStr}')`)
+await ev(`__t.click('保存新版本', '.modal.on')`)
+await wait(900)
+const pastErr = await ev(`document.querySelector('.modal.on .err-msg')?.innerText.trim() || ''`)
+check(
+  '生效时间早于当前被拒绝（40909 不可追溯）',
+  /不可追溯|不能追溯|晚于当前/.test(String(pastErr)),
+  String(pastErr),
+)
+
+// 今天生效的新版本：保存成功，同方式旧版本自动归档
+await ev(`__t.fill('#rule-from', '${futureStr}')`)
+await ev(`__t.fill('#rule-mode-factor', '0.048')`)
+await ev(`__t.click('保存新版本', '.modal.on')`)
+await wait(1400)
+const ruleToast = await ev(`__t.toast()`)
+check('新增规则版本成功并有提示', /新增规则版本/.test(String(ruleToast)), String(ruleToast))
+
+const rulesAfter = await ev(
+  `__carbonDebug.call({url:'/admin/rules'}).then(rs => ({
+     total: rs.length,
+     active: rs.filter(r => r.status === 'ACTIVE').length,
+     bus: rs.find(r => r.mode === 'BUS' && r.status === 'ACTIVE'),
+   }))`,
+)
+check(
+  '新增版本后仍是四种方式各一条生效（旧版本被归档）',
+  !!rulesAfter && rulesAfter.active === 4 && rulesAfter.total === rulesBefore.total + 1,
+  JSON.stringify({ before: rulesBefore, after: { total: rulesAfter.total, active: rulesAfter.active } }),
+)
+check(
+  '新的公交版本按 0.048 生效',
+  !!rulesAfter?.bus && Math.abs(Number(rulesAfter.bus.modeFactor) - 0.048) < 1e-9,
+  JSON.stringify(rulesAfter?.bus && { ruleId: rulesAfter.bus.ruleId, modeFactor: rulesAfter.bus.modeFactor }),
+)
+// 页面刷新是异步的（提交成功 → toast → load()），轮询等新行出现，避免偶发假红
+let ruleRowSeen = false
+for (let i = 0; i < 12 && !ruleRowSeen; i++) {
+  const rowsNow = await ev(`__t.rows()`)
+  ruleRowSeen =
+    Array.isArray(rowsNow) && rowsNow.some((r) => String(r).includes(String(rulesAfter?.bus?.ruleId)))
+  if (!ruleRowSeen) await wait(300)
+}
+check('规则表里能看到新版本编号', ruleRowSeen, String(rulesAfter?.bus?.ruleId))
+
+// 同方式同一天再来一条：区间重叠必须报 40907
+await ev(`__t.click('新增规则版本')`)
+await wait(600)
+await ev(`__t.fill('#rule-from', '${futureStr}')`)
+await ev(`__t.click('保存新版本', '.modal.on')`)
+await wait(900)
+const dupErr = await ev(`document.querySelector('.modal.on .err-msg')?.innerText.trim() || ''`)
+check('同方式同一时刻再建被拒绝（40907 区间重叠）', /重叠/.test(String(dupErr)), String(dupErr))
+await ev(`__t.click('取消', '.modal.on')`)
+await wait(300)
+
+console.log('\n=== 17. 新规则参与行程核算（评审 P1）===')
+
+// 关键点：核算必须按「行程结束时间」选规则，而不是硬编码因子。
+// 规则不允许追溯生效（40909），所以这里造一条 2 秒后生效的版本，等它生效后再报行程。
+// 精确到秒：只有分钟的话 "现在+2 秒" 会被截断到整分，反而变成过去时刻（40909）
+const isoSec = (d) => `${fmtLocal(d)}:${pad2(d.getSeconds())}`
+const soonStr = isoSec(new Date(Date.now() + 2 * 1000))
+const laterStr = isoSec(new Date(Date.now() + 10 * 60 * 1000))
+
+const subwayRule = await ev(
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.04, pointsRatio:20, effectiveFrom:'${soonStr}'}})
+     .then(r => ({ruleId:r.ruleId, version:r.version, from:r.effectiveFrom})).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('能新增一条 2 秒后生效的地铁规则', !!subwayRule && subwayRule !== 'null' && !String(subwayRule).startsWith('ERR'), JSON.stringify(subwayRule))
+
+await wait(3000) // 等规则真正生效
+
+const tripByRule = await ev(
+  `(() => {
+     const end = new Date();
+     const start = new Date(end.getTime() - 20 * 60 * 1000);
+     const z = (d) => d.toISOString();
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'e2e-rule-' + Date.now()}, body:{
+       clientTripId: 'CT-rule-' + Date.now(), mode: 'SUBWAY', distanceKm: 10,
+       startPlace: '规则用例起点', endPlace: '规则用例终点', startTime: z(start), endTime: z(end),
+     }}).then(t => ({tripId:t.tripId, reductionKg:t.reductionKg, awardedPoints:t.awardedPoints, baseFactor:t.baseFactor, modeFactor:t.modeFactor, pointsRatio:t.pointsRatio, ruleVersion:t.ruleVersion}))
+       .catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check(
+  '新规则生效后，10km 地铁按 0.04/20 分核算（1.6kg / 32 分）',
+  !!tripByRule && Math.abs(Number(tripByRule.reductionKg) - 1.6) < 1e-9 && Number(tripByRule.awardedPoints) === 32,
+  JSON.stringify(tripByRule),
+)
+check(
+  '行程快照写的是选中规则的因子与版本',
+  !!tripByRule &&
+    Math.abs(Number(tripByRule.modeFactor) - 0.04) < 1e-9 &&
+    Number(tripByRule.pointsRatio) === 20 &&
+    String(tripByRule.ruleVersion) === String(subwayRule?.version),
+  JSON.stringify(tripByRule && { modeFactor: tripByRule.modeFactor, pointsRatio: tripByRule.pointsRatio, ruleVersion: tripByRule.ruleVersion }),
+)
+
+// 再造一条 10 分钟后生效的版本：它不能影响“现在”的行程，也不能改动旧行程的快照
+const laterRule = await ev(
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:30, effectiveFrom:'${laterStr}'}})
+     .then(r => r.ruleId).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('能新增一条 10 分钟后生效的地铁规则（未来版本）', typeof laterRule === 'string' && !String(laterRule).startsWith('ERR'), String(laterRule))
+
+const tripAfterFuture = await ev(
+  `(() => {
+     const end = new Date();
+     const start = new Date(end.getTime() - 15 * 60 * 1000);
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'e2e-rule2-' + Date.now()}, body:{
+       clientTripId: 'CT-rule2-' + Date.now(), mode: 'SUBWAY', distanceKm: 10,
+       startPlace: '未来版本前起点', endPlace: '未来版本前终点',
+       startTime: start.toISOString(), endTime: end.toISOString(),
+     }}).then(t => ({awardedPoints:t.awardedPoints, pointsRatio:t.pointsRatio})).catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check(
+  '未来版本不影响当前行程（仍按 20 分/kg 给 32 分）',
+  !!tripAfterFuture && Number(tripAfterFuture.awardedPoints) === 32 && Number(tripAfterFuture.pointsRatio) === 20,
+  JSON.stringify(tripAfterFuture),
+)
+
+const oldTripNow = await ev(
+  `__carbonDebug.call({url:'/trips/${tripByRule?.tripId}'}).then(t => ({awardedPoints:t.awardedPoints, modeFactor:t.modeFactor, pointsRatio:t.pointsRatio, ruleVersion:t.ruleVersion})).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check(
+  '旧行程快照不被后续规则改动',
+  !!oldTripNow && Number(oldTripNow.awardedPoints) === 32 && Number(oldTripNow.pointsRatio) === 20,
+  JSON.stringify(oldTripNow),
+)
+
+console.log('\n=== 18. 规则区间重叠：跨日期也要拒绝（评审 P2）===')
+
+const farRule = await ev(
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:25, effectiveFrom:'2026-12-30T09:00:00'}})
+     .then(r => r.ruleId).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('先建 12-30 起的开放区间版本', typeof farRule === 'string' && !String(farRule).startsWith('ERR'), String(farRule))
+
+const coverErr = await ev(
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:25, effectiveFrom:'2026-12-10T09:00:00'}})
+     .then(() => 'NO_ERROR').catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('再建 12-10 起（会覆盖未来版本）被拒（40907）', String(coverErr) === 'ERR:40907', String(coverErr))
+
+console.log('\n=== 16. 商品新增（#13 P0）===')
+
+await ev(`location.hash = '#/admin/products'`)
+await wait(1300)
+await ev(PAGE_HELPERS)
+const openProductForm = await ev(`__t.click('新增商品')`)
+await wait(500)
+check('有「新增商品」入口且能打开表单', openProductForm === 'OK' && (await ev(`!!document.querySelector('.modal.on')`)), String(openProductForm))
+
+const newProductName = '测试礼品-' + String(Date.now()).slice(-5)
+await ev(`__t.fill('#new-name', '${newProductName}')`)
+await ev(`__t.fill('#new-points', '520')`)
+await ev(`__t.fill('#new-stock', '3')`)
+await ev(`__t.click('新增', '.modal.on')`)
+await wait(1300)
+const productToast = await ev(`__t.toast()`)
+check('新增商品成功并有提示', /已新增商品/.test(String(productToast)), String(productToast))
+
+const productRows = await ev(`__t.rows()`)
+check(
+  '商品表里出现刚新增的商品',
+  Array.isArray(productRows) && productRows.some((r) => String(r).includes(newProductName) && /G\d{2,}/.test(String(r))),
+  newProductName,
+)
+const newProduct = await ev(
+  `__carbonDebug.call({url:'/admin/products', query:{page:1, size:50}})
+     .then(p => p.items.find(x => x.name === '${newProductName}'))`,
+)
+check(
+  '新商品默认上架、单价与库存按填写值落库',
+  !!newProduct && newProduct.status === 'ON' && Number(newProduct.points) === 520 && Number(newProduct.stock) === 3,
+  JSON.stringify(newProduct && { id: newProduct.productId, points: newProduct.points, stock: newProduct.stock, status: newProduct.status }),
+)
+
+// 用户端立刻可见（商城列表读的是同一份 mock 数据）
+await login('13800138000', '123456', true)
+await ev(`location.hash = '#/app/mall'`)
+await wait(1400)
+await ev(PAGE_HELPERS)
+const mallText = await ev(`__t.text()`)
+check('新商品在用户端商城可见（上架即时生效）', String(mallText).includes(newProductName), newProductName)
+
+console.log('\n=== 19. 积分取整：略低于整数不得进分，恰为整数不得丢分（评审 P2）===')
+
+// 评审复现用例：BIKE 规则 base=1.100000 / mode=0.098999 / ratio=1，0.999km 的精确积分是
+// 0.999 × 1.001001 × 1 = 0.999999999 → floor 必须为 0。旧写法 +1e-9 会返回 1 分。
+await login('admin', '123456', true)
+const edgeSoon = isoSec(new Date(Date.now() + 2 * 1000))
+const bikeEdgeRule = await ev(
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'BIKE', baseFactor:1.1, modeFactor:0.098999, pointsRatio:1, effectiveFrom:'${edgeSoon}'}})
+     .then(r => r.ruleId).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('能新增边界用例的骑行规则（ratio=1）', typeof bikeEdgeRule === 'string' && !String(bikeEdgeRule).startsWith('ERR'), String(bikeEdgeRule))
+await wait(3000)
+
+await login('13800138000', '123456', true)
+const almostOne = await ev(
+  `(() => {
+     const end = new Date();
+     const start = new Date(end.getTime() - 10 * 60 * 1000);
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'e2e-edge-' + Date.now()}, body:{
+       clientTripId: 'CT-edge-' + Date.now(), mode: 'BIKE', distanceKm: 0.999,
+       startPlace: '取整边界起点', endPlace: '取整边界终点',
+       startTime: start.toISOString(), endTime: end.toISOString(),
+     }}).then(t => ({reductionKg:t.reductionKg, awardedPoints:t.awardedPoints, pointsRatio:t.pointsRatio}))
+       .catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check(
+  '积分略低于整数必须仍向下取整（0.999999999 → 0 分）',
+  !!almostOne &&
+    Math.abs(Number(almostOne.reductionKg) - 0.999999999) < 1e-9 &&
+    Number(almostOne.awardedPoints) === 0,
+  JSON.stringify(almostOne),
+)
+
+// 恰为整数：公交 base=0.2 / mode=0.05 / ratio=10，2km 的积分是 2 × 0.15 × 10 = 3，必须恰好 3 分
+const exactThree = await ev(
+  `(() => {
+     const end = new Date();
+     const start = new Date(end.getTime() - 10 * 60 * 1000);
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'e2e-edge2-' + Date.now()}, body:{
+       clientTripId: 'CT-edge2-' + Date.now(), mode: 'BUS', distanceKm: 2,
+       startPlace: '整数边界起点', endPlace: '整数边界终点',
+       startTime: start.toISOString(), endTime: end.toISOString(),
+     }}).then(t => ({awardedPoints:t.awardedPoints, pointsRatio:t.pointsRatio}))
+       .catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check('积分恰为整数时不丢分（2km 公交 = 3 分）', !!exactThree && Number(exactThree.awardedPoints) === 3, JSON.stringify(exactThree))
 
 console.log('\n=== 运行时报错 ===')
 check('全程无未捕获异常', runtimeErrors.length === 0, runtimeErrors.slice(0, 3).join(' | '))
