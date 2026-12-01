@@ -2,7 +2,9 @@
 
 状态：**已于 2026-11-30 召开实验二设计评审，5 人到场，12 项全部通过**。主持魏嘉鑫，技术主讲郭浚文，李金平核对数据库与测试，高泽核对接口，张生阳核对页面。逐项记录见 [实验二设计评审记录](design-review-record.md)。
 
-> 逐项评审记录与现场核对步骤见 [实验二设计评审记录](design-review-record.md)。`n`n## 评审输入
+> 逐项评审记录与现场核对步骤见 [实验二设计评审记录](design-review-record.md)。
+
+## 评审输入
 
 实验一需求基线、[页面规格](page-spec.md)、[模拟参数](decisions.md)、[关键设计方案](../02-design/key-design.md)、指导书设计规格模板、[StarUML 文件与预览图](../02-design/uml/README.md)、接口契约和数据字典。
 

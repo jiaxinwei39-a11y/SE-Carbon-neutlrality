@@ -26,7 +26,7 @@
 | --- | --- | --- |
 | 前端 | Vue 3 + Vite + JavaScript；VS Code | 版本以 package.json 和锁文件为准 |
 | 后端 | Java + Spring Boot + Maven；IDEA | 版本以 gts-backend/pom.xml 为准 |
-| 数据库 | 已安装的 MySQL 8.0，InnoDB，utf8mb4 | 本地数据库结构为 gts V4，连接由 Spring Boot 配置 |
+| 数据库 | 已验证环境 MySQL 8.0.46（见 TEST-REPORT）；当前开发机 8.4.11；建议以 8.4 为课程基线但尚未在 8.4 上重跑后端测试 | 本地库为 gts V4，InnoDB，utf8mb4，连接由 Spring Boot 配置 |
 | Java 运行时 | 优先选可用的长期支持版 JDK，并按 Spring Boot 选定版本的官方兼容清单确认 | 当前 IDEA 截图为 JDK 25，不假定已经安装或切换其他版本 |
 | 架构与建模 | UML、StarUML；接口采用 HTTP/JSON | 设计图见课件版模型，接口以 API 契约为准 |
 
@@ -139,8 +139,8 @@
 | 商品列表/详情 | GET /api/mall/products；GET /api/mall/products/{productId} | 上架商品；登录 |
 | 兑换 | POST /api/mall/orders | 订单、价格快照、余额；本人 |
 | 我的订单 | GET /api/orders；GET /api/orders/{orderId} | 仅本人；管理员可按授权查询 |
-| 商品维护 | GET /api/admin/products；GET /api/admin/products/{id}；POST /api/admin/products；PATCH /api/admin/products/{productId} | 管理员；PATCH 局部更新并审计 |
-| 订单履约/取消 | POST /api/admin/orders/{orderId}/fulfill；POST /api/admin/orders/{orderId}/cancel | 管理员；取消必填 reason，重复发放返回 40903 |
+| 商品维护 | GET /api/admin/products；POST /api/admin/products；PATCH /api/admin/products/{productId} | 管理员；PATCH 局部更新并审计 |
+| 订单管理/履约/取消 | GET /api/admin/orders；POST /api/admin/orders/{orderId}/fulfill；POST /api/admin/orders/{orderId}/cancel | 管理员；取消必填 reason，重复发放返回 40903 |
 | 规则 | GET /api/admin/rules；POST /api/admin/rules | 管理员；区间不重叠、不可追溯 |
 | 对账 | GET /api/admin/reconciliation | 只读差异；管理员 |
 | 数据概览 | GET /api/admin/dashboard | 只读聚合；管理员 |
@@ -157,9 +157,13 @@
 | US-10、US-13 | 库存、订单、积分和审计同事务 | 不超卖、不透支、取消只冲正一次、失败回滚 |
 | 用户权限 | 用户角色、接口授权及数据归属 | 普通用户越权、停用用户和匿名接口 |
 
-**已确定（2026-11-27 与各仓库核对）**：依赖为 JDK 21、Spring Boot 4.1.2 / Spring 7.0.10、Tomcat 11、MySQL 8.4、Maven 3.9.16、Vue 3 + TypeScript + Vite；会话为 Bearer Token（每次登录新串、库内存 SHA-256、401 清会话）；字段、错误码与响应包以 [api-contract v2](api-contract.md) 为准；商户运营管理纳入 P1。
+**已确定（2026-11-27 与各仓库核对）**：依赖为 JDK 21、Spring Boot 4.1.2 / Spring 7.0.10、Tomcat 11、Maven 3.9.16、Vue 3 + TypeScript + Vite；会话为 Bearer Token（每次登录新串、库内存 SHA-256、401 清会话）；字段、错误码与响应包以 [api-contract v2](api-contract.md) 为准；商户运营管理纳入 P1。
 
-**仍待确认**：① 模拟因子与积分系数的具体取值；② 事件/EDA 的取舍与事件语义；③ 三种架构比较后的正式选择结论。
+**数据库版本分列**：已验证环境为 MySQL 8.0.46（`gts-backend/TEST-REPORT.md` 的测试环境）；当前开发机运行 8.4.11；建议以 8.4 作为课程环境基线，但后端测试尚未在 8.4 上重跑，不据此声称 8.4 已验证。
+
+**架构正式选择**：方案 A（单体分层、模块内同步调用），2026-11-30 设计评审 DR-01 确认通过。
+
+**仍待确认**：① 模拟因子与积分系数的具体取值；② 事件/EDA 的取舍与事件语义。
 
 **已评审**：DR-01～DR-12 已于 2026-11-30 由小组评审通过（5 人到场，无附条件），逐项证据与结论见 [实验二设计评审记录](../00-product/design-review-record.md)。
 

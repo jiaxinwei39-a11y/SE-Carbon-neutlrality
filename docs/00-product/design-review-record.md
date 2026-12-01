@@ -23,7 +23,7 @@
 
 | 编号 | 核对项 | 证据 | 核对要点 | 结论 | 问题号 |
 | --- | --- | --- | --- | --- | --- |
-| DR-01 | 架构比较与选择 | [key-design §2–§3](../02-design/key-design.md)、`previews/ARCH-01.jpg`、`ARCH-02.jpg` | 至少两种架构；说明选择理由、成本、部署单元；同步调用与事务边界、事件语义不含糊 | 通过 | — |
+| DR-01 | 架构比较与选择 | [key-design §1.2–§1.5](../02-design/key-design.md)、`previews/ARCH-01.jpg`、`ARCH-02.jpg` | 至少两种架构；说明选择理由、成本、部署单元；同步调用与事务边界、事件语义不含糊 | 通过 | — |
 | DR-02 | 正式包图、部署图 | `uml/gts-design.mdj`、`previews/ARCH-01.jpg`（逻辑包图）、`ARCH-02.jpg`（部署图） | 包与依赖和实际分层一致；部署节点、通信路径与实际启动方式一致 | 通过 | — |
 | DR-03 | 鲁棒图、序列图、BCE 类清单 | `previews/R-01…R-17.jpg`、`S-01…S-17.jpg`、`CLASS-01.jpg`、[uml/README 覆盖表](../02-design/uml/README.md) | 每对图对应一个用例；先边界/控制/实体识别再落到生命线；覆盖 P0 用例 | 通过 | — |
 | DR-04 | 5 张关键活动图 | `previews/ACT-04/10/13/16/17.jpg` | 上报核算、兑换、取消、规则切换、对账齐全；含判断分支与失败/回滚路径 | 通过 | — |
@@ -33,7 +33,7 @@
 | DR-08 | 规则区间、精度、零积分、对账只读 | `RuleService`、`ReconcileService`、`ACT-16`/`ACT-17`、[TEST-REPORT](../../gts-backend/TEST-REPORT.md) | 区间不重叠、不可追溯；因子精度与 FLOOR；零积分不写流水；对账只读不修复 | 通过 | — |
 | DR-09 | API 字段/权限/归属/会话/错误码/时区 | [api-contract v2](../02-design/api-contract.md) | 22 个端点与前端页面一一对应；错误码为数字码且全表可查；时区、大整数序列化明确；会话为每次登录新 token | 通过 | — |
 | DR-10 | UI/UX 空态、失败态、越权提示 | [page-spec.md](page-spec.md)、`prototype.html`、`images/prototype-*.png` | 正常/空/失败三态齐全；无越权按钮；显示精度与重试口径一致 | 通过 | — |
-| DR-11 | UML 可打开、预览真实、四者一致 | `uml/gts-design.mdj`（38 张图）、`gts-database.mdj`、`previews/` 48 张 | 源文件可编辑、预览为 StarUML 导出；图、类、字段、接口与 US/UC 追踪一致 | 通过 | — |
+| DR-11 | UML 可打开、预览真实、四者一致 | `uml/gts-design.mdj`（38 张图）、`gts-database.mdj`、`uml/previews/` 39 张、需求图目录 9 张（合计 48 张） | 源文件可编辑、预览为 StarUML 导出；图、类、字段、接口与 US/UC 追踪一致 | 通过 | — |
 | DR-12 | TC 追踪、迁移与部署可执行、版本兼容、凭据 | [migrations/README](../../db/migrations/README.md)、[pom.xml](../../gts-backend/pom.xml)、[acceptance-checklist](acceptance-checklist.md) | 迁移 V1→V4 可在旧库执行且数据保留；依赖版本与 JDK 21 兼容；凭据不入库 | 通过 | — |
 
 ## 3. 问题与结论
