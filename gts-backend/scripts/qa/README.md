@@ -13,18 +13,29 @@
 ## 用法
 
 ```powershell
-python independent_qa.py            # 准备库 + 起实例 + 全量执行
-python independent_qa.py --skip-prepare --skip-tests   # 仅看配置（不跑）
+# 必设：MySQL 口令（不写进任何文件）
+$env:GTS_DB_PASSWORD = "你的口令"
+
+# 可选的工具发现：mysql / java 不在 PATH 时再设
+$env:GTS_MYSQL  = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"
+$env:JAVA_HOME  = "C:\Program Files\Eclipse Adoptium\jdk-21"
+# $env:GTS_JAVA = "<java.exe 完整路径>"      # 不用 JAVA_HOME 时可单独指定
+# $env:GTS_REPO = "<仓库根>"                 # 默认按本脚本位置推导，一般不用设
+
+# 前置：先构建出 jar（脚本只负责起服务，不代构建）
+cd gts-backend; mvn -DskipTests package; cd ..
+
+python gts-backend/scripts/qa/independent_qa.py
 ```
 
-可配置项（环境变量，均有本机默认值）：
-
-| 变量 | 默认 |
-|---|---|
-| `GTS_REPO` | 仓库根目录 |
-| `GTS_MYSQL` | mysql.exe 路径 |
-| `GTS_JAVA` | java.exe 路径 |
-| `GTS_DB_PASSWORD` | （运行前必须设置，示例见 `deploy/env.example`） |
+| 变量 | 是否必设 | 说明 |
+|---|---|---|
+| `GTS_DB_PASSWORD` | **必设** | MySQL 口令；未设置时脚本直接报错退出 |
+| `GTS_MYSQL` | 视环境 | `mysql` 不在 PATH 时必设 |
+| `JAVA_HOME` / `GTS_JAVA` | 视环境 | `java` 不在 PATH 时至少设一个（JDK 21+） |
+| `GTS_REPO` | 否 | 默认由 `__file__` 推导仓库根，不依赖任何人的本机路径 |
+| `GTS_GIT` | 否 | 仅用于记录提交号；缺失时退化为直接读 `.git/HEAD` |
+| `GTS_DB_HOST/PORT/USER` | 否 | 默认 `127.0.0.1:3306` / `root` |
 
 ## 输出
 

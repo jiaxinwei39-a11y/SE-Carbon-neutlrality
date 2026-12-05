@@ -8,15 +8,15 @@
   [PASS] seed.sql applied
   [PASS] schema version V1-V4 -> mysql: [Warning] Using a password on the command line interface can be insecure. V1,V2,V3,V4
 == 3. build backend ==
-  [PASS] jar present (build skipped) -> C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar
+  [PASS] mvn package ok -> rc=0 jar_sha256=b1093dfa0e76b9551fbfd0600b11224c9adbaa39ce864f17e699afd1402db1cf log=verify-build.log
 == 4. start backend (port 18090, db gts_ops) ==
-  [PASS] backend started and login ok -> pid=27820
+  [PASS] backend started and login ok -> pid=24680
 == 5. core loop (http://127.0.0.1:18090/api) ==
   [PASS] user login -> user=U001
   [PASS] query account -> balance=42
-  [PASS] report trip 10km -> tripId=TR202611301610146386043
+  [PASS] report trip 10km -> tripId=TR202612051345455881191
   [PASS] points +15 -> balance 42->57
-  [PASS] idempotent replay returns same trip -> TR202611301610146386043
+  [PASS] idempotent replay returns same trip -> TR202612051345455881191
   [PASS] admin login
   [PASS] reconciliation clean -> items=0
   [PASS] admin dashboard reachable -> userCount=3

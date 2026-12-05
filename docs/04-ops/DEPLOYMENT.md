@@ -96,18 +96,23 @@ node frontend/scripts/smoke-api.mjs http://localhost:8080/api
 
 ## 7. 本机真实部署/重启记录（证据）
 
-提交基线：`c8d148a`；执行时间：2026-11-30；执行人：李金平（jipi151）。
+被测代码提交：`2f0d646`（`2f0d646b631f34cf9e1d1fd2bac66a396d3ab32c`）；后端产物：`target/gts-backend-1.0.0.jar`，SHA-256 `b1093dfa0e76b9551fbfd0600b11224c9adbaa39ce864f17e699afd1402db1cf`；执行时间：2026-12-05；执行人：李金平（jipi151）。
+
+> 构建不是“复用旧 jar”：先在该提交上执行 `mvn clean package -DskipTests`（日志与产物哈希见 `evidence/build.log`、`evidence/build-provenance.txt`），随后验证脚本自身又执行了一次 `mvn package`（`verify-deployment.log` 第 3 步记录 `mvn package ok` 与同一 jar 哈希），再用该 jar 启动。
 
 | 步骤 | 结果 | 证据 |
 |---|---|---|
 | 前置检查（Java/Maven/MySQL 可达） | 通过 | `docs/04-ops/evidence/verify-deployment.log` |
 | 干净库 `gts_ops` 初始化（schema+seed） | 通过，结构版本 V1-V4 | 同上 |
-| 后端构建（jar） | 通过 | 同上 |
+| 从源码构建（`mvn clean package -DskipTests`，commit `2f0d646`） | BUILD SUCCESS，jar SHA-256 `b1093dfa…` | `docs/04-ops/evidence/build.log`、`build-provenance.txt` |
+| 验证脚本内构建（`mvn package`） | 通过（非跳过），jar 哈希与上表一致 | `verify-deployment.log` 第 3 步 |
 | 后端启动 + 登录 | 通过 | 同上 |
 | 核心闭环（登录→账户42→上报+15→幂等重放→对账0差异→概览） | 17/17 通过 | 同上 |
 | 前端联调冒烟（注册/登录/上报/幂等/越权） | 31/31 通过 | `docs/04-ops/evidence/smoke-api.log` |
 | 重启后状态持久化 | U001 余额 57 重启后仍 57（存 MySQL） | `docs/04-ops/evidence/restart.log` |
 | 前端生产构建 | `vite build` 成功 | `docs/04-ops/evidence/frontend-build.log` |
+
+> 状态：本部署验证随 **#15 保持开放**，不构成最终验收；缺陷修复后需按本节重跑并更新记录。
 
 ## 8. AI 使用记录（本环节）
 

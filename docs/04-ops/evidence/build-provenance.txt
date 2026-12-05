@@ -1,0 +1,12 @@
+﻿commit: 2f0d646b631f34cf9e1d1fd2bac66a396d3ab32c
+commit_subject: 
+fix(qa/ops): 修正评审提出的可复现性问题（路径/里程用例/构建证据）
+build_time: 
+2026-12-05T13:44:45+08:00
+mvn: Apache Maven 3.9.11 (3e54c93a704957b63ee3494413a2b544fd3d825b)
+java: openjdk version "25.0.1" 2025-10-21
+command: mvn -B clean package -DskipTests (settings: repo1 mirror)
+exit_code: 0
+jar: target\gts-backend-1.0.0.jar
+jar_sha256: b1093dfa0e76b9551fbfd0600b11224c9adbaa39ce864f17e699afd1402db1cf
+build_log: build.log

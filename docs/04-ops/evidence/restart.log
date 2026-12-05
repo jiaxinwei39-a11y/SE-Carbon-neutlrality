@@ -1,5 +1,5 @@
-﻿restart test
-pid=3276
+﻿restart test: commit 2f0d646, jar sha256 b1093dfa
+first_pid=29156  second_pid=30816
 balance before restart = 57
 balance after restart  = 57
 persisted = True

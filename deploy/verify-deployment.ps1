@@ -144,8 +144,13 @@ if ($Start) {
         $env:JAVA_HOME = Split-Path (Split-Path $Java)
         Push-Location $BackendDir
         try {
-            & $Mvn -B "-Dmaven.wagon.rto=60000" -DskipTests package 2>&1 | Out-Null
-            Add-Check "mvn package ok" (($LASTEXITCODE -eq 0) -and (Test-Path $Jar))
+            # 用 cmd 重定向收集 mvn 输出：避免 PS 5.1 把原生 stderr 当终止性错误
+            $mvnLog = Join-Path $PSScriptRoot "verify-build.log"
+            $cmd = '"{0}" -B -Dmaven.wagon.rto=60000 -DskipTests package > "{1}" 2>&1' -f $Mvn, $mvnLog
+            $null = cmd /c $cmd
+            $buildRc = $LASTEXITCODE
+            $jarSha = if (Test-Path $Jar) { (Get-FileHash $Jar -Algorithm SHA256).Hash.ToLower() } else { "" }
+            Add-Check "mvn package ok" (($buildRc -eq 0) -and (Test-Path $Jar)) ("rc=$buildRc jar_sha256=$jarSha log=verify-build.log")
         } finally { Pop-Location }
     }
 }
