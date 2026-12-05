@@ -24,6 +24,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class ReconcileService {
 
+    /**
+     * 差异项的 objectId 一律用**业务编号**，不用数据库内部主键：
+     *   ACCOUNT 汇总级 → userId（如 U001）
+     *   ACCOUNT 流水级 → userId#accountSeq（如 U001#7）
+     *   TRIP / ORDER   → tripId / orderId
+     * 内部主键（t_point_account.user_id 是 BIGINT 外键）不得出现在响应里（#45）。
+     */
+
     private final JdbcTemplate jdbc;
     private final TransactionTemplate readOnlyTx;
 
@@ -63,41 +71,46 @@ public class ReconcileService {
 
     private void checkAccountBalance(List<AdminDto.ReconcileItemVo> items) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT a.user_id, a.balance, COALESCE(SUM(l.amount), 0) AS ledger_sum
+                SELECT u.user_id AS biz_id, a.balance, COALESCE(SUM(l.amount), 0) AS ledger_sum
                 FROM t_point_account a
+                JOIN t_user u ON u.id = a.user_id
                 LEFT JOIN t_point_ledger l ON l.user_id = a.user_id
-                GROUP BY a.user_id, a.balance
+                GROUP BY u.user_id, a.balance
                 HAVING a.balance <> ledger_sum
                 """);
         for (Map<String, Object> r : rows) {
-            add(items, "ACCOUNT", str(r.get("user_id")), "账户余额=流水合计",
+            add(items, "ACCOUNT", str(r.get("biz_id")), "账户余额=流水合计",
                     dec(r.get("ledger_sum")), dec(r.get("balance")));
         }
     }
 
     private void checkLastSeq(List<AdminDto.ReconcileItemVo> items) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT a.user_id, a.last_seq, COALESCE(MAX(l.account_seq), 0) AS max_seq
+                SELECT u.user_id AS biz_id, a.last_seq, COALESCE(MAX(l.account_seq), 0) AS max_seq
                 FROM t_point_account a
+                JOIN t_user u ON u.id = a.user_id
                 LEFT JOIN t_point_ledger l ON l.user_id = a.user_id
-                GROUP BY a.user_id, a.last_seq
+                GROUP BY u.user_id, a.last_seq
                 HAVING a.last_seq <> max_seq
                 """);
         for (Map<String, Object> r : rows) {
-            add(items, "ACCOUNT", str(r.get("user_id")), "last_seq=最大流水序号",
+            add(items, "ACCOUNT", str(r.get("biz_id")), "last_seq=最大流水序号",
                     dec(r.get("max_seq")), dec(r.get("last_seq")));
         }
     }
 
     private void checkSeqGap(List<AdminDto.ReconcileItemVo> items) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT user_id, COUNT(*) AS cnt, MIN(account_seq) AS mn, MAX(account_seq) AS mx
-                FROM t_point_ledger
-                GROUP BY user_id
-                HAVING MIN(account_seq) <> 1 OR MAX(account_seq) <> COUNT(*)
+                SELECT u.user_id AS biz_id, COUNT(*) AS cnt,
+                       MIN(l.account_seq) AS mn, MAX(l.account_seq) AS mx
+                FROM t_point_ledger l
+                JOIN t_point_account a ON a.user_id = l.user_id
+                JOIN t_user u ON u.id = a.user_id
+                GROUP BY u.user_id
+                HAVING MIN(l.account_seq) <> 1 OR MAX(l.account_seq) <> COUNT(*)
                 """);
         for (Map<String, Object> r : rows) {
-            add(items, "ACCOUNT", str(r.get("user_id")), "流水序号从1连续无断号",
+            add(items, "ACCOUNT", str(r.get("biz_id")), "流水序号从1连续无断号",
                     dec(r.get("cnt")), dec(r.get("mx")));
         }
     }
@@ -164,14 +177,15 @@ public class ReconcileService {
 
     private void checkTripCount(List<AdminDto.ReconcileItemVo> items) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT a.user_id, a.trip_count, COUNT(t.id) AS actual
+                SELECT u.user_id AS biz_id, a.trip_count, COUNT(t.id) AS actual
                 FROM t_point_account a
+                JOIN t_user u ON u.id = a.user_id
                 LEFT JOIN t_trip t ON t.user_id = a.user_id
-                GROUP BY a.user_id, a.trip_count
+                GROUP BY u.user_id, a.trip_count
                 HAVING a.trip_count <> COUNT(t.id)
                 """);
         for (Map<String, Object> r : rows) {
-            add(items, "ACCOUNT", str(r.get("user_id")), "行程数=实际行程条数",
+            add(items, "ACCOUNT", str(r.get("biz_id")), "行程数=实际行程条数",
                     dec(r.get("actual")), dec(r.get("trip_count")));
         }
     }
@@ -179,16 +193,18 @@ public class ReconcileService {
     /** 逐笔余额链：上一笔 balance_after + 本笔 amount 必须等于本笔 balance_after */
     private void checkBalanceChain(List<AdminDto.ReconcileItemVo> items) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                SELECT user_id, account_seq, amount, balance_after, prev_bal
+                SELECT u.user_id AS biz_id, x.account_seq, x.amount, x.balance_after, x.prev_bal
                 FROM (
                   SELECT user_id, account_seq, amount, balance_after,
                          LAG(balance_after, 1, 0) OVER (PARTITION BY user_id ORDER BY account_seq) AS prev_bal
                   FROM t_point_ledger
                 ) x
-                WHERE balance_after <> prev_bal + amount
+                JOIN t_point_account a ON a.user_id = x.user_id
+                JOIN t_user u ON u.id = a.user_id
+                WHERE x.balance_after <> x.prev_bal + x.amount
                 """);
         for (Map<String, Object> r : rows) {
-            add(items, "ACCOUNT", str(r.get("user_id")) + "#" + str(r.get("account_seq")),
+            add(items, "ACCOUNT", str(r.get("biz_id")) + "#" + str(r.get("account_seq")),
                     "余额链连续（上一笔余额+本笔变动）",
                     dec(r.get("prev_bal")).add(dec(r.get("amount"))), dec(r.get("balance_after")));
         }

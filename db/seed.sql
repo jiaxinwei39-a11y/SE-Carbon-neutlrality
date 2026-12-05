@@ -60,7 +60,7 @@ INSERT IGNORE INTO t_carbon_rule (rule_id, mode, base_factor, mode_factor, point
                                   effective_from, effective_to, version, status, change_reason)
 VALUES
   ('R-2026-11-BUS',    'BUS',    0.200000000, 0.050000000, 10.000000000, '2026-01-01 00:00:00', NULL, 'R-2026-11', 'ACTIVE', '课程模拟初版参数'),
-  ('R-2026-11-SUBWAY', 'SUBWAY', 0.200000000, 0.040000000, 10.000000000, '2026-01-01 00:00:00', NULL, 'R-2026-11', 'ACTIVE', '课程模拟初版参数'),
+  ('R-2026-11-SUBWAY', 'SUBWAY', 0.200000000, 0.030000000, 10.000000000, '2026-01-01 00:00:00', NULL, 'R-2026-11', 'ACTIVE', '课程模拟参数：地铁 0.03（2026-11-17 产品确认）'),
   ('R-2026-11-BIKE',   'BIKE',   0.200000000, 0.000000000, 10.000000000, '2026-01-01 00:00:00', NULL, 'R-2026-11', 'ACTIVE', '课程模拟初版参数'),
   ('R-2026-11-WALK',   'WALK',   0.200000000, 0.000000000, 10.000000000, '2026-01-01 00:00:00', NULL, 'R-2026-11', 'ACTIVE', '课程模拟初版参数');
 
@@ -139,7 +139,7 @@ BEGIN
 
   -- ---------- 演示行程（3 条，数值与规则一致） ----------
   --    BUS   12.5 km → 12.5 × 0.15 = 1.875 kg → 18 分
-  --    SUBWAY 8.0 km → 8.0 × 0.16 = 1.280 kg → 12 分
+  --    SUBWAY 8.0 km → 8.0 × 0.17 = 1.360 kg → 13 分
   --    BIKE   6.0 km → 6.0 × 0.20 = 1.200 kg → 12 分
   INSERT IGNORE INTO t_trip (trip_id, user_id, client_trip_id, mode, distance_km, start_place, end_place,
                              start_time, end_time, base_factor, mode_factor, points_ratio,
@@ -154,8 +154,8 @@ BEGIN
                              start_time, end_time, base_factor, mode_factor, points_ratio,
                              reduction_kg, awarded_points, rule_id, rule_version, status, calculated_at, created_at)
   SELECT 'TR202611090001', u.id, 'seed-trip-0002', 'SUBWAY', 8.000000000, '营口道站', '天津站',
-         '2026-11-09 18:10:00', '2026-11-09 18:32:00', 0.200000000, 0.040000000, 10.000000000,
-         1.280000000, 12, r.id, 'R-2026-11', 'POINTED', '2026-11-09 18:32:20', '2026-11-09 18:32:20'
+         '2026-11-09 18:10:00', '2026-11-09 18:32:00', 0.200000000, 0.030000000, 10.000000000,
+         1.360000000, 13, r.id, 'R-2026-11', 'POINTED', '2026-11-09 18:32:20', '2026-11-09 18:32:20'
   FROM t_user u, t_carbon_rule r
   WHERE u.user_id = 'U001' AND r.rule_id = 'R-2026-11-SUBWAY';
 
@@ -174,11 +174,11 @@ BEGIN
   FROM t_user u WHERE u.user_id = 'U001';
 
   INSERT IGNORE INTO t_point_ledger (ledger_no, user_id, account_seq, type, title, amount, balance_after, ref_type, ref_id, created_at)
-  SELECT 'PL20261109000001', u.id, 2, 'EARN', '行程核算入账 · 地铁 8 公里', 12, 30, 'TRIP', 'TR202611090001', '2026-11-09 18:32:20'
+  SELECT 'PL20261109000001', u.id, 2, 'EARN', '行程核算入账 · 地铁 8 公里', 13, 31, 'TRIP', 'TR202611090001', '2026-11-09 18:32:20'
   FROM t_user u WHERE u.user_id = 'U001';
 
   INSERT IGNORE INTO t_point_ledger (ledger_no, user_id, account_seq, type, title, amount, balance_after, ref_type, ref_id, created_at)
-  SELECT 'PL20261110000001', u.id, 3, 'EARN', '行程核算入账 · 骑行 6 公里', 12, 42, 'TRIP', 'TR202611100001', '2026-11-10 12:22:15'
+  SELECT 'PL20261110000001', u.id, 3, 'EARN', '行程核算入账 · 骑行 6 公里', 12, 43, 'TRIP', 'TR202611100001', '2026-11-10 12:22:15'
   FROM t_user u WHERE u.user_id = 'U001';
 
   -- ---------- 账户汇总由源数据推导（不硬编码，天然与流水一致） ----------
@@ -206,7 +206,7 @@ BEGIN
   IF v_acct_ok <> 1 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '种子中止：账户汇总与流水不一致，已回滚';
   END IF;
-  IF v_balance <> 42 OR v_ledger <> 3 OR v_seq_max <> 3 THEN
+  IF v_balance <> 43 OR v_ledger <> 3 OR v_seq_max <> 3 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = '种子中止：演示数据条数/余额与预期不符，已回滚';
   END IF;
 
