@@ -58,14 +58,23 @@ public class AdminService {
             if (merchantId == 0) {
                 throw new Api.BizException(Api.Codes.SERVER_ERROR, 500, "缺少商户基础数据，请先执行 seed.sql");
             }
-            String icon = (req.icon() == null || req.icon().isBlank()) ? "🎁" : req.icon().trim();
-            if (icon.codePointCount(0, icon.length()) > 255) {
-                throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "商品图标最多 255 个字符");
-            }
-            admin.insertProduct(productId, merchantId, req.name().trim(), icon,
-                    req.points(), req.stock(), "ON", req.description());
-            audit.record("PRODUCT_STOCK", productId, "CREATE", null,
-                    "{\"stock\":" + req.stock() + ",\"points\":" + req.points() + "}",
+            final String name = requireName(req.name());
+            final String icon = requireIcon(req.icon() == null || req.icon().isBlank() ? "🎁" : req.icon().trim());
+            final String desc = requireDescription(req.description());
+            // 严格整数校验：1.5 / 2.9 一律拒绝，不能被 Jackson 截断（#14）
+            final long points = requireIntegral(req.points(), 1, 1_000_000,
+                    Api.Codes.PRODUCT_POINTS_INVALID, "商品积分单价须为正整数");
+            final int stock = Math.toIntExact(requireIntegral(req.stock(), 0, 1_000_000,
+                    Api.Codes.PRODUCT_STOCK_INVALID, "库存须为不小于 0 的整数"));
+            admin.insertProduct(productId, merchantId, name, icon, points, stock, "ON", desc);
+            java.util.Map<String, Object> created = new java.util.LinkedHashMap<>();
+            created.put("points", points);
+            created.put("stock", stock);
+            created.put("status", "ON");
+            created.put("name", name);
+            created.put("icon", icon);
+            created.put("description", desc);
+            audit.record("PRODUCT_STOCK", productId, "CREATE", null, toJson(created),
                     adminUser.id(), "新增商品");
             return toVo(productId);
         });
@@ -76,10 +85,18 @@ public class AdminService {
         AdminRepository.AdminProductRow before = requireProduct(productId);
         return tx.execute(status -> {
             String icon = (req.icon() == null || req.icon().isBlank()) ? before.icon() : req.icon().trim();
-            admin.updateProduct(productId, req.name().trim(), icon, req.points(), req.description());
-            audit.record("PRODUCT_STOCK", productId, "UPDATE",
-                    "{\"name\":\"" + before.name() + "\",\"points\":" + before.points() + "}",
-                    "{\"name\":\"" + req.name().trim() + "\",\"points\":" + req.points() + "}",
+            // PUT 虽已 deprecated，仍要拒绝小数，避免 1.5 被截断成 1
+            final long points = requireIntegral(req.points(), 1, 1_000_000,
+                    Api.Codes.PRODUCT_POINTS_INVALID, "商品积分单价须为正整数");
+            final String desc = requireDescription(req.description());
+            admin.updateProduct(productId, req.name().trim(), icon, points, desc);
+            java.util.Map<String, Object> b = snapshot(before);
+            java.util.Map<String, Object> a = snapshot(before);
+            a.put("name", req.name().trim());
+            a.put("icon", icon);
+            a.put("points", points);
+            a.put("description", desc);
+            audit.record("PRODUCT_STOCK", productId, "UPDATE", toJson(b), toJson(a),
                     adminUser.id(), "编辑商品");
             return toVo(productId);
         });
@@ -89,8 +106,10 @@ public class AdminService {
         AdminRepository.AdminProductRow before = requireProduct(productId);
         return tx.execute(status2 -> {
             admin.updateProductStatus(productId, status);
-            audit.record("PRODUCT_STOCK", productId, "UPDATE",
-                    "{\"status\":\"" + before.status() + "\"}", "{\"status\":\"" + status + "\"}",
+            java.util.Map<String, Object> b = snapshot(before);
+            java.util.Map<String, Object> a = snapshot(before);
+            a.put("status", status);
+            audit.record("PRODUCT_STOCK", productId, "UPDATE", toJson(b), toJson(a),
                     adminUser.id(), "上下架");
             return toVo(productId);
         });
@@ -100,8 +119,10 @@ public class AdminService {
         AdminRepository.AdminProductRow before = requireProduct(productId);
         return tx.execute(status -> {
             admin.updateProductStock(productId, stock);
-            audit.record("PRODUCT_STOCK", productId, "UPDATE",
-                    "{\"stock\":" + before.stock() + "}", "{\"stock\":" + stock + "}",
+            java.util.Map<String, Object> b = snapshot(before);
+            java.util.Map<String, Object> a = snapshot(before);
+            a.put("stock", stock);
+            audit.record("PRODUCT_STOCK", productId, "UPDATE", toJson(b), toJson(a),
                     adminUser.id(), "调整库存");
             return toVo(productId);
         });
@@ -116,7 +137,8 @@ public class AdminService {
      */
     public MallDto.ProductVo patchProduct(LoginUser adminUser, String productId,
                                           AdminDto.ProductPatchRequest req) {
-        if (req.points() == null && req.stock() == null && req.status() == null) {
+        if (req.points() == null && req.stock() == null && req.status() == null
+                && req.name() == null && req.icon() == null && req.description() == null) {
             throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "请至少提交一个待修改字段");
         }
 
@@ -132,11 +154,30 @@ public class AdminService {
         if (req.status() != null && !java.util.Set.of("ON", "OFF").contains(req.status())) {
             throw new Api.BizException(Api.Codes.PRODUCT_STATUS_INVALID, 400, "商品状态只能是 ON 或 OFF");
         }
+        final String name = req.name() == null ? null : requireName(req.name());
+        final String icon = req.icon() == null ? null : requireIcon(req.icon());
+        // 是否修改说明按"请求里有没有这个字段"判断，而不是规范化后的值：
+        // 高泽的契约里 description="" 表示清空，与"未传"必须是两种行为（评审意见 P2）。
+        final boolean touchDescription = req.description() != null;
+        final String desc = touchDescription ? requireDescription(req.description()) : null;
 
         return tx.execute(status -> {
             AdminRepository.AdminProductRow before = admin.findProductForUpdate(productId)
                     .orElseThrow(() -> new Api.BizException(Api.Codes.PRODUCT_NOT_FOUND, 404, "商品不存在"));
 
+            if (name != null) {
+                admin.updateProductName(productId, name);
+            }
+            if (icon != null) {
+                admin.updateProductIcon(productId, icon);
+            }
+            if (touchDescription) {
+                if (desc == null) {
+                    admin.clearProductDescription(productId);
+                } else {
+                    admin.updateProductDescription(productId, desc);
+                }
+            }
             if (points != null) {
                 admin.updateProductPoints(productId, points);
             }
@@ -147,12 +188,27 @@ public class AdminService {
                 admin.updateProductStatus(productId, req.status());
             }
 
-            audit.record("PRODUCT_STOCK", productId, "UPDATE",
-                    "{\"points\":" + before.points() + ",\"stock\":" + before.stock()
-                            + ",\"status\":\"" + before.status() + "\"}",
-                    "{\"points\":" + (points == null ? before.points() : points)
-                            + ",\"stock\":" + (stock == null ? before.stock() : stock)
-                            + ",\"status\":\"" + (req.status() == null ? before.status() : req.status()) + "\"}",
+            java.util.Map<String, Object> b = snapshot(before);
+            java.util.Map<String, Object> a = snapshot(before);
+            if (points != null) {
+                a.put("points", points);
+            }
+            if (stock != null) {
+                a.put("stock", stock);
+            }
+            if (req.status() != null) {
+                a.put("status", req.status());
+            }
+            if (name != null) {
+                a.put("name", name);
+            }
+            if (icon != null) {
+                a.put("icon", icon);
+            }
+            if (touchDescription) {
+                a.put("description", desc);   // 允许 null：表示清空
+            }
+            audit.record("PRODUCT_STOCK", productId, "UPDATE", toJson(b), toJson(a),
                     adminUser.id(), "商品部分更新");
 
             return toVo(productId);
@@ -163,6 +219,62 @@ public class AdminService {
      * 严格整数校验：必须是整数（不能带小数）且在 [min, max] 内。
      * 注意不能用 Long/Integer 直接接收——Jackson 会把 1.9 截断成 1，静默通过。
      */
+    // Spring Boot 4 / Spring 7 默认 Jackson 3，包名是 tools.jackson（不是 com.fasterxml）
+    private static final tools.jackson.databind.ObjectMapper JSON =
+            tools.jackson.databind.json.JsonMapper.builder().build();
+
+    /** 商品当前状态的审计快照；值可以是 null（Jackson 会写成 JSON null） */
+    private static java.util.Map<String, Object> snapshot(AdminRepository.AdminProductRow r) {
+        java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("points", r.points());
+        m.put("stock", r.stock());
+        m.put("status", r.status());
+        m.put("name", r.name());
+        m.put("icon", r.icon());
+        m.put("description", r.description());
+        return m;
+    }
+
+    /**
+     * 审计前后值必须用 JSON 序列化生成。
+     * 直接字符串拼接时，name/icon/description 里只要出现双引号或反斜杠，
+     * 拼出的就不是合法 JSON，t_audit_log 的 JSON 列会拒绝写入并让业务事务一起回滚。
+     */
+    private static String toJson(java.util.Map<String, Object> m) {
+        try {
+            return JSON.writeValueAsString(m);
+        } catch (RuntimeException e) {
+            throw new Api.BizException(Api.Codes.SERVER_ERROR, 500, "审计内容序列化失败");
+        }
+    }
+
+    /** 商品名称：1–128 字符，去掉首尾空白 */
+    private static String requireName(String raw) {
+        String v = raw == null ? "" : raw.trim();
+        if (v.isEmpty() || v.codePointCount(0, v.length()) > 128) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "商品名称须为 1-128 个字符");
+        }
+        return v;
+    }
+
+    /** 商品图标：1–255 个字符（emoji 或图片 URL） */
+    private static String requireIcon(String raw) {
+        String v = raw == null ? "" : raw.trim();
+        if (v.isEmpty() || v.codePointCount(0, v.length()) > 255) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "商品图标须为 1-255 个字符");
+        }
+        return v;
+    }
+
+    /** 商品说明：允许空；最多 255 个字符 */
+    private static String requireDescription(String raw) {
+        String v = raw == null ? "" : raw.trim();
+        if (v.codePointCount(0, v.length()) > 255) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "商品说明最多 255 个字符");
+        }
+        return v.isEmpty() ? null : v;
+    }
+
     private static long requireIntegral(java.math.BigDecimal value, long min, long max, int code, String message) {
         if (value.remainder(java.math.BigDecimal.ONE).compareTo(java.math.BigDecimal.ZERO) != 0
                 || value.compareTo(java.math.BigDecimal.valueOf(min)) < 0

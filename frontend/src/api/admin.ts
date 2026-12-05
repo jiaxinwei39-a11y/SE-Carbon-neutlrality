@@ -76,6 +76,66 @@ export function updateProduct(productId: string, payload: UpdateProductPayload):
   })
 }
 
+export interface CreateProductPayload {
+  /** 商品名称，必填，最长 30 字 */
+  name: string
+  /** 图标，建议单个 emoji */
+  icon?: string
+  /** 积分单价，正整数 */
+  points: number
+  /** 库存，非负整数 */
+  stock: number
+  /** 说明文字；发给后端时字段名是 description（这里保留 desc 是给 UI 用的习惯叫法） */
+  desc?: string
+  /** 默认 ON */
+  status?: 'ON' | 'OFF'
+}
+
+/**
+ * 新增商品（#13 的 P0 缺口：后端 POST /admin/products 早已实现，前端原来只有改价/上下架）。
+ * 新商品默认上架；下架的商品用户端立刻看不到（40402）。
+ */
+export function createProduct(payload: CreateProductPayload): Promise<Product> {
+  const { desc, ...rest } = payload
+  return request<Product, Record<string, unknown>>({
+    url: '/admin/products',
+    method: 'POST',
+    body: { ...rest, description: desc },
+  })
+}
+
+export interface CreateRulePayload {
+  mode: TripMode
+  /** 基准排放因子（kgCO₂e/km） */
+  baseFactor: number
+  /** 该方式的排放因子（kgCO₂e/km），必须小于基准因子 */
+  modeFactor: number
+  /** 积分比例：每 kg 减排给多少分，正整数 */
+  pointsRatio: number
+  /**
+   * 生效时间，ISO 到秒：YYYY-MM-DDTHH:mm:ss。
+   * 后端 TimeUtil.parseIso() 只认带时刻的格式，纯日期会被判 40011；
+   * 且必须严格晚于服务端当前时间，否则 40909（规则不可追溯）。
+   */
+  effectiveFrom: string
+  // 注意：后端 RuleCreateRequest 只有 mode/baseFactor/modeFactor/pointsRatio/effectiveFrom/effectiveTo，
+  // 没有 version；版本号由服务端生成，前端不要传自定义版本（传了也会被忽略，别把它当契约）。
+}
+
+/**
+ * 新增规则版本（#13 的 P0 缺口）。
+ * 规则只能「新增版本」不能改历史：新版本生效后，同方式的旧版本自动归档；
+ * 历史行程里存的是当时的因子快照，不会被重算。
+ * 冲突：同方式同一天生效 → 40907；生效日期早于今天 → 40909。
+ */
+export function createRule(payload: CreateRulePayload): Promise<CarbonRule> {
+  return request<CarbonRule, CreateRulePayload>({
+    url: '/admin/rules',
+    method: 'POST',
+    body: payload,
+  })
+}
+
 /**
  * 只读对账。三态由调用方区分：无差异（items 为空）/ 有差异 / 读取失败（抛错）。
  * 注意：读取失败绝不能被渲染成"无差异"（J069–J075），页面必须显式处理 catch。

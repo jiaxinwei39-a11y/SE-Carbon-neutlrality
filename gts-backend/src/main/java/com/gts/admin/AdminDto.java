@@ -13,21 +13,23 @@ public final class AdminDto {
     private AdminDto() {
     }
 
+    /**
+     * 新增商品。
+     * points / stock 用 BigDecimal 接收：Jackson 会把 1.5 静默截断成 1，
+     * 使"必须整数"的校验失效（#14 缺陷），改为在 Service 里严格判定。
+     */
     public record ProductCreateRequest(
             @NotBlank(message = "请填写商品名称") String name,
             String icon,
-            @NotNull(message = "请填写兑换所需积分")
-            @Min(value = 1, message = "兑换积分必须大于 0") Long points,
-            @NotNull(message = "请填写库存")
-            @Min(value = 0, message = "库存不能为负") Integer stock,
+            @NotNull(message = "请填写兑换所需积分") BigDecimal points,
+            @NotNull(message = "请填写库存") BigDecimal stock,
             String description) {
     }
 
     public record ProductUpdateRequest(
             @NotBlank(message = "请填写商品名称") String name,
             String icon,
-            @NotNull(message = "请填写兑换所需积分")
-            @Min(value = 1, message = "兑换积分必须大于 0") Long points,
+            @NotNull(message = "请填写兑换所需积分") BigDecimal points,
             String description) {
     }
 
@@ -38,19 +40,18 @@ public final class AdminDto {
 
     /**
      * 商品部分更新（v1 规范接口）。
-     * 与高泽前端一致：改价、改库存、上下架本质是同一资源的部分更新，
-     * 用一个 PATCH 提交，字段为 null 表示不修改。
-     */
-    /**
-     * 商品部分更新（v1 规范接口）。
-     * 用 BigDecimal 接收数值，而不是 Long/Integer：
-     * Jackson 会把 1.9 静默截断成 1，导致"必须整数"的校验失效；
-     * 用 BigDecimal 才能识别出小数并返回 40041/40042。
+     *
+     * 字段为 null 表示不修改。改价、改库存、上下架、改名称/图标/说明都是同一资源的部分更新，
+     * 一个请求只产生一条审计记录，也不会出现"改价成功、改库存失败"的半截状态。
+     * 数值用 BigDecimal 接收：Jackson 会把 1.9 静默截断成 1，用 BigDecimal 才能返回 40041/40042。
      */
     public record ProductPatchRequest(
             java.math.BigDecimal points,
             java.math.BigDecimal stock,
-            String status) {
+            String status,
+            String name,
+            String icon,
+            String description) {
     }
 
     /** 与前端 DashboardData 一致 */

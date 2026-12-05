@@ -12,9 +12,10 @@
 | D-01 | **命名一律用前端的名字**（`startPlace` / `baseFactor` / `pointsRatio` / `EARN`…）。后端实体保留自己的命名，在 DTO 层映射 | 已实现 |
 | D-02 | **`tripId` 由服务端生成**，全局唯一，前端只读；**`clientTripId` 只是幂等键**，不能当主键、不能出现在 URL；**列表每条必须带 `tripId`**（列表行靠它跳详情） | 已实现；列表项含 `tripId` |
 | D-03 | 管理端写接口分档：`fulfill` 与商品维护（PATCH）本周补；规则新增、商品新增、改名称图文排 v1.1；用户启停排 P1 | 后端 5 个都已实现，前端按档接入 |
-| D-04 | **商品维护 v1 只保留一个 `PATCH /admin/products/{productId}`**，body `{points?, stock?, status?}` | 已实现；旧的 PUT/status/stock 标记 deprecated |
+| D-04 | **商品维护 v1 只保留一个 `PATCH /admin/products/{productId}`**，body `{points?, stock?, status?, name?, icon?, description?}`（null/未传 = 不修改） | 已实现；旧的 PUT/status/stock 标记 deprecated |
 | D-05 | **`TripStatus` 保留三态**，语义定死（见 §6） | 后端只写 `POINTED` |
 | D-06 | **`icon` 定 `varchar(255)` 字符串**，值先用 emoji，将来可换 URL；不能定 enum 或短 char | 已迁移 **V3 + V4**（商品表 `t_product.icon` 与订单快照 `t_redemption_order.product_icon` 都放宽为 255） |
+| D-08 | **改名/改图文只影响之后的兑换**：订单保存 `productName/productIcon/unitPoints` 快照，历史订单继续显示旧值；订单用 `productId` 关联商品，不靠名字 | 已实现（前端契约 §3.16 同步） |
 | D-07 | 对账差异项的 `objectType` 扩展出 **`ACCOUNT`**（账户级差异） | 已实现，待前端放宽 TS 类型 |
 
 ## 2. 后端实现状态：前端清单 22 个接口全部有实现

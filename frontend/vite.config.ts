@@ -45,6 +45,11 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
         },
       },
+      watch: {
+        // 调试用的浏览器 profile、打包产物、临时依赖都别 watch：
+        // 无头 Chrome 跑着的时候会锁住里面的 Cookies-journal，watcher 撞上 EBUSY 会把 dev server 直接搞崩。
+        ignored: ['**/.probe*/**', '**/.app-profile/**', '**/dist*/**', '**/.tmp-yaml/**', '**/docs/evidence/**'],
+      },
     },
   }
 })
