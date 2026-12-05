@@ -109,12 +109,12 @@ node frontend/scripts/smoke-api.mjs http://localhost:8080/api
 | 后端启动 + 登录 | 通过 | 同上 |
 | 核心闭环（登录→账户43→上报+15→幂等重放→对账0差异→概览） | 17/17 通过 | 同上 |
 | 前端联调冒烟（注册/登录/上报/幂等/越权） | 31/31 通过 | `docs/04-ops/evidence/smoke-api.log` |
-| 重启后状态持久化 | U001 余额 57 重启后仍 57（存 MySQL） | `docs/04-ops/evidence/restart.log` |
+| 重启后状态持久化 | U001 余额 58 重启后仍 58（存 MySQL） | `docs/04-ops/evidence/restart.log` |
 | 前端生产构建 | `vite build` 成功 | `docs/04-ops/evidence/frontend-build.log` |
 | **干净克隆复现**（clone `9fc59cf` → 按 `package-lock` 装依赖 → 跑克隆内的 `deploy/verify-deployment.ps1`） | 17/17 + 冒烟 31/31 | `docs/04-ops/evidence/clean-clone.log` |
 | **升级路径实测**（V1→V2→灌种子→V3→V4） | 结构 V1-V4；数据 3/3/43 保留；重复执行 V4 被拒；升级库可正常登录（余额 43） | `docs/04-ops/evidence/upgrade-path.log` |
 | **机器环境记录** | OS/CPU/内存/时区/磁盘/JDK/Maven/MySQL/Node/Git | `docs/04-ops/evidence/machine-env.txt` |
-| **前端 dev server + 代理连通** | `vite` 就绪；经 `:5173/api` 登录 U001、商品 total=7、余额 57；登录页截图 | `docs/04-ops/evidence/frontend-connectivity.log`、`frontend-login.png` |
+| **前端 dev server + 代理连通** | `vite` 就绪；经 `:5173/api` 登录 U001、商品 total=7、余额 43；登录页截图 | `docs/04-ops/evidence/frontend-connectivity.log`、`frontend-login.png` |
 | **浏览器点击联调（自动化）** | 登录（43 分）→上报 12km（+18）→积分 61→商城 7 件；管理员取消订单→对账“未发现差异” | `docs/04-ops/evidence/e2e/`（11 张截图 + 日志 + README） |
 
 > 说明：jar 不是逐字节可复现（打包时间戳进入归档），因此每次构建各自记录 SHA-256；关联依据是 `build.log` 与 `build-provenance.txt` 中的 commit + 产物哈希。干净克隆中的构建得到 `7269819d…`，与本机原始构建的 `b1093dfa…` 不同，属正常现象。
@@ -133,7 +133,7 @@ node frontend/scripts/smoke-api.mjs http://localhost:8080/api
 
 用无头 Edge（`--remote-debugging-port`）+ CDP `Runtime.evaluate` 操作真实页面完成，**不是 mock、不是接口直调**；截图由浏览器 `Page.captureScreenshot` 生成。
 
-覆盖：登录 → 上报 12 km（服务端核算 **+18 分**）→ 积分页 75 分 → 商城 7 件商品 → 管理员登录 → 订单取消（状态变「已取消」）→ 对账「未发现差异」。
+覆盖：登录（43 分）→ 上报 12 km（服务端核算 **+18 分**）→ 积分页 61 分 → 商城 7 件商品 → 管理员登录 → 订单取消（状态变「已取消」）→ 对账「未发现差异」。
 
 证据：`docs/04-ops/evidence/e2e/`（14 张截图 + `e2e-log.json` + `e2e-admin-log.json` + README）。
 

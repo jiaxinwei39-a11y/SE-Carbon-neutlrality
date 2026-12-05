@@ -17,12 +17,12 @@
 | 项 | 值 |
 |---|---|
 | 操作系统 | Windows-11-10.0.26200-SP0（LAPTOP-UOTTG6G5） |
-| 被测代码提交 | `e7fbfc7`（`e7fbfc736b1f35efa12477d5c169404b3a72c3c0`） |
-| 后端产物 | `target/gts-backend-1.0.0.jar`，SHA-256 `872633ad0e9b76b3…`（完整值见 qa-run.json 与 docs/04-ops/evidence/build-provenance.txt） |
+| 被测代码提交 | `9fc59cf`（`9fc59cfa9a13c38ee3680510f51e35e7675cbf64`） |
+| 后端产物 | `target/gts-backend-1.0.0.jar`，SHA-256 `e3dfa0f712be9f14…`（完整值见 qa-run.json 与 docs/04-ops/evidence/build-provenance-regression.txt） |
 | JDK | openjdk version "25.0.1" 2025-10-21 |
 | 数据库 | MySQL 8.0.45（隔离库 `gts_qa` / `gts_qa_iso`） |
 | 服务端口 | 主实例 18080；故障注入 18081/18082；隔离对账 18083 |
-| 执行时间 | 2026-12-05T15:22:03 |
+| 执行时间 | 2026-12-05T15:23:21 |
 | 执行人 | 李金平（jipi151） |
 
 ### 1.3 用例统计
@@ -38,43 +38,43 @@
 
 | 编号 | 路径标识 | 输入 | 期望输出 | 输出内容 | 发现问题 | 测试结果 | 测试时间 | 测试人 |
 |---|---|---|---|---|---|---|---|---|
-| QA-TC05.1 | 规则左闭右开-旧区间末刻 | SUBWAY 10km end=11-19 23:59:59 | 用旧规则 ratio=10.000000000 → 17分 | pts=17 ratio=10.0 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC05.2 | 规则左闭右开-新区间起点(左闭) | SUBWAY 10km end=11-20 00:00:00 | 用新规则 ratio=20 → 34分 | pts=34 ratio=20.0 ver=R-QA-V2 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC06.1 | 无可用规则拒绝 | BUS 5km end=2020-01-01 | 40905 且不落库 | HTTP409 code=40905 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC07.1 | 同键同输入重放返回原结果 | 同 clientTripId 两次相同 BUS 10km（start=2026-12-05T15:17:50.000 end=2026-12-05T15:19:50.000） | 两次 code=0 且 tripId 相同、只落 1 条、只加一次分 | tid1=TR202612051521508131169 tid2=TR202612051521508131169 行程增量=1 流水增量=1 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC07.2 | 同键异输入拒绝 | 同 clientTripId 改里程 12km | 40904 且不新增行程 | HTTP409 code=40904 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC07.3 | 并发同键只入账一次 | 8 线程同 clientTripId 同时上报 BUS 10km | 8 个 code=0、distinct tripId=1、行程+1、流水+1、余额+15 | codes=['0', '0', '0', '0', '0', '0', '0', '0'] distinctTripIds=1 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC09.1 | 兑换扣分扣库存建订单 | 兑换 1 件 | code=0, 余额-20, 库存-1, 订单CREATED | HTTP200 order=RO202612051521522853581 status=CREATED stock=1 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC10.1 | 余额不足无部分扣减 | 兑换 1000 分商品 | 40030 且余额/库存/订单均不变 | HTTP400 code=40030 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC10.2 | 缺货拒绝 | 兑换 1 件 | 40901 | HTTP409 code=40901 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC10.3 | 下架商品拒绝 | 兑换 1 件 | 40908 | HTTP409 code=40908 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC10.4 | 数量0非法 | 兑换数量 0 | 40000 | HTTP400 code=40000 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC11.1 | 兑换同键重放返回原订单 | 同 Idempotency-Key 两次兑换 1 件 | 两次 code=0 同 orderId、只扣一次分 | oid1=RO202612051521546249673 oid2=RO202612051521546249673 余额增量=-20 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC11.2 | 同键改数量冲突 | 同 key 改数量 2 | 40904 | HTTP409 code=40904 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC11.3 | 改价后重放仍原快照单价 | 同 key 重放 | 返回原快照 unitPoints=20 | unitPoints=20 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC21.1 | PATCH 积分传小数被拒（不静默截断） | PATCH {"points":1.5} | code=40041 且 points 仍为 10 | HTTP400 code=40041 points 10->10 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC21.2 | PATCH 库存传小数被拒 | PATCH {"stock":2.5} | code=40042 且 stock 仍为 5 | HTTP400 code=40042 stock 5->5 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC21.3 | 混合合法+非法一字段都不改 | PATCH {"points":10,"stock":2.5} | code=40042 且 points/stock 均未变 | HTTP400 code=40042 points=10 stock=5 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC21.4 | 整数值小数字面量按整数接受 | PATCH {"points":2.0} | code=0 且 points=2 | HTTP200 code=0 points=2 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC22.1 | POST 新增商品积分传小数不得静默截断 | POST /admin/products {"points":1.5} | code=40041，且不得落库为 1 | HTTP400 code=40041 productId=None storedPoints=None | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC22.2 | POST 新增商品库存传小数不得静默截断 | POST /admin/products {"stock":2.5} | code=40042，且不得落库为 2 | HTTP400 code=40042 productId=None storedStock=None | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC23.1 | 兑换数量传小数被拒 | POST /mall/orders {"quantity":1.5} | code=40000 且不新增订单、不扣库存 | HTTP400 code=40000 订单增量=0 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC15.1 | 取消返原价库存并写一笔冲正 | 管理员取消(填原因) | code=0, 余额+1, 库存+1, 恰1笔REVERSE | 余额2->3 库存4->5 reverse=1 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC15.2 | 重复取消只冲正一次 | 再次取消 | code=0 原结果、余额不变、仍1笔冲正 | reverse=1 余额=3 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC16.1 | 已履约订单不能取消 | 管理员取消 | 40903 | HTTP409 code=40903 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC16.2 | 已取消订单不能履约 | 管理员履约 | 40903 | HTTP409 code=40903 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC12.1 | 20并发竞争3件库存恰3单 | 20 线程同时兑换 1 件 | 3 成功 17 库存不足；库存0；余额-3；订单3 | codes: 0×3 40901×17；stock=0；余额增量=-3；订单增量=3 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC12.2 | 同账户余额限制只够一单 | 20 线程同时兑换 1 件 | 1 成功 19 余额不足；余额2；库存99 | codes: 0×1 40030×19；余额增量=-10 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC12.3 | 并发同幂等键只成一单 | 8 线程同 Idempotency-Key 兑换 | 8 个 code=0 同 orderId；1 单；1 次扣分 | codes: 0×8；distinctOrders=1；订单增量=1 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC12.4 | 取消竞争只冲正一笔 | 2 线程同时取消 | 2 个 code=0、恰 1 笔 REVERSE、余额只返还一次 | codes=['0', '0'] reverse=1 余额增量=1 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC12.5 | 履约/取消竞争仅一个成功 | 1 线程履约 + 1 线程取消同时 | 一个0一个40903，终态与冲正一致 | codes=['0', '40903'] status=FULFILLED reverse=0 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC13.1 | 行程写入后失败整体回滚 | BUS 10km | 50000 且行程/流水/余额均不变 | HTTP500 code=50000 行程13->13 流水0 余额0 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC13.2 | 兑换扣分扣库存后失败整体回滚 | U002 兑换 20 分商品 1 件 | 50000 且余额/库存/订单/流水均不变 | HTTP500 code=50000 余额增量=0 库存3->3 订单0 流水0 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC14.1 | 干净数据对账零差异 | GET /admin/reconciliation | items=[] | items=0 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC14.2 | 注入余额差异被报出且不自动修 | GET /admin/reconciliation | 报出 1 条 ACCOUNT 差异(expected 43/actual 143)，余额仍 143，objectId 为业务编号 U001 | items=1 first={'id': 'R1', 'objectType': 'ACCOUNT', 'objectId': 'U001', 'checkName': '账户余额=流水合计', 'expected': 43, 'actual': 143} 余额=143 | 对账差异项 objectId 返回内部主键（"1"），与契约 §4 的 "U001" 不一致 | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC14.3 | 并发对账结果一致 | 5 线程同时 GET /admin/reconciliation | 全部 code=0 且 0 差异 | codes=['0', '0', '0', '0', '0'] lens=[0, 0, 0, 0, 0] | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC14.4 | 对账读取失败显式报错 | GET /admin/reconciliation | 50001（不得伪装成无差异） | HTTP500 code=50001 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC17.2 | 规则禁止追溯生效 | POST /admin/rules effectiveFrom=昨天 | 40909 | HTTP409 code=40909 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
+| QA-TC05.1 | 规则左闭右开-旧区间末刻 | SUBWAY 10km end=11-19 23:59:59 | 用旧规则 ratio=10.000000000 → 17分 | pts=17 ratio=10.0 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC05.2 | 规则左闭右开-新区间起点(左闭) | SUBWAY 10km end=11-20 00:00:00 | 用新规则 ratio=20 → 34分 | pts=34 ratio=20.0 ver=R-QA-V2 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC06.1 | 无可用规则拒绝 | BUS 5km end=2020-01-01 | 40905 且不落库 | HTTP409 code=40905 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC07.1 | 同键同输入重放返回原结果 | 同 clientTripId 两次相同 BUS 10km（start=2026-12-05T15:19:08.000 end=2026-12-05T15:21:08.000） | 两次 code=0 且 tripId 相同、只落 1 条、只加一次分 | tid1=TR202612051523086105297 tid2=TR202612051523086105297 行程增量=1 流水增量=1 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC07.2 | 同键异输入拒绝 | 同 clientTripId 改里程 12km | 40904 且不新增行程 | HTTP409 code=40904 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC07.3 | 并发同键只入账一次 | 8 线程同 clientTripId 同时上报 BUS 10km | 8 个 code=0、distinct tripId=1、行程+1、流水+1、余额+15 | codes=['0', '0', '0', '0', '0', '0', '0', '0'] distinctTripIds=1 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC09.1 | 兑换扣分扣库存建订单 | 兑换 1 件 | code=0, 余额-20, 库存-1, 订单CREATED | HTTP200 order=RO202612051523100004013 status=CREATED stock=1 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC10.1 | 余额不足无部分扣减 | 兑换 1000 分商品 | 40030 且余额/库存/订单均不变 | HTTP400 code=40030 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC10.2 | 缺货拒绝 | 兑换 1 件 | 40901 | HTTP409 code=40901 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC10.3 | 下架商品拒绝 | 兑换 1 件 | 40908 | HTTP409 code=40908 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC10.4 | 数量0非法 | 兑换数量 0 | 40000 | HTTP400 code=40000 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC11.1 | 兑换同键重放返回原订单 | 同 Idempotency-Key 两次兑换 1 件 | 两次 code=0 同 orderId、只扣一次分 | oid1=RO202612051523123787370 oid2=RO202612051523123787370 余额增量=-20 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC11.2 | 同键改数量冲突 | 同 key 改数量 2 | 40904 | HTTP409 code=40904 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC11.3 | 改价后重放仍原快照单价 | 同 key 重放 | 返回原快照 unitPoints=20 | unitPoints=20 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC21.1 | PATCH 积分传小数被拒（不静默截断） | PATCH {"points":1.5} | code=40041 且 points 仍为 10 | HTTP400 code=40041 points 10->10 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC21.2 | PATCH 库存传小数被拒 | PATCH {"stock":2.5} | code=40042 且 stock 仍为 5 | HTTP400 code=40042 stock 5->5 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC21.3 | 混合合法+非法一字段都不改 | PATCH {"points":10,"stock":2.5} | code=40042 且 points/stock 均未变 | HTTP400 code=40042 points=10 stock=5 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC21.4 | 整数值小数字面量按整数接受 | PATCH {"points":2.0} | code=0 且 points=2 | HTTP200 code=0 points=2 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC22.1 | POST 新增商品积分传小数不得静默截断 | POST /admin/products {"points":1.5} | code=40041，且不得落库为 1 | HTTP400 code=40041 productId=None storedPoints=None | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC22.2 | POST 新增商品库存传小数不得静默截断 | POST /admin/products {"stock":2.5} | code=40042，且不得落库为 2 | HTTP400 code=40042 productId=None storedStock=None | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC23.1 | 兑换数量传小数被拒 | POST /mall/orders {"quantity":1.5} | code=40000 且不新增订单、不扣库存 | HTTP400 code=40000 订单增量=0 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC15.1 | 取消返原价库存并写一笔冲正 | 管理员取消(填原因) | code=0, 余额+1, 库存+1, 恰1笔REVERSE | 余额2->3 库存4->5 reverse=1 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC15.2 | 重复取消只冲正一次 | 再次取消 | code=0 原结果、余额不变、仍1笔冲正 | reverse=1 余额=3 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC16.1 | 已履约订单不能取消 | 管理员取消 | 40903 | HTTP409 code=40903 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC16.2 | 已取消订单不能履约 | 管理员履约 | 40903 | HTTP409 code=40903 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC12.1 | 20并发竞争3件库存恰3单 | 20 线程同时兑换 1 件 | 3 成功 17 库存不足；库存0；余额-3；订单3 | codes: 0×3 40901×17；stock=0；余额增量=-3；订单增量=3 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC12.2 | 同账户余额限制只够一单 | 20 线程同时兑换 1 件 | 1 成功 19 余额不足；余额2；库存99 | codes: 0×1 40030×19；余额增量=-10 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC12.3 | 并发同幂等键只成一单 | 8 线程同 Idempotency-Key 兑换 | 8 个 code=0 同 orderId；1 单；1 次扣分 | codes: 0×8；distinctOrders=1；订单增量=1 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC12.4 | 取消竞争只冲正一笔 | 2 线程同时取消 | 2 个 code=0、恰 1 笔 REVERSE、余额只返还一次 | codes=['0', '0'] reverse=1 余额增量=1 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC12.5 | 履约/取消竞争仅一个成功 | 1 线程履约 + 1 线程取消同时 | 一个0一个40903，终态与冲正一致 | codes=['0', '40903'] status=FULFILLED reverse=0 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC13.1 | 行程写入后失败整体回滚 | BUS 10km | 50000 且行程/流水/余额均不变 | HTTP500 code=50000 行程13->13 流水0 余额0 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC13.2 | 兑换扣分扣库存后失败整体回滚 | U002 兑换 20 分商品 1 件 | 50000 且余额/库存/订单/流水均不变 | HTTP500 code=50000 余额增量=0 库存3->3 订单0 流水0 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC14.1 | 干净数据对账零差异 | GET /admin/reconciliation | items=[] | items=0 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC14.2 | 注入余额差异被报出且不自动修 | GET /admin/reconciliation | 报出 1 条 ACCOUNT 差异(expected 43/actual 143)，余额仍 143，objectId 为业务编号 U001 | items=1 first={'id': 'R1', 'objectType': 'ACCOUNT', 'objectId': 'U001', 'checkName': '账户余额=流水合计', 'expected': 43, 'actual': 143} 余额=143 | —（旧缺陷已由 0d2dd6b 修复，本轮 objectId=U001） | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC14.3 | 并发对账结果一致 | 5 线程同时 GET /admin/reconciliation | 全部 code=0 且 0 差异 | codes=['0', '0', '0', '0', '0'] lens=[0, 0, 0, 0, 0] | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC14.4 | 对账读取失败显式报错 | GET /admin/reconciliation | 50001（不得伪装成无差异） | HTTP500 code=50001 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC17.2 | 规则禁止追溯生效 | POST /admin/rules effectiveFrom=昨天 | 40909 | HTTP409 code=40909 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
 
 
 ## 三、功能测试（等价类划分法）
@@ -83,28 +83,28 @@
 
 | 编号 | 功能名称 | 输入内容 | 期望输出 | 输出内容 | 发现问题 | 测试结果 | 测试时间 | 测试人 |
 |---|---|---|---|---|---|---|---|---|
-| QA-TC01.1 | 公交10km减排1.5kg积15分 | BUS 10km | reduction=1.5, points=15, 行程+1, 流水+1, 余额15 | HTTP200 code=0 reduction=1.5 pts=15 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC02.1 | 0.333km取整零分行程成功无流水 | BUS 0.333km | points=0, 行程保存, 流水不变, tripCount+1 | HTTP200 pts=0 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC03.1 | 实际因子高于基准减排与积分为0 | WALK 5km | reduction=0, points=0, 行程保存, 流水不变 | HTTP200 reduction=0.0 pts=0 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC04.1 | 里程精度>3位小数 | {"mode": "BUS", "distanceKm": 12.3456, "startTime": "2026-12-05T15:19:49.000", "endTime": "2026-12-05T15:20:49.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455309142-612"} | code=40010 | HTTP400 code=40010 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC04.2 | 里程=0 | {"mode": "BUS", "distanceKm": 0, "startTime": "2026-12-05T15:19:49.000", "endTime": "2026-12-05T15:20:49.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455309179-612"} | code=40010 | HTTP400 code=40010 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC04.3 | 非法方式 | {"mode": "PLANE", "distanceKm": 5, "startTime": "2026-12-05T15:19:49.000", "endTime": "2026-12-05T15:20:49.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455309183-612"} | code=40000 | HTTP400 code=40000 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC04.4 | 起点为空 | {"mode": "BUS", "distanceKm": 5, "startTime": "2026-12-05T15:19:49.000", "endTime": "2026-12-05T15:20:49.000", "startPlace": " ", "endPlace": "B", "clientTripId": "qa-tc04-1796455309200-612"} | code=40000 | HTTP400 code=40000 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC04.5 | 结束早于开始 | {"mode": "BUS", "distanceKm": 5, "startTime": "2026-12-05T15:20:49.000", "endTime": "2026-12-05T15:19:49.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455309209-612"} | code=40011 | HTTP400 code=40011 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC04.6 | 结束在未来 | {"mode": "BUS", "distanceKm": 5, "startTime": "2026-12-05T15:19:49.000", "endTime": "2026-12-05T15:23:49.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455309234-612"} | code=40011 | HTTP400 code=40011 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC04.7 | 里程超上限200.001(精度合法) | {"mode": "BUS", "distanceKm": 200.001, "startTime": "2026-12-05T15:19:49.000", "endTime": "2026-12-05T15:20:49.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455309262-612"} | code=40010 | HTTP400 code=40010 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC04.8 | 里程上限边界200km接受 | BUS 200km | code=0 且 points=300 | HTTP200 pts=300 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC08.1 | 跨用户同幂等键各自成功 | 两用户用同一 clientTripId 各报一次 | 都成功且 tripId 不同 | tid2=TR202612051521517415743 tid3=TR202612051521517767947 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC08.2 | 读他人行程返回404不泄露 | GET /trips/TR202612051521517415743 | 40401 | HTTP404 code=40401 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC09.2 | 本人可查订单详情 | GET /orders/RO202612051521522853581 | code=0 orderId 一致 | HTTP200 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC09.3 | 他人订单按不存在处理 | GET /orders/RO202612051521522853581 | 40403 | HTTP404 code=40403 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC18.1 | 无令牌访问被拒 | GET /points/account | 40100 | HTTP401 code=40100 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC18.2 | 普通用户访问管理端被拒 | GET /admin/products | 40301 | HTTP403 code=40301 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC18.3 | 普通用户取消订单被拒 | POST /admin/orders/X/cancel | 40301 | HTTP403 code=40301 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC20.1 | 账户余额=流水合计 行程数一致 | GET /points/account + DB 核对 | balance==ledgerSum, tripCount==trips | balance=2 ledgerSum=2 tripCount=3 trips=3 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC20.2 | 管理端概览/用户列表可达 | GET /admin/dashboard + /admin/users | 均 code=0 且字段存在 | dashboard.userCount=3 users.total=4 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC17.1 | 种子行程快照保持旧规则 | GET /trips/TR202611080001 | ratio=10, ver=R-2026-11 | ratio=10.0 ver=R-2026-11 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
-| QA-TC17.3 | 新规则不覆盖旧行程快照 | 查旧行程快照 | 旧快照仍 ratio10、ver=R-2026-11 | 新rule=R-20261205152203344-256-BUS 旧快照ratio=10.0 | — | √ | 2026-12-05 15:22 | 李金平（jipi151） |
+| QA-TC01.1 | 公交10km减排1.5kg积15分 | BUS 10km | reduction=1.5, points=15, 行程+1, 流水+1, 余额15 | HTTP200 code=0 reduction=1.5 pts=15 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC02.1 | 0.333km取整零分行程成功无流水 | BUS 0.333km | points=0, 行程保存, 流水不变, tripCount+1 | HTTP200 pts=0 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC03.1 | 实际因子高于基准减排与积分为0 | WALK 5km | reduction=0, points=0, 行程保存, 流水不变 | HTTP200 reduction=0.0 pts=0 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC04.1 | 里程精度>3位小数 | {"mode": "BUS", "distanceKm": 12.3456, "startTime": "2026-12-05T15:21:06.000", "endTime": "2026-12-05T15:22:06.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455386983-48"} | code=40010 | HTTP400 code=40010 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC04.2 | 里程=0 | {"mode": "BUS", "distanceKm": 0, "startTime": "2026-12-05T15:21:06.000", "endTime": "2026-12-05T15:22:06.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455387018-48"} | code=40010 | HTTP400 code=40010 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC04.3 | 非法方式 | {"mode": "PLANE", "distanceKm": 5, "startTime": "2026-12-05T15:21:06.000", "endTime": "2026-12-05T15:22:06.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455387022-48"} | code=40000 | HTTP400 code=40000 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC04.4 | 起点为空 | {"mode": "BUS", "distanceKm": 5, "startTime": "2026-12-05T15:21:06.000", "endTime": "2026-12-05T15:22:06.000", "startPlace": " ", "endPlace": "B", "clientTripId": "qa-tc04-1796455387026-48"} | code=40000 | HTTP400 code=40000 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC04.5 | 结束早于开始 | {"mode": "BUS", "distanceKm": 5, "startTime": "2026-12-05T15:22:06.000", "endTime": "2026-12-05T15:21:06.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455387033-48"} | code=40011 | HTTP400 code=40011 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC04.6 | 结束在未来 | {"mode": "BUS", "distanceKm": 5, "startTime": "2026-12-05T15:21:06.000", "endTime": "2026-12-05T15:25:06.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455387036-48"} | code=40011 | HTTP400 code=40011 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC04.7 | 里程超上限200.001(精度合法) | {"mode": "BUS", "distanceKm": 200.001, "startTime": "2026-12-05T15:21:06.000", "endTime": "2026-12-05T15:22:06.000", "startPlace": "A", "endPlace": "B", "clientTripId": "qa-tc04-1796455387040-48"} | code=40010 | HTTP400 code=40010 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC04.8 | 里程上限边界200km接受 | BUS 200km | code=0 且 points=300 | HTTP200 pts=300 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC08.1 | 跨用户同幂等键各自成功 | 两用户用同一 clientTripId 各报一次 | 都成功且 tripId 不同 | tid2=TR202612051523095029415 tid3=TR202612051523095117284 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC08.2 | 读他人行程返回404不泄露 | GET /trips/TR202612051523095029415 | 40401 | HTTP404 code=40401 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC09.2 | 本人可查订单详情 | GET /orders/RO202612051523100004013 | code=0 orderId 一致 | HTTP200 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC09.3 | 他人订单按不存在处理 | GET /orders/RO202612051523100004013 | 40403 | HTTP404 code=40403 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC18.1 | 无令牌访问被拒 | GET /points/account | 40100 | HTTP401 code=40100 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC18.2 | 普通用户访问管理端被拒 | GET /admin/products | 40301 | HTTP403 code=40301 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC18.3 | 普通用户取消订单被拒 | POST /admin/orders/X/cancel | 40301 | HTTP403 code=40301 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC20.1 | 账户余额=流水合计 行程数一致 | GET /points/account + DB 核对 | balance==ledgerSum, tripCount==trips | balance=2 ledgerSum=2 tripCount=3 trips=3 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC20.2 | 管理端概览/用户列表可达 | GET /admin/dashboard + /admin/users | 均 code=0 且字段存在 | dashboard.userCount=3 users.total=4 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC17.1 | 种子行程快照保持旧规则 | GET /trips/TR202611080001 | ratio=10, ver=R-2026-11 | ratio=10.0 ver=R-2026-11 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
+| QA-TC17.3 | 新规则不覆盖旧行程快照 | 查旧行程快照 | 旧快照仍 ratio10、ver=R-2026-11 | 新rule=R-20261205152321058-686-BUS 旧快照ratio=10.0 | — | √ | 2026-12-05 15:23 | 李金平（jipi151） |
 
 
 ## 四、测试结论
@@ -114,7 +114,7 @@
 - **关键业务正确**：核算边界（TC-01/02/03）、参数校验（TC-04）、规则左闭右开边界（TC-05）、幂等（TC-07/TC-11）、取消冲正（TC-15）、状态机不可逆（TC-16）、规则快照不可覆盖（TC-17）全部符合预期。
 - **并发正确**：20 请求争 3 件库存恰 3 单、同账户余额限制恰 1 单、同幂等键并发只成一单、取消竞争只冲正一笔、履约/取消竞争仅一个成功，均有数据库前后快照证据。
 - **回滚正确**：行程写入后失败、兑换扣分扣库存后失败两处故障注入，行程/余额/流水/库存/订单均整体回滚（TC-13）。
-- **对账正确**：干净数据零差异；注入余额差异被报出（expected 42 / actual 142）且不自动修账；读取失败显式返回 50001 而非伪装无差异；5 线程并发对账结果一致（TC-14）。
+- **对账正确**：干净数据零差异；注入余额差异被报出（expected=注入前余额、actual=+100）且不自动修账；读取失败显式返回 50001 而非伪装无差异；5 线程并发对账结果一致（TC-14）。
 - **权限正确**：无令牌 40100、越权管理端 40301、跨用户读 404 不泄露（TC-18/TC-08/TC-09.3）。
 - **缺陷复核**：TC-21 复核 PATCH 小数校验（`points=1.5`→40041、`stock=2.5`→40042、`2.0` 接受），通过。
 - **缺陷回归（POST 新增，已修复）**：TC-22 `POST /admin/products` 传 `points=1.5`/`stock=2.5` 现返回 40041/40042 且不落库；TC-23 兑换数量 1.5 返回 40000。均由 `0d2dd6b`（#47，合并 `e7fbfc7`）修复后回归通过。

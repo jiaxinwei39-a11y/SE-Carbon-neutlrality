@@ -11,7 +11,7 @@
 | `evidence/build-provenance.txt` | 构建溯源：commit / 构建时间 / Maven 与 JDK / jar SHA-256 |
 | `evidence/verify-deployment.log` | 一键验证脚本输出（17/17 通过，含脚本内 `mvn package` 非跳过） |
 | `evidence/smoke-api.log` | 前端对真实后端联调冒烟（31/31 通过） |
-| `evidence/restart.log` | 重启后状态持久化证据（余额 57 → 57） |
+| `evidence/restart.log` | 重启后状态持久化证据（余额 58 → 58） |
 | `evidence/frontend-build.log` | 前端生产构建成功 |
 | `evidence/dependency-tree.txt` | 后端依赖树（版本锁定依据） |
 | `evidence/build-regression.log`、`build-provenance-regression.txt` | 在修复提交 `9fc59cf` 上的 `mvn clean package` 证据（jar SHA-256 `e3dfa0f7…`） |

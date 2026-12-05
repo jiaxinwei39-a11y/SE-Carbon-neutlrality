@@ -1,10 +1,5 @@
-﻿frontend dev connectivity @ 2026-12-05T14:16:44.9814107+08:00 vite_ready=True backend_login_code=0
-http_ts_DATA_SOURCE_snippet: DATA_SOURCE = import.meta.env.VITE_DATA_SOURCE || "mock"
-http_ts_isMock_expression: isMock = DATA_SOURCE !== "api"
+﻿frontend dev connectivity @ 2026-12-05T15:56:52.2847706+08:00 baseline: commit 9fc59cf / jar e3dfa0f7 / db gts_ops (fresh seed) vite_ready=True backend_login_code=0
 proxy_login_code=0 user=U001
 proxy_products_code=0 total=7
-proxy_account_code=0 balance=57
-screenshot=True bytes=280519
-dom_chars=0
-dom_has_login_title=False
-note: 登录页'未连接真实后端'为写死的静态提示（LoginView.vue:83 无 v-if），不能用来判断 mock/api 模式
+proxy_account_code=0 balance=43
+note: 登录页'未连接真实后端'为 LoginView.vue:83 静态文案（无 v-if），不能用来判断 mock/api 模式
