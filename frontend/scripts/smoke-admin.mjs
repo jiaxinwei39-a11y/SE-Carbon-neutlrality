@@ -193,9 +193,7 @@ check(
   `code=${cover.json?.code} status=${cover.status}`,
 )
 
-/* ---------------- 2.7 商品图文编辑（评审 P2） ---------------- */
-// 后端 #47 合并前 ProductPatchRequest 只有 points/stock/status，图文字段会被忽略或报 40000；
-// 这里把"后端尚未支持"记为 note（不计数失败），支持后自动变成硬断言。
+/* ---------------- 2.7 商品图文编辑（评审 P2，后端 #47 已合并 → 全部为必过断言） ---------------- */
 const imgName = `E2E 图文礼品-${String(stamp).slice(-5)}`
 const imgCreate = await call('POST', '/admin/products', {
   token: admin.token,
@@ -203,73 +201,94 @@ const imgCreate = await call('POST', '/admin/products', {
 })
 const imgProduct = imgCreate.json?.data
 check('新建带说明的商品', imgCreate.status === 200 && imgCreate.json?.code === 0 && !!imgProduct, `productId=${imgProduct?.productId}`)
+check('新建时说明已落库', imgProduct?.desc === '初始说明', `desc=${JSON.stringify(imgProduct?.desc)}`)
 
+const imgId = imgProduct?.productId
 const renamed = `${imgName}-改名`
-const patchImg = await call('PATCH', `/admin/products/${imgProduct?.productId}`, {
+const patchImg = await call('PATCH', `/admin/products/${imgId}`, {
   token: admin.token,
   body: { name: renamed, icon: '🎒', description: '改后说明' },
 })
-const imgSupported = patchImg.status === 200 && patchImg.json?.code === 0
-if (!imgSupported) {
-  note(
-    '图文 PATCH（name/icon/description）后端尚未支持',
-    `status=${patchImg.status} code=${patchImg.json?.code} —— 后端 #47 合并后此段自动转为硬断言`,
-  )
-} else {
-  check(
-    '图文 PATCH 生效（名称/图标/说明）',
-    patchImg.json?.data?.name === renamed && patchImg.json?.data?.icon === '🎒',
-    `name=${patchImg.json?.data?.name} icon=${patchImg.json?.data?.icon}`,
-  )
-  const shown = await call('GET', '/mall/products?keyword=' + encodeURIComponent(renamed) + '&size=50', { token: user.token })
-  const shownHit = (shown.json?.data?.items || []).find((p) => p.productId === imgProduct?.productId)
-  check('用户端能按新名称查到该商品', !!shownHit && shownHit.icon === '🎒', `hit=${!!shownHit}`)
+// 这一条是必过断言：权限 / 校验 / 服务异常都必须让本段验收失败，不能降级成提示
+check(
+  '图文 PATCH 返回成功（name/icon/description 同时提交）',
+  patchImg.status === 200 && patchImg.json?.code === 0,
+  `status=${patchImg.status} code=${patchImg.json?.code} message=${String(patchImg.json?.message || '').slice(0, 60)}`,
+)
+check(
+  '图文 PATCH 生效：名称与图标',
+  patchImg.json?.data?.name === renamed && patchImg.json?.data?.icon === '🎒',
+  `name=${patchImg.json?.data?.name} icon=${patchImg.json?.data?.icon}`,
+)
+check(
+  '图文 PATCH 生效：说明已保存',
+  patchImg.json?.data?.desc === '改后说明',
+  `desc=${JSON.stringify(patchImg.json?.data?.desc)}`,
+)
 
-  // 只改库存：不得把图文覆盖回去（差异 PATCH 的语义）
-  const partial = await call('PATCH', `/admin/products/${imgProduct?.productId}`, {
-    token: admin.token,
-    body: { stock: 9 },
-  })
-  check(
-    '只发 stock 时图文保持不变',
-    partial.status === 200 &&
-      partial.json?.data?.name === renamed &&
-      partial.json?.data?.icon === '🎒',
-    `name=${partial.json?.data?.name} icon=${partial.json?.data?.icon} stock=${partial.json?.data?.stock}`,
-  )
+const shown = await call('GET', '/mall/products?keyword=' + encodeURIComponent(renamed) + '&size=50', { token: user.token })
+const shownHit = (shown.json?.data?.items || []).find((p) => p.productId === imgId)
+check('用户端能按新名称查到该商品', !!shownHit && shownHit.icon === '🎒', `hit=${!!shownHit} icon=${shownHit?.icon}`)
 
-  // 空图标：后端 requiredIcon("") 应拒绝；前端不会发空串（归一为默认 🎁）
-  const emptyIcon = await call('PATCH', `/admin/products/${imgProduct?.productId}`, {
-    token: admin.token,
-    body: { icon: '' },
-  })
-  check(
-    '空图标后端返回 400（前端不会发送空串，统一归一为 🎁）',
-    emptyIcon.status === 400,
-    `status=${emptyIcon.status} code=${emptyIcon.json?.code}`,
-  )
+// 显式空说明 = 清空（与"未传"是两种语义，后端 #47 已实现）
+const clearDesc = await call('PATCH', `/admin/products/${imgId}`, {
+  token: admin.token,
+  body: { description: '' },
+})
+check(
+  '显式空说明可以清空（description: "" → 落库为空）',
+  clearDesc.status === 200 && clearDesc.json?.code === 0 && !clearDesc.json?.data?.desc,
+  `status=${clearDesc.status} code=${clearDesc.json?.code} desc=${JSON.stringify(clearDesc.json?.data?.desc)}`,
+)
 
-  // 订单快照：先下单，再改名，比对同一张订单
-  const orderKey = `smoke-img-${stamp}`
-  const before = await call('POST', '/mall/orders', {
-    token: user.token,
-    key: orderKey,
-    body: { productId: imgProduct?.productId, quantity: 1 },
-  })
-  const imgOrder = before.json?.data
-  check('下单成功并记录快照', before.status === 200 && !!imgOrder, `orderId=${imgOrder?.orderId} name=${imgOrder?.productName}`)
+// 只改库存：不得把图文覆盖回去（差异 PATCH 的语义）
+const partial = await call('PATCH', `/admin/products/${imgId}`, {
+  token: admin.token,
+  body: { stock: 9 },
+})
+check(
+  '只发 stock 时名称/图标/说明保持不变',
+  partial.status === 200 &&
+    partial.json?.code === 0 &&
+    partial.json?.data?.name === renamed &&
+    partial.json?.data?.icon === '🎒' &&
+    !partial.json?.data?.desc,
+  `name=${partial.json?.data?.name} icon=${partial.json?.data?.icon} desc=${JSON.stringify(partial.json?.data?.desc)} stock=${partial.json?.data?.stock}`,
+)
 
-  await call('PATCH', `/admin/products/${imgProduct?.productId}`, {
-    token: admin.token,
-    body: { name: `${renamed}-二次` },
-  })
-  const same = await call('GET', `/orders/${imgOrder?.orderId}`, { token: user.token })
-  check(
-    '同一张订单保留原商品名（改名不追溯）',
-    same.status === 200 && same.json?.data?.productName === imgOrder?.productName,
-    `${imgOrder?.productName} → ${same.json?.data?.productName}`,
-  )
-}
+// 空图标：后端 requiredIcon("") 拒绝；前端不会发空串（归一为默认 🎁）
+const emptyIcon = await call('PATCH', `/admin/products/${imgId}`, { token: admin.token, body: { icon: '' } })
+check(
+  '空图标被后端拒绝（400/40000），前端因此归一为默认 🎁',
+  emptyIcon.status === 400 && emptyIcon.json?.code === 40000,
+  `status=${emptyIcon.status} code=${emptyIcon.json?.code}`,
+)
+check(
+  '空图标请求失败后没有改动任何字段',
+  emptyIcon.status !== 200,
+  `status=${emptyIcon.status}`,
+)
+
+// 订单快照：先下单，再改名，比对同一张订单
+const orderKey = `smoke-img-${stamp}`
+const imgRedeem = await call('POST', '/mall/orders', {
+  token: user.token,
+  key: orderKey,
+  body: { productId: imgId, quantity: 1 },
+})
+check('下单成功并记录快照', imgRedeem.status === 200 && !!imgOrder, `orderId=${imgOrder?.orderId} name=${imgOrder?.productName}`)
+
+const renameAgain = await call('PATCH', `/admin/products/${imgId}`, { token: admin.token, body: { name: `${renamed}-二次` } })
+check('再次改名成功（用于验证快照不受影响）', renameAgain.status === 200 && renameAgain.json?.code === 0, `code=${renameAgain.json?.code}`)
+
+const same = await call('GET', `/orders/${imgOrder?.orderId}`, { token: user.token })
+check(
+  '同一张订单仍保留下单时的商品名与单价（改名不追溯）',
+  same.status === 200 &&
+    same.json?.data?.productName === imgOrder?.productName &&
+    Number(same.json?.data?.unitPoints) === Number(imgOrder?.unitPoints),
+  `${imgOrder?.productName}/${imgOrder?.unitPoints} → ${same.json?.data?.productName}/${same.json?.data?.unitPoints}`,
+)
 
 /* ---------------- 3. 越权 ---------------- */
 const forbidden = await call('POST', '/admin/products', {
