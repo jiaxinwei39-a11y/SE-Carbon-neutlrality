@@ -168,6 +168,26 @@ npm run verify:ui -- 9440 http://127.0.0.1:5199
    纯日期 `2026-12-01` 直接 `40011`；而且必须**严格晚于服务端当前时间**，否则 `40909`（不可追溯）。
    前端表单因此用 `datetime-local`，并默认填「现在 + 3 分钟」。
 
+### 远端不可达时：本机隔离后端（2026-12-05 实测）
+
+校园网那台机器 8082 端口不通、Radmin 线路握不上时，可以自己起一套隔离环境验证**脚本与契约**
+（不需要管理员权限，全部解压在 `local-backend/toolchain/` 下）：
+
+```text
+① 源码：main 的 tarball（本次为 064302e，含 #47 的图文 PATCH）
+② JDK 21（Temurin 21.0.13.1+2）+ Maven 3.9.9 + MySQL 8.0.28 便携版
+③ MySQL：mysqld --initialize-insecure → mysqld --port=3306
+        create database gts; 导入 db/schema.sql（结构 V4）+ db/seed.sql
+④ 构建：$env:JAVA_HOME=<jdk>；mvn -DskipTests -Dmaven.repo.local=.m2 -s settings.xml package
+⑤ 启动：$env:GTS_DB_USER=root；$env:GTS_DB_PASSWORD=""；
+        java -jar target/gts-backend-1.0.0.jar --server.port=8082
+⑥ 取证：node scripts/smoke-admin.mjs http://127.0.0.1:8082/api
+```
+
+结果 **31/31**（`docs/evidence/smoke-admin-realbackend-20261205.txt`），覆盖说明保存/清空、库存部分更新、
+空图标失败后字段不变、同一张订单快照不随改名变化。注意 `application.properties` 里的库地址是写死的
+`127.0.0.1:3306/gts`，用户名密码走环境变量 `GTS_DB_USER`/`GTS_DB_PASSWORD`。
+
 > **没有真后端时怎么自查脚本本身**：`npm run stub:admin`（`tools/stub-backend.mjs`，按 #47 契约实现的本地桩）起在
 > `http://127.0.0.1:8899/api`，另开一个窗口 `npm run smoke:admin:stub`。**目标类型必须显式声明**——`--stub` 才标「本地 stub」，
 > 不加就是「真后端」（`localhost` 上一样可以跑 Spring Boot，不能靠地址猜），日志首行还会打印实际 target。
