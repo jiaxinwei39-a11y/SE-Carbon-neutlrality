@@ -1083,6 +1083,43 @@ const exactThree = await ev(
 )
 check('积分恰为整数时不丢分（2km 公交 = 3 分）', !!exactThree && Number(exactThree.awardedPoints) === 3, JSON.stringify(exactThree))
 
+console.log('\n=== 20. 商品图文编辑（名称/图标/说明）与订单快照隔离 ===')
+
+await login('admin', '123456', true)
+await ev(`location.hash = '#/admin/products'`)
+await wait(1400)
+await ev(PAGE_HELPERS)
+const openEditOk = await ev(`__t.click('编辑')`)
+await wait(600)
+check('商品行有「编辑」入口且能打开编辑弹窗', openEditOk === 'OK' && (await ev(`!!document.querySelector('.modal.on')`)), String(openEditOk))
+
+const newName = '改名测试礼品-' + String(Date.now()).slice(-5)
+await ev(`__t.fill('#edit-name', '${newName}')`)
+await ev(`__t.fill('#edit-icon', '🎒')`)
+await ev(`__t.fill('#edit-desc', '改图文用例：说明已更新')`)
+await ev(`__t.click('保存', '.modal.on')`)
+await wait(1300)
+const editToast = await ev(`__t.toast()`)
+check('保存图文修改有提示', /已保存/.test(String(editToast)), String(editToast))
+
+const rowsAfterEdit = await ev(`__t.rows()`)
+check(
+  '列表里显示新的名称与图标',
+  Array.isArray(rowsAfterEdit) && rowsAfterEdit.some((r) => String(r).includes(newName) && String(r).includes('🎒')),
+  newName,
+)
+
+// 订单里存的是下单时的快照：改商品名不能追溯改历史订单
+await login('13800138000', '123456', true)
+const orderSnapshot = await ev(
+  `__carbonDebug.call({url:'/orders', query:{page:1, size:20}}).then(p => p.items.map(o => o.productName))`,
+)
+check(
+  '历史订单仍显示下单时的商品名（快照不被改写）',
+  Array.isArray(orderSnapshot) && orderSnapshot.length > 0 && orderSnapshot.includes('定制环保帆布袋'),
+  JSON.stringify(orderSnapshot),
+)
+
 console.log('\n=== 运行时报错 ===')
 check('全程无未捕获异常', runtimeErrors.length === 0, runtimeErrors.slice(0, 3).join(' | '))
 

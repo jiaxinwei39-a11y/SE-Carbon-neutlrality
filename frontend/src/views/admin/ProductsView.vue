@@ -42,11 +42,11 @@ const editOpen = ref(false)
 const saving = ref(false)
 const formErr = ref('')
 const editing = ref<Product | null>(null)
-const form = ref({ points: 0, stock: 0 })
+const form = ref({ name: '', icon: '', desc: '', points: 0, stock: 0 })
 
 function openEdit(p: Product) {
   editing.value = p
-  form.value = { points: p.points, stock: p.stock }
+  form.value = { name: p.name, icon: p.icon, desc: p.desc ?? '', points: p.points, stock: p.stock }
   formErr.value = ''
   editOpen.value = true
 }
@@ -55,7 +55,22 @@ async function submitEdit() {
   if (!editing.value) return
   const points = Number(form.value.points)
   const stock = Number(form.value.stock)
+  const name = form.value.name.trim()
+  const icon = form.value.icon.trim()
+  const desc = form.value.desc.trim()
   // 前端先挡一遍，减少一次无意义的往返；真正的校验在后端
+  if (!name) {
+    formErr.value = '请填写商品名称'
+    return
+  }
+  if ([...icon].length > 2) {
+    formErr.value = '图标请填 1~2 个字符（建议单个 emoji）'
+    return
+  }
+  if ([...desc].length > 200) {
+    formErr.value = '商品说明最长 200 个字'
+    return
+  }
   if (!Number.isInteger(points) || points < 1) {
     formErr.value = '积分单价必须是大于 0 的整数'
     return
@@ -67,7 +82,7 @@ async function submitEdit() {
   saving.value = true
   formErr.value = ''
   try {
-    const updated = await updateProduct(editing.value.productId, { points, stock })
+    const updated = await updateProduct(editing.value.productId, { name, icon, desc, points, stock })
     editOpen.value = false
     toast(`已保存：${updated.name}`)
     await load()
@@ -151,7 +166,7 @@ async function submitCreate() {
       <div>
         <p class="crumb">管理端 / <b>商品管理</b></p>
         <h1>商品管理</h1>
-        <p>可新增商品、改积分单价与库存、上下架；图片上传仍属 P1</p>
+        <p>可新增商品、改名称/图标/说明/积分/库存、上下架；图片上传（对象存储）仍属 P1</p>
       </div>
       <div style="display: flex; gap: 8px; align-items: center">
         <div style="width: 160px">
@@ -214,9 +229,25 @@ async function submitCreate() {
       </div>
     </AppCard>
 
-    <AppModal v-model="editOpen" title="编辑商品" subtitle="只改价格与库存，改动会被记录" :closeable="!saving">
+    <AppModal v-model="editOpen" title="编辑商品" subtitle="名称/图标/说明/积分/库存都可改，改动会被记录" :closeable="!saving" wide>
       <div v-if="editing" class="stack">
         <div class="notice" style="margin: 0">{{ editing.icon }} {{ editing.name }}（{{ editing.productId }}）</div>
+        <div class="row2">
+          <div class="field">
+            <label for="edit-name">商品名称<span class="req">*</span></label>
+            <input id="edit-name" v-model="form.name" class="input" type="text" maxlength="30" />
+          </div>
+          <div class="field">
+            <label for="edit-icon">图标</label>
+            <input id="edit-icon" v-model="form.icon" class="input" type="text" maxlength="2" placeholder="🎁" />
+            <p class="hint">建议单个 emoji；库表 VARCHAR(255)</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="edit-desc">说明</label>
+          <input id="edit-desc" v-model="form.desc" class="input" type="text" maxlength="200" placeholder="例如 校内咖啡店通用，有效期 30 天" />
+          <p class="hint">改名/改说明只影响之后的兑换：已生成订单里存的是当时的快照</p>
+        </div>
         <div class="field">
           <label for="points">所需积分<span class="req">*</span></label>
           <input id="points" v-model.number="form.points" class="input num" type="number" min="1" step="1" />

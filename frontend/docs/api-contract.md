@@ -567,7 +567,7 @@ GET /admin/reconciliation
   前端把「读取失败」和「无差异」分成两个界面，混了就是漏报。
 - 只读：不提供自动修复、不提供导出。
 
-### 3.16 商品维护（改价 / 改库存 / 上下架）
+### 3.16 商品维护（改图文 / 改价 / 改库存 / 上下架）
 
 > **口径确认（2026-11-15，组长高泽）**：商品维护只提供下面这一个 PATCH 接口，
 > **不拆** `POST /{id}/status`、`POST /{id}/stock`。理由是同一资源的字段部分更新，
@@ -584,7 +584,8 @@ PATCH /admin/products/{productId}
 Authorization: Bearer <admin token>
 Content-Type: application/json
 
-{ "points": 600, "stock": 99, "status": "OFF" }   // 三个字段都可选，只发要改的
+{ "name": "定制环保帆布袋（加厚）", "icon": "👜", "description": "加厚棉布，可装 A4 文件",
+  "points": 600, "stock": 99, "status": "OFF" }   // 五个字段都可选，只发要改的
 ```
 
 ```json
@@ -595,15 +596,26 @@ Content-Type: application/json
 
 | 字段 | 规则 | 失败码 |
 |---|---|---|
+| `name` | 非空，≤ 30 字 | `40000` |
+| `icon` | 1~2 个字符（建议单个 emoji），库表 `VARCHAR(255)` | `40000` |
+| `description` | ≤ 200 字，允许空串（清空说明） | `40000` |
 | `points` | 整数且 ≥ 1 | `40041` |
 | `stock` | 整数且 ≥ 0（0 = 兑完，用户端置灰但仍可见） | `40042` |
 | `status` | 只能是 `ON` / `OFF` | `40043` |
 | 非管理员 | 一律拒绝 | `40301` |
 
-- **只改价格与库存**：`desc`、图文、新增/删除商品排在 v1.1。
+> **字段命名**：改图文用的字段是 `description`（与 `ProductCreateRequest` 一致），不是 `desc`；
+> 未传的字段表示"不修改"。
+> **`name`/`icon`/`description` 需后端补进 `ProductPatchRequest`**（当前主分支只有 `points/stock/status`，
+> 这三个字段会被当成未知字段忽略 → 图文编辑这条 P0 走不通）。
+> 后端 2026-12 已确认补：`name/icon/description` 允许为 null 表示不修改，`icon` 沿用 255 字符校验，
+> `PUT` 继续维持 deprecated。
+
+- **改名/改图文不追溯**：订单里存的是下单时的 `productName`/`productIcon`/`unitPoints` 快照，改完只影响之后的兑换。
 - **改价不追溯**：订单里存的是 `unitPoints` 快照，历史订单金额不变。
 - **下架即时生效**：`OFF` 后 `GET /mall/products` 与 `GET /mall/products/{id}` 都不再返回它（用户端 404），管理端列表仍可见。
-- 真实系统还需要「变更留痕」（谁改的、改前改后、原因），v1 先只留 `updatedAt`。
+- 真实系统还需要「变更留痕」（谁改的、改前改后、原因），v1 先只留 `updatedAt`（后端已有 `t_audit_log`，商品写 `PRODUCT_STOCK`/`CREATE`）。
+- 商品**删除**仍未实现：要先定「下架 vs 删除」语义（有历史订单的商品不能物理删除），暂不做。
 
 ### 3.17 订单履约（发放）
 

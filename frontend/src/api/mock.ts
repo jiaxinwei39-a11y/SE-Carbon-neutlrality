@@ -1210,12 +1210,44 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
     requireAdmin()
     const p = state.products.find((x) => x.productId === adminProductM[1])
     if (!p) throw new ApiError('商品不存在', 40402, 404)
-    const body = (req.body ?? {}) as { points?: number; stock?: number; status?: 'ON' | 'OFF' }
+    const body = (req.body ?? {}) as {
+      name?: string
+      icon?: string
+      points?: number
+      stock?: number
+      status?: 'ON' | 'OFF'
+      /** 后端 ProductPatchRequest（2026-12 起）用 description；旧调用仍可能传 desc */
+      desc?: string
+      description?: string
+    }
 
     // 先全量校验，再一次性写入。
     // 早期版本"边校验边赋值"：{ points: 601, stock: -1 } 虽然返回 400，
     // 但单价已经被改成 601 —— 失败请求不允许改动任何字段。
-    const next: { points?: number; stock?: number; status?: 'ON' | 'OFF' } = {}
+    const next: {
+      name?: string
+      icon?: string
+      points?: number
+      stock?: number
+      status?: 'ON' | 'OFF'
+      desc?: string
+    } = {}
+    if (body.name !== undefined) {
+      const name = String(body.name).trim()
+      if (!name) throw new ApiError('请填写商品名称', 40000, 400)
+      if (name.length > 30) throw new ApiError('商品名称最长 30 个字', 40000, 400)
+      next.name = name
+    }
+    if (body.icon !== undefined) {
+      const icon = String(body.icon).trim() || '🎁'
+      if ([...icon].length > 2) throw new ApiError('图标请填 1~2 个字符（建议单个 emoji）', 40000, 400)
+      next.icon = icon
+    }
+    if (body.description !== undefined || body.desc !== undefined) {
+      const desc = String(body.description ?? body.desc).trim()
+      if ([...desc].length > 200) throw new ApiError('商品说明最长 200 个字', 40000, 400)
+      next.desc = desc
+    }
     if (body.points !== undefined) {
       if (!Number.isInteger(body.points) || body.points < 1) {
         throw new ApiError('积分单价必须是大于 0 的整数', 40041, 400)
@@ -1236,6 +1268,9 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
     }
 
     // 校验全部通过后才落盘，保证原子性
+    if (next.name !== undefined) p.name = next.name
+    if (next.icon !== undefined) p.icon = next.icon
+    if (next.desc !== undefined) p.desc = next.desc
     if (next.points !== undefined) p.points = next.points
     if (next.stock !== undefined) p.stock = next.stock
     // 下架后商城列表/详情都查不到（见 /mall/products 的 status 过滤）
