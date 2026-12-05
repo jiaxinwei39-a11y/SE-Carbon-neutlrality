@@ -1,0 +1,50 @@
+﻿mvn.cmd : WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+所在位置 行:8 字符: 1
++ & mvn -B clean package -DskipTests "-s" "C:\Users\LENOVO\Documents\de ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: A term...has been called:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+WARNING: sun.misc.Unsafe::staticFieldBase has been called by com.google.inject.internal.aop.HiddenClassDefiner (file:/C
+:/Users/LENOVO/Documents/deepseek-harness/default-workspace/_tmp/maven/apache-maven-3.9.11/lib/guice-5.1.0-classes.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.inject.internal.aop.HiddenClassDefiner
+WARNING: sun.misc.Unsafe::staticFieldBase will be removed in a future release
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------------< com.gts:gts-backend >-------------------------
+[INFO] Building gts-backend 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- clean:3.5.0:clean (default-clean) @ gts-backend ---
+[INFO] Deleting C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target
+[INFO] 
+[INFO] --- resources:3.5.0:resources (default-resources) @ gts-backend ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 0 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ gts-backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 37 source files with javac [debug parameters release 21] to target\classes
+[INFO] 
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ gts-backend ---
+[INFO] skip non existing resourceDirectory C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ gts-backend ---
+[INFO] No sources to compile
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ gts-backend ---
+[INFO] Tests are skipped.
+[INFO] 
+[INFO] --- jar:3.5.1:jar (default-jar) @ gts-backend ---
+[INFO] Building jar: C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar
+[INFO] 
+[INFO] --- spring-boot:4.1.2:repackage (repackage) @ gts-backend ---
+[INFO] Replacing main artifact C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  3.619 s
+[INFO] Finished at: 2026-12-05T15:22:52+08:00
+[INFO] ------------------------------------------------------------------------

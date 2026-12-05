@@ -238,6 +238,13 @@ def patch_product(token, pid, body, port=PORT_MAIN):
     return http("PATCH", f"/admin/products/{pid}", body, token=token, port=port)
 
 
+def _num(v):
+    """把接口返回值统一成 int（兼容 JSON 数字/字符串）。"""
+    if v is None:
+        return None
+    return int(float(v))
+
+
 def snapshot(db=DB_MAIN):
     """关键账户/库存/流水快照（用于前后对比证据）。账户按业务编号经 t_user 关联。"""
     def ub(business):
@@ -394,26 +401,34 @@ class Harness:
     def tc05_rule_boundary(self):
         t = self.tok["u2"]
         # 夹具：把旧 SUBWAY 规则截断到 2026-11-20 00:00，插入新版本（左闭右开边界）。
-        # 夹具保留在 gts_qa（该库每次运行重建，属一次性测试库），旧规则被截断后与新规则区间不重叠。
+        # 期望值从库里的实际因子算出来，避免 seed 参数调整（如地铁 0.04→0.03）后用例硬编码失效。
+        from decimal import Decimal, ROUND_FLOOR
+        row = sql("SELECT base_factor, mode_factor, points_ratio FROM t_carbon_rule WHERE rule_id='R-2026-11-SUBWAY'")[0]
+        base, mode_f, ratio_old = Decimal(row[0]), Decimal(row[1]), Decimal(row[2])
+        ratio_new = Decimal("20")
+        km = Decimal("10")
+        exp_old = int((km * (base - mode_f) * ratio_old).to_integral_value(rounding=ROUND_FLOOR))
+        exp_new = int((km * (base - mode_f) * ratio_new).to_integral_value(rounding=ROUND_FLOOR))
         sql_exec("UPDATE t_carbon_rule SET effective_to='2026-11-20 00:00:00' WHERE rule_id='R-2026-11-SUBWAY'")
-        sql_exec("INSERT INTO t_carbon_rule (rule_id,mode,base_factor,mode_factor,points_ratio,effective_from,effective_to,version,status,change_reason) VALUES ('R-QA-SUBWAY-V2','SUBWAY',0.200000000,0.040000000,20.000000000,'2026-11-20 00:00:00',NULL,'R-QA-V2','ACTIVE','QA夹具')")
+        sql_exec("INSERT INTO t_carbon_rule (rule_id,mode,base_factor,mode_factor,points_ratio,effective_from,effective_to,version,status,change_reason) "
+                 "VALUES ('R-QA-SUBWAY-V2','SUBWAY',%s,%s,%s,'2026-11-20 00:00:00',NULL,'R-QA-V2','ACTIVE','QA夹具')" % (base, mode_f, ratio_new))
         cid1 = uniq("qa-tc05")
         st1, js1 = post_trip(t, "SUBWAY", 10, cid1, start="2026-11-19T23:30:00", end="2026-11-19T23:59:59")
         d1 = (js1 or {}).get("data") or {}
         rec("QA-TC05.1", "TC-05", "组件/基本路径", "基本路径", "规则左闭右开-旧区间末刻",
-            "旧 SUBWAY 规则止于 2026-11-20 00:00", "SUBWAY 10km end=11-19 23:59:59",
-            "用旧规则 ratio10 → 16分", f"pts={d1.get('awardedPoints')} ratio={d1.get('pointsRatio')}",
-            [code_of((st1, js1)) == 0, d1.get("awardedPoints") == 16,
-             float(d1.get("pointsRatio") or 0) == 10.0])
+            "旧 SUBWAY 规则止于 2026-11-20 00:00（因子取自库内实际值）", "SUBWAY 10km end=11-19 23:59:59",
+            f"用旧规则 ratio={ratio_old} → {exp_old}分",
+            f"pts={d1.get('awardedPoints')} ratio={d1.get('pointsRatio')}",
+            [code_of((st1, js1)) == 0, d1.get("awardedPoints") == exp_old,
+             Decimal(str(d1.get("pointsRatio") or 0)) == ratio_old])
         cid2 = uniq("qa-tc05")
         st2, js2 = post_trip(t, "SUBWAY", 10, cid2, start="2026-11-19T23:50:00", end="2026-11-20T00:00:00")
         d2 = (js2 or {}).get("data") or {}
         rec("QA-TC05.2", "TC-05", "组件/基本路径", "基本路径", "规则左闭右开-新区间起点(左闭)",
-            "同上", "SUBWAY 10km end=11-20 00:00:00", "用新规则 ratio20 → 32分",
+            "同上", "SUBWAY 10km end=11-20 00:00:00", f"用新规则 ratio={ratio_new} → {exp_new}分",
             f"pts={d2.get('awardedPoints')} ratio={d2.get('pointsRatio')} ver={d2.get('ruleVersion')}",
-            [code_of((st2, js2)) == 0, d2.get("awardedPoints") == 32,
-             float(d2.get("pointsRatio") or 0) == 20.0])
-
+            [code_of((st2, js2)) == 0, d2.get("awardedPoints") == exp_new,
+             Decimal(str(d2.get("pointsRatio") or 0)) == ratio_new])
     def tc06_no_rule(self):
         t = self.tok["u2"]
         before = snapshot()
@@ -652,6 +667,24 @@ class Harness:
             f"HTTP{st2} code={code_of((st2,js2))} productId={pid2} storedStock={stored2}",
             [code_of((st2, js2)) == 40042, stored2 != 2])
 
+    def tc23_quantity_decimal(self):
+        """复核 #14 同类修复：兑换数量传 1.5 必须被拒（不能按 1 件下单）。"""
+        t = self.tok["u2"]
+        adm = self.tok["admin"]
+        stc, jsc = create_product(adm, "QA-小数数量商品", 1, 5)
+        pid = ((jsc or {}).get("data") or {}).get("productId")
+        before = snapshot()
+        st, js = http("POST", "/mall/orders", {"productId": pid, "quantity": 1.5},
+                      token=t, key=uniq("qa-tc23"))
+        after = snapshot()
+        rec("QA-TC23.1", "TC-23", "组件/基本路径", "基本路径", "兑换数量传小数被拒",
+            "U002；商品 1 分库存 5", 'POST /mall/orders {"quantity":1.5}',
+            "code=40000 且不新增订单、不扣库存",
+            f"HTTP{st} code={code_of((st,js))} 订单增量={after['orders']-before['orders']}",
+            [code_of((st, js)) == 40000,
+             after["orders"] == before["orders"]],
+            evidence={"before": before, "after": after})
+
     def tc15_cancel(self):
         t = self.tok["u1"]
         adm = self.tok["admin"]
@@ -844,7 +877,9 @@ class Harness:
         rec("QA-TC14.1", "TC-14", "组件/基本路径", "基本路径", "干净数据对账零差异",
             "隔离库 gts_qa_iso 干净", "GET /admin/reconciliation", "items=[]", f"items={len(items)}",
             [code_of((st, js)) == 0, len(items) == 0])
-        # 注入余额差异
+        # 注入余额差异（期望值按注入前实际余额推导，避免 seed 参数变化后硬编码失效）
+        before_bal = sql_int("SELECT a.balance FROM t_point_account a JOIN t_user u ON u.id=a.user_id "
+                             "WHERE u.user_id='U001'", DB_ISO)
         sql_exec("UPDATE t_point_account a JOIN t_user u ON u.id=a.user_id "
                  "SET a.balance=a.balance+100 WHERE u.user_id='U001'", DB_ISO)
         st2, js2 = http("GET", "/admin/reconciliation", token=adm, port=iso)
@@ -853,13 +888,16 @@ class Harness:
                       "WHERE u.user_id='U001'", DB_ISO)
         first = items2[0] if items2 else {}
         rec("QA-TC14.2", "TC-14", "差异注入", "差异注入", "注入余额差异被报出且不自动修",
-            "隔离库 U001 余额 +100", "GET /admin/reconciliation",
-            "报出 1 条 ACCOUNT 差异(expected 42/actual 142)，余额仍 142",
+            f"隔离库 U001 余额 {before_bal} +100", "GET /admin/reconciliation",
+            f"报出 1 条 ACCOUNT 差异(expected {before_bal}/actual {before_bal + 100})，余额仍 {before_bal + 100}，objectId 为业务编号 U001",
             f"items={len(items2)} first={first} 余额={bal}",
             [code_of((st2, js2)) == 0, len(items2) == 1,
-             first.get("objectType") == "ACCOUNT", str(first.get("expected")) == "42",
-             str(first.get("actual")) == "142", bal == 142],
-            evidence={"items": items2, "balance_after": bal})
+             first.get("objectType") == "ACCOUNT",
+             str(first.get("objectId")) == "U001",
+             _num(first.get("expected")) == before_bal,
+             _num(first.get("actual")) == before_bal + 100,
+             bal == before_bal + 100],
+            evidence={"items": items2, "balance_before": before_bal, "balance_after": bal})
         # 并发对账（干净前先修正）
         sql_exec("UPDATE t_point_account a JOIN t_user u ON u.id=a.user_id "
                  "SET a.balance=a.balance-100 WHERE u.user_id='U001'", DB_ISO)
@@ -1131,7 +1169,7 @@ def main():
         for name in ["tc01_accounting", "tc02_zero_points", "tc03_factor_above_base",
                      "tc04_invalid_params", "tc05_rule_boundary", "tc06_no_rule",
                      "tc07_idempotency", "tc08_isolation", "tc09_redeem", "tc10_no_partial",
-                     "tc11_redeem_idempotency", "tc21_patch_decimal", "tc22_post_decimal", "tc15_cancel", "tc16_state_machine",
+                     "tc11_redeem_idempotency", "tc21_patch_decimal", "tc22_post_decimal", "tc23_quantity_decimal", "tc15_cancel", "tc16_state_machine",
                      "tc12_stock_race", "tc12_balance_race", "tc12_idem_race",
                      "tc12_cancel_race", "tc12_fulfill_cancel_race",
                      "tc13_fault_trip", "tc13_fault_redeem", "tc14_reconcile",

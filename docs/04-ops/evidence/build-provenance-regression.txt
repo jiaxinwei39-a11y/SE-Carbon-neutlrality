@@ -1,0 +1,19 @@
+﻿commit: 9fc59cfa9a13c38ee3680510f51e35e7675cbf64
+commit_subject: 
+Merge remote-tracking branch 'origin/main' into qa/issue-14-15-independent-qa-and-ops
+build_time: 
+2026-12-05T15:22:52+08:00
+mvn: 
+Apache Maven 3.9.11 (3e54c93a704957b63ee3494413a2b544fd3d825b)
+java: 
+java.exe : openjdk version "25.0.1" 2025-10-21
+所在位置 行:11 字符: 200
++ ...  1),"java: " + (& "$env:JAVA_HOME\bin\java.exe" -version 2>&1 | Selec ...
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (openjdk version "25.0.1" 2025-10-21:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+command: mvn -B clean package -DskipTests
+exit_code: 0
+jar_sha256: e3dfa0f712be9f1444ad775fc6414c722d175d4f76ba39091e00fa77bb2c6d51
+build_log: build-regression.log

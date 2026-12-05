@@ -1,10 +1,9 @@
-﻿clean-clone verification @ 2026-12-05T14:14:38.3872625+08:00
-clone: C:\Users\LENOVO\Documents\deepseek-harness\default-workspace\_tmp\clean-clone\repo
-clone_commit: 7a9d844
+﻿clean-clone verification @ 2026-12-05T15:24:01.8292916+08:00
+clone_commit: 9fc59cf
 node: v24.21.0
-frontend install (pnpm frozen from package-lock): dependencies: | devDependencies: | Done in 1.7s using pnpm v11.28.5
+frontend install: Progress: resolved 158, reused 158, downloaded 0, added 158, done | Done in 1.4s using pnpm v11.28.5
 node_modules/vite exists: True
-=== verify-deployment.ps1 (from clean clone) ===
+=== verify-deployment.ps1 (clean clone) ===
 == 1. prerequisites ==
   [PASS] Java available -> C:\Users\LENOVO\.jdks\openjdk-25.0.1\bin\java.exe
   [PASS] MySQL client available -> D:\MySQL\MySQL Server 8.0\bin\mysql.exe
@@ -15,15 +14,15 @@ node_modules/vite exists: True
   [PASS] seed.sql applied
   [PASS] schema version V1-V4 -> mysql: [Warning] Using a password on the command line interface can be insecure. V1,V2,V3,V4
 == 3. build backend ==
-  [PASS] mvn package ok -> rc=0 jar_sha256=7269819dc4cd31578c68db6b98fd5cdb8d1d9ab7ac62f9642669c26aa10dab37 log=verify-build.log
+  [PASS] mvn package ok -> rc=0 jar_sha256=febdbfdd7a5483e3a9acb93fdabfe0a27bed21eaaf18020336a8c95a287679af log=verify-build.log
 == 4. start backend (port 18092, db gts_clean) ==
-  [PASS] backend started and login ok -> pid=14064
+  [PASS] backend started and login ok -> pid=20828
 == 5. core loop (http://127.0.0.1:18092/api) ==
   [PASS] user login -> user=U001
-  [PASS] query account -> balance=42
-  [PASS] report trip 10km -> tripId=TR202612051414515951762
-  [PASS] points +15 -> balance 42->57
-  [PASS] idempotent replay returns same trip -> TR202612051414515951762
+  [PASS] query account -> balance=43
+  [PASS] report trip 10km -> tripId=TR202612051524137028687
+  [PASS] points +15 -> balance 43->58
+  [PASS] idempotent replay returns same trip -> TR202612051524137028687
   [PASS] admin login
   [PASS] reconciliation clean -> items=0
   [PASS] admin dashboard reachable -> userCount=3
@@ -42,18 +41,18 @@ node_modules/vite exists: True
 
 === 2. 登录 ===
   ✓ 登录拿到 token  → code=0
-  ✓ 登录返回的 user 带 id / nickname / role  → {"id":"U6E42220D","nickname":"联调同学","phone":"13900291821","role":"USER","avatarText":"联","points":0}
-  ✓ GET /auth/me 认得这个 token  → id=U6E42220D
+  ✓ 登录返回的 user 带 id / nickname / role  → {"id":"U2AB07BEB","nickname":"联调同学","phone":"13900453931","role":"USER","avatarText":"联","points":0}
+  ✓ GET /auth/me 认得这个 token  → id=U2AB07BEB
 
 === 3. 上报行程（幂等 + 精确数值） ===
   ✓ 上报成功  → code=0 ok
-  ✓ tripId 是服务端生成的（不是 clientTripId）  → TR202612051414519493271
+  ✓ tripId 是服务端生成的（不是 clientTripId）  → TR202612051524140629859
   ✓ 10km 公交减排 = 1.5 kg（按基准 0.2 − 方式 0.05 算）  → 实际 1.5
   ✓ 10km 公交积分 = 15 分（floor(1.5 × 10)）  → 实际 15
-  ✓ 同键同输入返回同一行程  → 第2次=TR202612051414519493271
+  ✓ 同键同输入返回同一行程  → 第2次=TR202612051524140629859
   ✓ 重放没有再加一次积分（余额不变）  → 15 → 15
   ✓ 重放没有新增流水（条数不变）  → 1 → 1
-  ✓ 流水通过 refId 关联到该 tripId，且恰好一条 EARN  → refId=TR202612051414519493271 amount=15
+  ✓ 流水通过 refId 关联到该 tripId，且恰好一条 EARN  → refId=TR202612051524140629859 amount=15
   ✓ 同键改输入被拒（40904）  → code=40904
 
 === 4. 积分账户 / 流水 ===

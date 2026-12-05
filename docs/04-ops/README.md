@@ -14,11 +14,13 @@
 | `evidence/restart.log` | 重启后状态持久化证据（余额 57 → 57） |
 | `evidence/frontend-build.log` | 前端生产构建成功 |
 | `evidence/dependency-tree.txt` | 后端依赖树（版本锁定依据） |
-| `evidence/clean-clone.log` | **干净克隆复现**：clone `7a9d844` → 按 lockfile 装依赖 → 克隆内 verify 17/17 + 冒烟 31/31 |
-| `evidence/upgrade-path.log` | **升级路径实测**：V1→V2→种子→V3→V4，数据 3/3/42 保留，重复执行被拒 |
+| `evidence/build-regression.log`、`build-provenance-regression.txt` | 在修复提交 `9fc59cf` 上的 `mvn clean package` 证据（jar SHA-256 `e3dfa0f7…`） |
+| `evidence/clean-clone.log` | **干净克隆复现**：clone `9fc59cf` → 按 lockfile 装依赖 → 克隆内 verify 17/17 + 冒烟 31/31 |
+| `evidence/upgrade-path.log` | **升级路径实测**：V1→V2→种子→V3→V4，数据 3/3/43 保留，重复执行被拒 |
 | `evidence/machine-env.txt` | **机器环境记录**：OS/CPU/内存/时区/磁盘/JDK/Maven/MySQL/Node/Git |
 | `evidence/frontend-connectivity.log` | **前端 dev server + 代理连通**：经 `:5173/api` 登录/商品/账户均 code=0 |
 | `evidence/frontend-login.png` | 无头浏览器登录页截图 |
+| `evidence/e2e/` | **浏览器点击联调**：用户端登录/上报/积分/商城 + 管理端取消/对账，11 张截图 + 日志 + README |
 | [`../../deploy/env.example`](../../deploy/env.example) | 环境变量示例（只含占位符） |
 | [`../../deploy/verify-deployment.ps1`](../../deploy/verify-deployment.ps1) | 一键部署验证脚本 |
 

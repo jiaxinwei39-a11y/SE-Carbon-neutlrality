@@ -5,15 +5,15 @@
     "python": "3.12.14",
     "java": "openjdk version \"25.0.1\" 2025-10-21",
     "mysql": "VERSION()\r\n8.0.45",
-    "git_sha": "2f0d646b631f34cf9e1d1fd2bac66a396d3ab32c",
+    "git_sha": "9fc59cfa9a13c38ee3680510f51e35e7675cbf64",
     "repo": "C:\\Users\\LENOVO\\Documents\\GitHub\\SE-Carbon-neutlrality",
     "tools": {
       "mysql": "D:\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe",
       "java": "C:\\Users\\LENOVO\\.jdks\\openjdk-25.0.1\\bin\\java.exe",
       "git": null
     },
-    "jar_sha256": "b1093dfa0e76b9551fbfd0600b11224c9adbaa39ce864f17e699afd1402db1cf",
-    "run_at": "2026-12-05T13:45:15",
+    "jar_sha256": "e3dfa0f712be9f1444ad775fc6414c722d175d4f76ba39091e00fa77bb2c6d51",
+    "run_at": "2026-12-05T15:23:21",
     "dbs": {
       "main": "gts_qa",
       "iso": "gts_qa_iso"
@@ -40,7 +40,7 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 42,
+          "u1_balance": 43,
           "u2_balance": 0,
           "u3_balance": 0,
           "trips": 3,
@@ -49,7 +49,7 @@
           "reverse": 0
         },
         "after": {
-          "u1_balance": 42,
+          "u1_balance": 43,
           "u2_balance": 15,
           "u3_balance": 0,
           "trips": 4,
@@ -73,7 +73,7 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 42,
+          "u1_balance": 43,
           "u2_balance": 15,
           "u3_balance": 0,
           "trips": 4,
@@ -82,7 +82,7 @@
           "reverse": 0
         },
         "after": {
-          "u1_balance": 42,
+          "u1_balance": 43,
           "u2_balance": 15,
           "u3_balance": 0,
           "trips": 5,
@@ -106,7 +106,7 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 42,
+          "u1_balance": 43,
           "u2_balance": 15,
           "u3_balance": 0,
           "trips": 5,
@@ -115,7 +115,7 @@
           "reverse": 0
         },
         "after": {
-          "u1_balance": 42,
+          "u1_balance": 43,
           "u2_balance": 15,
           "u3_balance": 0,
           "trips": 6,
@@ -133,7 +133,7 @@
       "path_id": "",
       "title": "里程精度>3位小数",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 12.3456, \"startTime\": \"2026-12-05T13:43:01.000\", \"endTime\": \"2026-12-05T13:44:01.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796449501806-0\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 12.3456, \"startTime\": \"2026-12-05T15:21:06.000\", \"endTime\": \"2026-12-05T15:22:06.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796455386983-48\"}",
       "expected": "code=40010",
       "actual": "HTTP400 code=40010",
       "verdict": "PASS",
@@ -147,7 +147,7 @@
       "path_id": "",
       "title": "里程=0",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 0, \"startTime\": \"2026-12-05T13:43:01.000\", \"endTime\": \"2026-12-05T13:44:01.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796449501831-0\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 0, \"startTime\": \"2026-12-05T15:21:06.000\", \"endTime\": \"2026-12-05T15:22:06.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796455387018-48\"}",
       "expected": "code=40010",
       "actual": "HTTP400 code=40010",
       "verdict": "PASS",
@@ -161,7 +161,7 @@
       "path_id": "",
       "title": "非法方式",
       "precondition": "U002",
-      "input": "{\"mode\": \"PLANE\", \"distanceKm\": 5, \"startTime\": \"2026-12-05T13:43:01.000\", \"endTime\": \"2026-12-05T13:44:01.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796449501835-0\"}",
+      "input": "{\"mode\": \"PLANE\", \"distanceKm\": 5, \"startTime\": \"2026-12-05T15:21:06.000\", \"endTime\": \"2026-12-05T15:22:06.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796455387022-48\"}",
       "expected": "code=40000",
       "actual": "HTTP400 code=40000",
       "verdict": "PASS",
@@ -175,7 +175,7 @@
       "path_id": "",
       "title": "起点为空",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-05T13:43:01.000\", \"endTime\": \"2026-12-05T13:44:01.000\", \"startPlace\": \" \", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796449501855-0\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-05T15:21:06.000\", \"endTime\": \"2026-12-05T15:22:06.000\", \"startPlace\": \" \", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796455387026-48\"}",
       "expected": "code=40000",
       "actual": "HTTP400 code=40000",
       "verdict": "PASS",
@@ -189,7 +189,7 @@
       "path_id": "",
       "title": "结束早于开始",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-05T13:44:01.000\", \"endTime\": \"2026-12-05T13:43:01.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796449501861-0\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-05T15:22:06.000\", \"endTime\": \"2026-12-05T15:21:06.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796455387033-48\"}",
       "expected": "code=40011",
       "actual": "HTTP400 code=40011",
       "verdict": "PASS",
@@ -203,7 +203,7 @@
       "path_id": "",
       "title": "结束在未来",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-05T13:43:01.000\", \"endTime\": \"2026-12-05T13:47:01.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796449501886-0\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-05T15:21:06.000\", \"endTime\": \"2026-12-05T15:25:06.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796455387036-48\"}",
       "expected": "code=40011",
       "actual": "HTTP400 code=40011",
       "verdict": "PASS",
@@ -217,7 +217,7 @@
       "path_id": "",
       "title": "里程超上限200.001(精度合法)",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 200.001, \"startTime\": \"2026-12-05T13:43:01.000\", \"endTime\": \"2026-12-05T13:44:01.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796449501901-0\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 200.001, \"startTime\": \"2026-12-05T15:21:06.000\", \"endTime\": \"2026-12-05T15:22:06.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796455387040-48\"}",
       "expected": "code=40010",
       "actual": "HTTP400 code=40010",
       "verdict": "PASS",
@@ -244,10 +244,10 @@
       "method": "基本路径",
       "path_id": "",
       "title": "规则左闭右开-旧区间末刻",
-      "precondition": "旧 SUBWAY 规则止于 2026-11-20 00:00",
+      "precondition": "旧 SUBWAY 规则止于 2026-11-20 00:00（因子取自库内实际值）",
       "input": "SUBWAY 10km end=11-19 23:59:59",
-      "expected": "用旧规则 ratio10 → 16分",
-      "actual": "pts=16 ratio=10.0",
+      "expected": "用旧规则 ratio=10.000000000 → 17分",
+      "actual": "pts=17 ratio=10.0",
       "verdict": "PASS",
       "evidence": {}
     },
@@ -260,8 +260,8 @@
       "title": "规则左闭右开-新区间起点(左闭)",
       "precondition": "同上",
       "input": "SUBWAY 10km end=11-20 00:00:00",
-      "expected": "用新规则 ratio20 → 32分",
-      "actual": "pts=32 ratio=20.0 ver=R-QA-V2",
+      "expected": "用新规则 ratio=20 → 34分",
+      "actual": "pts=34 ratio=20.0 ver=R-QA-V2",
       "verdict": "PASS",
       "evidence": {}
     },
@@ -279,8 +279,8 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 42,
-          "u2_balance": 363,
+          "u1_balance": 43,
+          "u2_balance": 366,
           "u3_balance": 0,
           "trips": 9,
           "ledger": 7,
@@ -288,8 +288,8 @@
           "reverse": 0
         },
         "after": {
-          "u1_balance": 42,
-          "u2_balance": 363,
+          "u1_balance": 43,
+          "u2_balance": 366,
           "u3_balance": 0,
           "trips": 9,
           "ledger": 7,
@@ -306,9 +306,9 @@
       "path_id": "",
       "title": "同键同输入重放返回原结果",
       "precondition": "U002",
-      "input": "同 clientTripId 两次相同 BUS 10km（start=2026-12-05T13:41:03.000 end=2026-12-05T13:43:03.000）",
+      "input": "同 clientTripId 两次相同 BUS 10km（start=2026-12-05T15:19:08.000 end=2026-12-05T15:21:08.000）",
       "expected": "两次 code=0 且 tripId 相同、只落 1 条、只加一次分",
-      "actual": "tid1=TR202612051345033531996 tid2=TR202612051345033531996 行程增量=1 流水增量=1",
+      "actual": "tid1=TR202612051523086105297 tid2=TR202612051523086105297 行程增量=1 流水增量=1",
       "verdict": "PASS",
       "evidence": {}
     },
@@ -340,8 +340,8 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 42,
-          "u2_balance": 378,
+          "u1_balance": 43,
+          "u2_balance": 381,
           "u3_balance": 0,
           "trips": 10,
           "ledger": 8,
@@ -349,8 +349,8 @@
           "reverse": 0
         },
         "after": {
-          "u1_balance": 42,
-          "u2_balance": 393,
+          "u1_balance": 43,
+          "u2_balance": 396,
           "u3_balance": 0,
           "trips": 11,
           "ledger": 9,
@@ -369,7 +369,7 @@
       "precondition": "U002/U003",
       "input": "两用户用同一 clientTripId 各报一次",
       "expected": "都成功且 tripId 不同",
-      "actual": "tid2=TR202612051345042881425 tid3=TR202612051345043195871",
+      "actual": "tid2=TR202612051523095029415 tid3=TR202612051523095117284",
       "verdict": "PASS",
       "evidence": {}
     },
@@ -381,7 +381,7 @@
       "path_id": "",
       "title": "读他人行程返回404不泄露",
       "precondition": "U003 无权限",
-      "input": "GET /trips/TR202612051345042881425",
+      "input": "GET /trips/TR202612051523095029415",
       "expected": "40401",
       "actual": "HTTP404 code=40401",
       "verdict": "PASS",
@@ -397,12 +397,12 @@
       "precondition": "U001 余额42；商品20分库存2",
       "input": "兑换 1 件",
       "expected": "code=0, 余额-20, 库存-1, 订单CREATED",
-      "actual": "HTTP200 order=RO202612051345047977708 status=CREATED stock=1",
+      "actual": "HTTP200 order=RO202612051523100004013 status=CREATED stock=1",
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 42,
-          "u2_balance": 408,
+          "u1_balance": 43,
+          "u2_balance": 411,
           "u3_balance": 15,
           "trips": 13,
           "ledger": 11,
@@ -410,8 +410,8 @@
           "reverse": 0
         },
         "after": {
-          "u1_balance": 22,
-          "u2_balance": 408,
+          "u1_balance": 23,
+          "u2_balance": 411,
           "u3_balance": 15,
           "trips": 13,
           "ledger": 12,
@@ -428,7 +428,7 @@
       "path_id": "",
       "title": "本人可查订单详情",
       "precondition": "U001",
-      "input": "GET /orders/RO202612051345047977708",
+      "input": "GET /orders/RO202612051523100004013",
       "expected": "code=0 orderId 一致",
       "actual": "HTTP200",
       "verdict": "PASS",
@@ -442,7 +442,7 @@
       "path_id": "",
       "title": "他人订单按不存在处理",
       "precondition": "U002",
-      "input": "GET /orders/RO202612051345047977708",
+      "input": "GET /orders/RO202612051523100004013",
       "expected": "40403",
       "actual": "HTTP404 code=40403",
       "verdict": "PASS",
@@ -462,8 +462,8 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 22,
-          "u2_balance": 408,
+          "u1_balance": 23,
+          "u2_balance": 411,
           "u3_balance": 15,
           "trips": 13,
           "ledger": 12,
@@ -471,8 +471,8 @@
           "reverse": 0
         },
         "after": {
-          "u1_balance": 22,
-          "u2_balance": 408,
+          "u1_balance": 23,
+          "u2_balance": 411,
           "u3_balance": 15,
           "trips": 13,
           "ledger": 12,
@@ -533,12 +533,12 @@
       "precondition": "U001",
       "input": "同 Idempotency-Key 两次兑换 1 件",
       "expected": "两次 code=0 同 orderId、只扣一次分",
-      "actual": "oid1=RO202612051345071552665 oid2=RO202612051345071552665 余额增量=-20",
+      "actual": "oid1=RO202612051523123787370 oid2=RO202612051523123787370 余额增量=-20",
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 22,
-          "u2_balance": 408,
+          "u1_balance": 23,
+          "u2_balance": 411,
           "u3_balance": 15,
           "trips": 13,
           "ledger": 12,
@@ -546,8 +546,8 @@
           "reverse": 0
         },
         "after": {
-          "u1_balance": 2,
-          "u2_balance": 408,
+          "u1_balance": 3,
+          "u2_balance": 411,
           "u3_balance": 15,
           "trips": 13,
           "ledger": 13,
@@ -650,8 +650,8 @@
       "precondition": "admin",
       "input": "POST /admin/products {\"points\":1.5}",
       "expected": "code=40041，且不得落库为 1",
-      "actual": "HTTP200 code=0 productId=P202612051345089535 storedPoints=1",
-      "verdict": "FAIL",
+      "actual": "HTTP400 code=40041 productId=None storedPoints=None",
+      "verdict": "PASS",
       "evidence": {}
     },
     {
@@ -664,9 +664,42 @@
       "precondition": "admin",
       "input": "POST /admin/products {\"stock\":2.5}",
       "expected": "code=40042，且不得落库为 2",
-      "actual": "HTTP200 code=0 productId=P202612051345089446 storedStock=2",
-      "verdict": "FAIL",
+      "actual": "HTTP400 code=40042 productId=None storedStock=None",
+      "verdict": "PASS",
       "evidence": {}
+    },
+    {
+      "id": "QA-TC23.1",
+      "tc": "TC-23",
+      "group": "组件/基本路径",
+      "method": "基本路径",
+      "path_id": "",
+      "title": "兑换数量传小数被拒",
+      "precondition": "U002；商品 1 分库存 5",
+      "input": "POST /mall/orders {\"quantity\":1.5}",
+      "expected": "code=40000 且不新增订单、不扣库存",
+      "actual": "HTTP400 code=40000 订单增量=0",
+      "verdict": "PASS",
+      "evidence": {
+        "before": {
+          "u1_balance": 3,
+          "u2_balance": 411,
+          "u3_balance": 15,
+          "trips": 13,
+          "ledger": 13,
+          "orders": 2,
+          "reverse": 0
+        },
+        "after": {
+          "u1_balance": 3,
+          "u2_balance": 411,
+          "u3_balance": 15,
+          "trips": 13,
+          "ledger": 13,
+          "orders": 2,
+          "reverse": 0
+        }
+      }
     },
     {
       "id": "QA-TC15.1",
@@ -678,7 +711,7 @@
       "precondition": "U001 已兑换 1 分订单",
       "input": "管理员取消(填原因)",
       "expected": "code=0, 余额+1, 库存+1, 恰1笔REVERSE",
-      "actual": "余额1->2 库存4->5 reverse=1",
+      "actual": "余额2->3 库存4->5 reverse=1",
       "verdict": "PASS",
       "evidence": {}
     },
@@ -692,7 +725,7 @@
       "precondition": "订单已取消",
       "input": "再次取消",
       "expected": "code=0 原结果、余额不变、仍1笔冲正",
-      "actual": "reverse=1 余额=2",
+      "actual": "reverse=1 余额=3",
       "verdict": "PASS",
       "evidence": {}
     },
@@ -738,8 +771,8 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 15,
           "trips": 13,
           "ledger": 18,
@@ -747,8 +780,8 @@
           "reverse": 2
         },
         "after": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 12,
           "trips": 13,
           "ledger": 21,
@@ -756,15 +789,15 @@
           "reverse": 2
         },
         "codes": [
-          "40901",
-          "40901",
-          "0",
           "0",
           "40901",
           "40901",
           "40901",
           "40901",
           "40901",
+          "40901",
+          "40901",
+          "0",
           "40901",
           "40901",
           "40901",
@@ -793,8 +826,8 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 12,
           "trips": 13,
           "ledger": 21,
@@ -802,8 +835,8 @@
           "reverse": 2
         },
         "after": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 2,
           "trips": 13,
           "ledger": 22,
@@ -813,11 +846,11 @@
         "codes": [
           "40030",
           "40030",
-          "40030",
-          "40030",
-          "40030",
-          "40030",
           "0",
+          "40030",
+          "40030",
+          "40030",
+          "40030",
           "40030",
           "40030",
           "40030",
@@ -848,8 +881,8 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 2,
           "trips": 13,
           "ledger": 22,
@@ -857,8 +890,8 @@
           "reverse": 2
         },
         "after": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 1,
           "trips": 13,
           "ledger": 23,
@@ -891,8 +924,8 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 1,
           "trips": 13,
           "ledger": 23,
@@ -900,8 +933,8 @@
           "reverse": 2
         },
         "after": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 2,
           "trips": 13,
           "ledger": 24,
@@ -949,8 +982,8 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 1,
           "trips": 13,
           "ledger": 25,
@@ -958,8 +991,8 @@
           "reverse": 3
         },
         "after": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 1,
           "trips": 13,
           "ledger": 25,
@@ -982,8 +1015,8 @@
       "verdict": "PASS",
       "evidence": {
         "before": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 1,
           "trips": 13,
           "ledger": 25,
@@ -991,8 +1024,8 @@
           "reverse": 3
         },
         "after": {
-          "u1_balance": 1,
-          "u2_balance": 408,
+          "u1_balance": 2,
+          "u2_balance": 411,
           "u3_balance": 1,
           "trips": 13,
           "ledger": 25,
@@ -1022,23 +1055,24 @@
       "method": "差异注入",
       "path_id": "",
       "title": "注入余额差异被报出且不自动修",
-      "precondition": "隔离库 U001 余额 +100",
+      "precondition": "隔离库 U001 余额 43 +100",
       "input": "GET /admin/reconciliation",
-      "expected": "报出 1 条 ACCOUNT 差异(expected 42/actual 142)，余额仍 142",
-      "actual": "items=1 first={'id': 'R1', 'objectType': 'ACCOUNT', 'objectId': '1', 'checkName': '账户余额=流水合计', 'expected': 42, 'actual': 142} 余额=142",
+      "expected": "报出 1 条 ACCOUNT 差异(expected 43/actual 143)，余额仍 143，objectId 为业务编号 U001",
+      "actual": "items=1 first={'id': 'R1', 'objectType': 'ACCOUNT', 'objectId': 'U001', 'checkName': '账户余额=流水合计', 'expected': 43, 'actual': 143} 余额=143",
       "verdict": "PASS",
       "evidence": {
         "items": [
           {
             "id": "R1",
             "objectType": "ACCOUNT",
-            "objectId": "1",
+            "objectId": "U001",
             "checkName": "账户余额=流水合计",
-            "expected": 42,
-            "actual": 142
+            "expected": 43,
+            "actual": 143
           }
         ],
-        "balance_after": 142
+        "balance_before": 43,
+        "balance_after": 143
       }
     },
     {
@@ -1136,7 +1170,7 @@
       "precondition": "U001",
       "input": "GET /points/account + DB 核对",
       "expected": "balance==ledgerSum, tripCount==trips",
-      "actual": "balance=1 ledgerSum=1 tripCount=3 trips=3",
+      "actual": "balance=2 ledgerSum=2 tripCount=3 trips=3",
       "verdict": "PASS",
       "evidence": {}
     },
@@ -1192,7 +1226,7 @@
       "precondition": "新增 BUS 规则 ratio20（未来生效）",
       "input": "查旧行程快照",
       "expected": "旧快照仍 ratio10、ver=R-2026-11",
-      "actual": "新rule=R-20261205134515187-895-BUS 旧快照ratio=10.0",
+      "actual": "新rule=R-20261205152321058-686-BUS 旧快照ratio=10.0",
       "verdict": "PASS",
       "evidence": {}
     },
