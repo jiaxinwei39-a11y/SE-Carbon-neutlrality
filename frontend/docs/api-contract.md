@@ -606,6 +606,10 @@ Content-Type: application/json
 
 > **字段命名**：改图文用的字段是 `description`（与 `ProductCreateRequest` 一致），不是 `desc`；
 > 未传的字段表示"不修改"。
+> **前端只发差异字段**（2026-12-05 评审 P2）：打开编辑弹窗时记录基线，保存时只提交相对基线有改动的字段。
+> 否则 A 打开旧弹窗、B 改了图文，A 只改库存保存就会把 B 的改动覆盖回旧值——后端行锁识别不了"你提交的就是旧值"。
+> **`icon` 不接受空串**：后端 `requiredIcon("")` 会返回 `40000`，前端统一把空值归一成默认图标 `🎁` 再决定是否提交；
+> 若归一后与基线相同则**根本不发这个字段**（避免无意义写入）。
 > **`name`/`icon`/`description` 需后端补进 `ProductPatchRequest`**（当前主分支只有 `points/stock/status`，
 > 这三个字段会被当成未知字段忽略 → 图文编辑这条 P0 走不通）。
 > 后端 2026-12 已确认补：`name/icon/description` 允许为 null 表示不修改，`icon` 沿用 255 字符校验，

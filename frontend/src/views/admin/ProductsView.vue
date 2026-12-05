@@ -44,11 +44,42 @@ const formErr = ref('')
 const editing = ref<Product | null>(null)
 const form = ref({ name: '', icon: '', desc: '', points: 0, stock: 0 })
 
+/**
+ * 打开弹窗时的表单基线。
+ * 只发"相对基线有改动"的字段：否则 A 打开弹窗、B 改了图文，A 只改库存保存时
+ * 会把 B 的改动覆盖回旧值（后端行锁识别不了"你提交的就是旧值"）。
+ */
+const baseline = ref<{ name: string; icon: string; desc: string; points: number; stock: number } | null>(null)
+
+/** 图标留空按默认图标处理，与 Mock / 后端 requiredIcon（空串 40000）保持一致 */
+const DEFAULT_ICON = '🎁'
+
 function openEdit(p: Product) {
   editing.value = p
   form.value = { name: p.name, icon: p.icon, desc: p.desc ?? '', points: p.points, stock: p.stock }
+  baseline.value = { ...form.value }
   formErr.value = ''
   editOpen.value = true
+}
+
+/** 按基线算差异；没有差异返回 null */
+function buildPatch() {
+  const base = baseline.value
+  if (!base) return null
+  const next = {
+    name: form.value.name.trim(),
+    icon: form.value.icon.trim() || DEFAULT_ICON,
+    desc: form.value.desc.trim(),
+    points: Number(form.value.points),
+    stock: Number(form.value.stock),
+  }
+  const patch: { name?: string; icon?: string; desc?: string; points?: number; stock?: number } = {}
+  if (next.name !== base.name) patch.name = next.name
+  if (next.icon !== base.icon) patch.icon = next.icon
+  if (next.desc !== base.desc) patch.desc = next.desc
+  if (next.points !== base.points) patch.points = next.points
+  if (next.stock !== base.stock) patch.stock = next.stock
+  return patch
 }
 
 async function submitEdit() {
@@ -56,7 +87,7 @@ async function submitEdit() {
   const points = Number(form.value.points)
   const stock = Number(form.value.stock)
   const name = form.value.name.trim()
-  const icon = form.value.icon.trim()
+  const icon = form.value.icon.trim() || DEFAULT_ICON
   const desc = form.value.desc.trim()
   // 前端先挡一遍，减少一次无意义的往返；真正的校验在后端
   if (!name) {
@@ -79,10 +110,17 @@ async function submitEdit() {
     formErr.value = '库存必须是不小于 0 的整数'
     return
   }
+  const patch = buildPatch()
+  if (!patch) return
+  if (Object.keys(patch).length === 0) {
+    editOpen.value = false
+    toast('没有需要保存的改动')
+    return
+  }
   saving.value = true
   formErr.value = ''
   try {
-    const updated = await updateProduct(editing.value.productId, { name, icon, desc, points, stock })
+    const updated = await updateProduct(editing.value.productId, patch)
     editOpen.value = false
     toast(`已保存：${updated.name}`)
     await load()
@@ -240,7 +278,7 @@ async function submitCreate() {
           <div class="field">
             <label for="edit-icon">图标</label>
             <input id="edit-icon" v-model="form.icon" class="input" type="text" maxlength="2" placeholder="🎁" />
-            <p class="hint">建议单个 emoji；库表 VARCHAR(255)</p>
+            <p class="hint">留空自动用默认图标 🎁；建议单个 emoji（库表 VARCHAR(255)）</p>
           </div>
         </div>
         <div class="field">
