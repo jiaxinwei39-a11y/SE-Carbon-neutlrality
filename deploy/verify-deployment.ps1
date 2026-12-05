@@ -32,10 +32,15 @@ $SchemaSql  = Join-Path $Repo "db\schema.sql"
 $SeedSql    = Join-Path $Repo "db\seed.sql"
 $LogPath    = Join-Path $PSScriptRoot "verify-backend.log"
 
-# --- locate tools ---------------------------------------------------------
-$Java  = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME "bin\java.exe" } else { "java.exe" }
+# --- locate tools (env / PATH only; no machine-specific defaults) ---------
+if ($env:JAVA_HOME) {
+    $Java = Join-Path $env:JAVA_HOME "bin\java.exe"
+} elseif (Get-Command java.exe -ErrorAction SilentlyContinue) {
+    $Java = (Get-Command java.exe).Source
+} else { $Java = "" }
+
 $Mvn   = if (Get-Command mvn.cmd -ErrorAction SilentlyContinue) { (Get-Command mvn.cmd).Source } else { "" }
-$Mysql = if (Get-Command mysql.exe -ErrorAction SilentlyContinue) { (Get-Command mysql.exe).Source } else { "D:\MySQL\MySQL Server 8.0\bin\mysql.exe" }
+$Mysql = if ($env:GTS_MYSQL) { $env:GTS_MYSQL } elseif (Get-Command mysql.exe -ErrorAction SilentlyContinue) { (Get-Command mysql.exe).Source } else { "" }
 
 $checks = @()
 $script:BackendProc = $null
@@ -95,8 +100,8 @@ function Invoke-MysqlRaw([string]$sql) {
 
 # ------------------------------------------------------------------ 1. prerequisites
 Write-Output "== 1. prerequisites =="
-Add-Check "Java available" ([bool]$Java -and (Test-Path $Java)) ($Java)
-Add-Check "MySQL client available" ([bool]$Mysql -and (Test-Path $Mysql)) ($Mysql)
+Add-Check "Java available" ([bool]$Java -and (Test-Path $Java)) ($(if ($Java) { $Java } else { "not found: set JAVA_HOME or add java.exe to PATH" }))
+Add-Check "MySQL client available" ([bool]$Mysql -and (Test-Path $Mysql)) ($(if ($Mysql) { $Mysql } else { "not found: set GTS_MYSQL or add mysql.exe to PATH" }))
 if ($Start) { Add-Check "Maven available" ([bool]$Mvn -and (Test-Path $Mvn)) ($Mvn) }
 if (Test-Path $Mysql) {
     $v = Invoke-MysqlQuery "SELECT VERSION()"

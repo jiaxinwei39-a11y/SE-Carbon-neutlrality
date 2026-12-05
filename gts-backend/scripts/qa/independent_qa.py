@@ -23,6 +23,7 @@ import json
 import os
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -30,20 +31,33 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta
+from pathlib import Path
 
 # --------------------------------------------------------------------------- #
-# 配置（可用环境变量覆盖，默认值对应本机 QA 环境）
+# 配置
+#   仓库根目录由脚本自身位置推导（gts-backend/scripts/qa/ → 上 3 级），
+#   不写死任何人的本机路径；工具优先从 JAVA_HOME / PATH 发现。
+#   必设：GTS_DB_PASSWORD。可选：GTS_REPO、GTS_MYSQL、GTS_JAVA、GTS_GIT、
+#   GTS_DB_HOST、GTS_DB_PORT、GTS_DB_USER。
 # --------------------------------------------------------------------------- #
-REPO = os.environ.get(
-    "GTS_REPO",
-    r"C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality",
-)
-MYSQL = os.environ.get("GTS_MYSQL", r"D:\MySQL\MySQL Server 8.0\bin\mysql.exe")
-JAVA = os.environ.get("GTS_JAVA", r"C:\Users\LENOVO\.jdks\openjdk-25.0.1\bin\java.exe")
-GIT = os.environ.get(
-    "GTS_GIT",
-    r"C:\Users\LENOVO\AppData\Local\GitHubDesktop\app-3.6.11\resources\app\git\cmd\git.exe",
-)
+REPO = os.environ.get("GTS_REPO") or str(Path(__file__).resolve().parents[3])
+
+
+def _find_tool(env_name, exe_name):
+    """按 环境变量 → JAVA_HOME → PATH 的顺序发现可执行文件；找不到返回 None。"""
+    override = os.environ.get(env_name)
+    if override:
+        return override if os.path.isfile(override) else None
+    if env_name == "GTS_JAVA" and os.environ.get("JAVA_HOME"):
+        cand = os.path.join(os.environ["JAVA_HOME"], "bin", exe_name)
+        if os.path.isfile(cand):
+            return cand
+    return shutil.which(exe_name)
+
+
+MYSQL = _find_tool("GTS_MYSQL", "mysql.exe" if os.name == "nt" else "mysql")
+JAVA = _find_tool("GTS_JAVA", "java.exe" if os.name == "nt" else "java")
+GIT = _find_tool("GTS_GIT", "git.exe" if os.name == "nt" else "git")
 JAR = os.path.join(REPO, "gts-backend", "target", "gts-backend-1.0.0.jar")
 
 DB_HOST = os.environ.get("GTS_DB_HOST", "127.0.0.1")
@@ -355,18 +369,27 @@ class Harness:
     def tc04_invalid_params(self):
         t = self.tok["u2"]
         cases = [
-            ("QA-TC04.1", "里程>200", {"mode": "BUS", "distanceKm": 12.3456, "startTime": now_local_str(-120), "endTime": now_local_str(-60), "startPlace": "A", "endPlace": "B"}, 40010),
+            ("QA-TC04.1", "里程精度>3位小数", {"mode": "BUS", "distanceKm": 12.3456, "startTime": now_local_str(-120), "endTime": now_local_str(-60), "startPlace": "A", "endPlace": "B"}, 40010),
             ("QA-TC04.2", "里程=0", {"mode": "BUS", "distanceKm": 0, "startTime": now_local_str(-120), "endTime": now_local_str(-60), "startPlace": "A", "endPlace": "B"}, 40010),
             ("QA-TC04.3", "非法方式", {"mode": "PLANE", "distanceKm": 5, "startTime": now_local_str(-120), "endTime": now_local_str(-60), "startPlace": "A", "endPlace": "B"}, 40000),
             ("QA-TC04.4", "起点为空", {"mode": "BUS", "distanceKm": 5, "startTime": now_local_str(-120), "endTime": now_local_str(-60), "startPlace": " ", "endPlace": "B"}, 40000),
             ("QA-TC04.5", "结束早于开始", {"mode": "BUS", "distanceKm": 5, "startTime": now_local_str(-60), "endTime": now_local_str(-120), "startPlace": "A", "endPlace": "B"}, 40011),
             ("QA-TC04.6", "结束在未来", {"mode": "BUS", "distanceKm": 5, "startTime": now_local_str(-120), "endTime": now_local_str(120), "startPlace": "A", "endPlace": "B"}, 40011),
+            # 精度合法但超出上限：200.001 是 3 位小数，必须命中"超过 200km"分支而不是精度分支
+            ("QA-TC04.7", "里程超上限200.001(精度合法)", {"mode": "BUS", "distanceKm": 200.001, "startTime": now_local_str(-120), "endTime": now_local_str(-60), "startPlace": "A", "endPlace": "B"}, 40010),
         ]
         for cid, title, body, exp in cases:
             body = dict(body, clientTripId=uniq("qa-tc04"))
             st, js = http("POST", "/trips", body, token=t, key=uniq("qa-tc04"))
             rec(cid, "TC-04", "功能/等价类", "等价类", title, "U002", json.dumps(body, ensure_ascii=False),
                 f"code={exp}", f"HTTP{st} code={code_of((st,js))}", [code_of((st, js)) == exp])
+        # 上限边界 200km 应被接受（BUS 200km：减排 30kg、积分 300）
+        cid = uniq("qa-tc04")
+        st, js = post_trip(t, "BUS", 200, cid)
+        d = (js or {}).get("data") or {}
+        rec("QA-TC04.8", "TC-04", "功能/等价类", "等价类", "里程上限边界200km接受",
+            "U002", "BUS 200km", "code=0 且 points=300", f"HTTP{st} pts={d.get('awardedPoints')}",
+            [code_of((st, js)) == 0, d.get("awardedPoints") == 300])
 
     def tc05_rule_boundary(self):
         t = self.tok["u2"]
@@ -407,25 +430,30 @@ class Harness:
         t = self.tok["u2"]
         before = snapshot()
         cid = uniq("qa-tc07")
-        st1, js1 = post_trip(t, "BUS", 10, cid)
+        # 重放要求"同键同输入"：起止时间必须固定复用，不能每次调用重新取当前时间，
+        # 否则两次请求跨秒就会变成"同键异输入"，导致用例偶发失败。
+        start, end = now_local_str(-240), now_local_str(-120)
+        st1, js1 = post_trip(t, "BUS", 10, cid, start=start, end=end)
         tid1 = ((js1 or {}).get("data") or {}).get("tripId")
-        st2, js2 = post_trip(t, "BUS", 10, cid)
+        st2, js2 = post_trip(t, "BUS", 10, cid, start=start, end=end)
         tid2 = ((js2 or {}).get("data") or {}).get("tripId")
         mid = snapshot()
         rec("QA-TC07.1", "TC-07", "组件/基本路径", "基本路径", "同键同输入重放返回原结果",
-            "U002", "同 clientTripId 两次相同 BUS 10km", "两次 code=0 且 tripId 相同、只落 1 条、只加一次分",
+            "U002", f"同 clientTripId 两次相同 BUS 10km（start={start} end={end}）",
+            "两次 code=0 且 tripId 相同、只落 1 条、只加一次分",
             f"tid1={tid1} tid2={tid2} 行程增量={mid['trips']-before['trips']} 流水增量={mid['ledger']-before['ledger']}",
             [code_of((st1, js1)) == 0, code_of((st2, js2)) == 0, tid1 == tid2,
              mid["trips"] - before["trips"] == 1, mid["ledger"] - before["ledger"] == 1,
              mid["u2_balance"] - before["u2_balance"] == 15])
-        st3, js3 = post_trip(t, "BUS", 12, cid)
+        st3, js3 = post_trip(t, "BUS", 12, cid, start=start, end=end)
         rec("QA-TC07.2", "TC-07", "组件/基本路径", "基本路径", "同键异输入拒绝",
             "U002 已有 cid", "同 clientTripId 改里程 12km", "40904 且不新增行程",
             f"HTTP{st3} code={code_of((st3,js3))}",
             [code_of((st3, js3)) == 40904])
-        # 并发同键
+        # 并发同键（所有线程复用同一组起止时间）
         cidc = uniq("qa-tc07c")
-        res = run_parallel(8, lambda i: post_trip(t, "BUS", 10, cidc, key=cidc))
+        cstart, cend = now_local_str(-240), now_local_str(-120)
+        res = run_parallel(8, lambda i: post_trip(t, "BUS", 10, cidc, start=cstart, end=cend, key=cidc))
         codes = sorted(str((r[1] or {}).get("code")) for r in res)
         tids = {((r[1] or {}).get("data") or {}).get("tripId") for r in res}
         tids = {x for x in tids if x}
@@ -590,6 +618,39 @@ class Harness:
             "商品 points=10", 'PATCH {"points":2.0}', "code=0 且 points=2",
             f"HTTP{st4} code={code_of((st4,js4))} points={after4[0]}",
             [code_of((st4, js4)) == 0, after4[0] == 2])
+
+    def tc22_post_decimal(self):
+        """#14 待办复核：POST 新增商品传 1.5 积分是否被静默截断为 1。
+        PATCH 更新（TC-21）已修，本用例单独验证 POST 新增入口。"""
+        adm = self.tok["admin"]
+        st, js = http("POST", "/admin/products",
+                      {"name": "QA-POST小数积分", "icon": "🧪", "points": 1.5, "stock": 2,
+                       "description": "QA 复核 POST 小数"}, token=adm)
+        pid = ((js or {}).get("data") or {}).get("productId")
+        stored = None
+        if pid:
+            rows = sql(f"SELECT points FROM t_product WHERE product_id='{pid}'")
+            stored = int(rows[0][0]) if rows else None
+        rec("QA-TC22.1", "TC-22", "组件/基本路径", "基本路径",
+            "POST 新增商品积分传小数不得静默截断",
+            "admin", 'POST /admin/products {"points":1.5}',
+            "code=40041，且不得落库为 1",
+            f"HTTP{st} code={code_of((st,js))} productId={pid} storedPoints={stored}",
+            [code_of((st, js)) == 40041, stored != 1])
+        st2, js2 = http("POST", "/admin/products",
+                        {"name": "QA-POST小数库存", "icon": "🧪", "points": 10, "stock": 2.5,
+                         "description": "QA 复核 POST 小数"}, token=adm)
+        pid2 = ((js2 or {}).get("data") or {}).get("productId")
+        stored2 = None
+        if pid2:
+            rows2 = sql(f"SELECT stock FROM t_product WHERE product_id='{pid2}'")
+            stored2 = int(rows2[0][0]) if rows2 else None
+        rec("QA-TC22.2", "TC-22", "组件/基本路径", "基本路径",
+            "POST 新增商品库存传小数不得静默截断",
+            "admin", 'POST /admin/products {"stock":2.5}',
+            "code=40042，且不得落库为 2",
+            f"HTTP{st2} code={code_of((st2,js2))} productId={pid2} storedStock={stored2}",
+            [code_of((st2, js2)) == 40042, stored2 != 2])
 
     def tc15_cancel(self):
         t = self.tok["u1"]
@@ -956,6 +1017,36 @@ def stop_all():
         fh.close()
 
 
+def _git_sha_from_files():
+    """不依赖 git 可执行文件，直接读 .git/HEAD（支持 worktree 的 packed-refs 简写）。"""
+    try:
+        git_dir = os.path.join(REPO, ".git")
+        if os.path.isfile(git_dir):
+            with open(git_dir, encoding="utf-8") as f:
+                git_dir = f.read().strip().replace("gitdir: ", "")
+                if not os.path.isabs(git_dir):
+                    git_dir = os.path.join(REPO, git_dir)
+        with open(os.path.join(git_dir, "HEAD"), encoding="utf-8") as f:
+            head = f.read().strip()
+        if head.startswith("ref: "):
+            ref = head[5:]
+            ref_path = os.path.join(git_dir, *ref.split("/"))
+            if os.path.isfile(ref_path):
+                with open(ref_path, encoding="utf-8") as f:
+                    return f.read().strip()
+            packed = os.path.join(git_dir, "packed-refs")
+            if os.path.isfile(packed):
+                with open(packed, encoding="utf-8") as f:
+                    for line in f:
+                        parts = line.split()
+                        if len(parts) == 2 and parts[1] == ref:
+                            return parts[0]
+            return None
+        return head
+    except Exception:
+        return None
+
+
 def env_info():
     git_sha = None
     try:
@@ -963,6 +1054,8 @@ def env_info():
         git_sha = out.strip() if rc == 0 else None
     except Exception:
         pass
+    if not git_sha:
+        git_sha = _git_sha_from_files()
     rc, jv_out, jv_err = run([JAVA, "-version"])
     mysql_ver = raw_exec("SELECT VERSION()").strip()
     return {
@@ -972,11 +1065,23 @@ def env_info():
         "java": (jv_err or jv_out or "").splitlines()[0] if (jv_err or jv_out) else None,
         "mysql": mysql_ver,
         "git_sha": git_sha,
+        "repo": REPO,
+        "tools": {"mysql": MYSQL, "java": JAVA, "git": GIT},
+        "jar_sha256": _file_sha256(JAR) if os.path.isfile(JAR) else None,
         "run_at": datetime.now().isoformat(timespec="seconds"),
         "dbs": {"main": DB_MAIN, "iso": DB_ISO},
         "ports": {"main": PORT_MAIN, "fail_trip": PORT_FAIL_TRIP,
                   "fail_redeem": PORT_FAIL_REDEEM, "iso": PORT_ISO},
     }
+
+
+def _file_sha256(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def main():
@@ -985,6 +1090,25 @@ def main():
     ap.add_argument("--skip-tests", action="store_true")
     ap.add_argument("--out", default=os.path.join(WORK, "qa-run.json"))
     args = ap.parse_args()
+
+    if not DB_PASS:
+        print("ERROR: 未设置 GTS_DB_PASSWORD（MySQL 口令）。示例：\n"
+              "  PowerShell: $env:GTS_DB_PASSWORD=\"你的口令\"\n"
+              "  bash:       export GTS_DB_PASSWORD='你的口令'", file=sys.stderr)
+        return 2
+    missing = []
+    if not MYSQL:
+        missing.append('  $env:GTS_MYSQL="<mysql 客户端路径>"     # 不在 PATH 时必设，例如 "C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe"')
+    if not JAVA:
+        missing.append('  $env:JAVA_HOME="<JDK 21+ 目录>"          # 或把 java 放进 PATH')
+    if missing:
+        print("ERROR: 未找到必需工具（mysql / java）。请设置后重试：\n" + "\n".join(missing),
+              file=sys.stderr)
+        return 2
+    if not os.path.isfile(JAR):
+        print(f"ERROR: 找不到后端 jar：{JAR}\n"
+              f"请先构建：cd gts-backend && mvn -DskipTests package", file=sys.stderr)
+        return 2
 
     os.makedirs(WORK, exist_ok=True)
     schema_path = os.path.join(REPO, "db", "schema.sql")
@@ -1007,7 +1131,7 @@ def main():
         for name in ["tc01_accounting", "tc02_zero_points", "tc03_factor_above_base",
                      "tc04_invalid_params", "tc05_rule_boundary", "tc06_no_rule",
                      "tc07_idempotency", "tc08_isolation", "tc09_redeem", "tc10_no_partial",
-                     "tc11_redeem_idempotency", "tc21_patch_decimal", "tc15_cancel", "tc16_state_machine",
+                     "tc11_redeem_idempotency", "tc21_patch_decimal", "tc22_post_decimal", "tc15_cancel", "tc16_state_machine",
                      "tc12_stock_race", "tc12_balance_race", "tc12_idem_race",
                      "tc12_cancel_race", "tc12_fulfill_cancel_race",
                      "tc13_fault_trip", "tc13_fault_redeem", "tc14_reconcile",
