@@ -95,6 +95,19 @@ http.interceptors.response.use(
       throw new ApiError('网络连接失败，请检查网络后重试', -1, 0)
     }
     const body = err.response?.data as Partial<ApiResult<unknown>> | undefined
+    // 网关/代理出错时（Nginx 502、代理打不通后端）响应体通常不是我们的 { code, message }，
+    // 直接透传会看到 "proxy failed: fetch failed" 这种面向开发者的字符串；
+    // 这时按状态码给用户能看懂的提示，原始信息只留在控制台。
+    const hasServerMessage = typeof body?.message === 'string' && body.message.trim() !== ''
+    if (!hasServerMessage && status >= 500) {
+      const friendly =
+        status === 502 || status === 503 || status === 504
+          ? '服务暂时不可用，请稍后重试'
+          : `服务器开小差了（${status}），请稍后重试`
+      // eslint-disable-next-line no-console
+      console.error('[http] 服务端错误', status, body ?? err.message)
+      throw new ApiError(friendly, body?.code ?? -1, status)
+    }
     throw new ApiError(body?.message || err.message || '请求失败', body?.code ?? -1, status)
   },
 )
