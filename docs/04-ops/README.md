@@ -7,14 +7,14 @@
 | 文件 | 说明 |
 |---|---|
 | [DEPLOYMENT.md](DEPLOYMENT.md) | 部署方案（拓扑/依赖锁定/凭据/首次部署/连通验证/日志排错/真实部署重启记录/AI 使用记录） |
-| `evidence/build.log` | 在提交 `2f0d646` 上 `mvn clean package -DskipTests` 的完整构建日志（BUILD SUCCESS） |
-| `evidence/build-provenance.txt` | 构建溯源：commit / 构建时间 / Maven 与 JDK / jar SHA-256 |
+| `evidence/build.log` | （历史基线）提交 `2f0d646` 的构建日志（BUILD SUCCESS），非本轮 |
+| `evidence/build-provenance.txt` | （历史基线）`2f0d646` 的构建溯源，非本轮 |
 | `evidence/verify-deployment.log` | 一键验证脚本输出（17/17 通过，含脚本内 `mvn package` 非跳过） |
 | `evidence/smoke-api.log` | 前端对真实后端联调冒烟（31/31 通过） |
 | `evidence/restart.log` | 重启后状态持久化证据（余额 58 → 58） |
 | `evidence/frontend-build.log` | 前端生产构建成功 |
 | `evidence/dependency-tree.txt` | 后端依赖树（版本锁定依据） |
-| `evidence/build-regression.log`、`build-provenance-regression.txt` | 在修复提交 `9fc59cf` 上的 `mvn clean package` 证据（jar SHA-256 `e3dfa0f7…`） |
+| `evidence/build-regression.log`、`build-provenance-regression.txt` | **本轮**：修复提交 `9fc59cf` 的 `mvn clean package` 证据（jar SHA-256 `e3dfa0f7…`） |
 | `evidence/clean-clone.log` | **干净克隆复现**：clone `9fc59cf` → 按 lockfile 装依赖 → 克隆内 verify 17/17 + 冒烟 31/31 |
 | `evidence/upgrade-path.log` | **升级路径实测**：V1→V2→种子→V3→V4，数据 3/3/43 保留，重复执行被拒 |
 | `evidence/machine-env.txt` | **机器环境记录**：OS/CPU/内存/时区/磁盘/JDK/Maven/MySQL/Node/Git |
