@@ -98,13 +98,13 @@ node frontend/scripts/smoke-api.mjs http://localhost:8080/api
 
 被测代码提交：`9fc59cf`（`9fc59cfa9a13c38ee3680510f51e35e7675cbf64`，含 `0d2dd6b` 的后端修复）；后端产物：`target/gts-backend-1.0.0.jar`，SHA-256 `e3dfa0f712be9f1444ad775fc6414c722d175d4f76ba39091e00fa77bb2c6d51`；执行时间：2026-12-05；执行人：李金平（jipi151）。
 
-> 构建不是“复用旧 jar”：先在该提交上执行 `mvn clean package -DskipTests`（日志与产物哈希见 `evidence/build.log`、`evidence/build-provenance.txt`），随后验证脚本自身又执行了一次 `mvn package`（`verify-deployment.log` 第 3 步记录 `mvn package ok` 与同一 jar 哈希），再用该 jar 启动。
+> 构建不是“复用旧 jar”：先在该提交上执行 `mvn clean package -DskipTests`（日志与产物哈希见 `evidence/build-regression.log`、`evidence/build-provenance-regression.txt`），随后验证脚本自身又执行了一次 `mvn package`（`verify-deployment.log` 第 3 步记录 `mvn package ok` 与同一 jar 哈希），再用该 jar 启动。
 
 | 步骤 | 结果 | 证据 |
 |---|---|---|
 | 前置检查（Java/Maven/MySQL 可达） | 通过 | `docs/04-ops/evidence/verify-deployment.log` |
 | 干净库 `gts_ops` 初始化（schema+seed） | 通过，结构版本 V1-V4 | 同上 |
-| 从源码构建（`mvn clean package -DskipTests`，提交 `9fc59cf`） | BUILD SUCCESS，jar SHA-256 `e3dfa0f7…` | `evidence/build-regression.log`、`build-provenance-regression.txt`（基线构建另见 `build.log`） |
+| 从源码构建（`mvn clean package -DskipTests`，提交 `9fc59cf`） | BUILD SUCCESS，jar SHA-256 `e3dfa0f7…` | `evidence/build-regression.log`、`build-provenance-regression.txt` |
 | 验证脚本内构建（`mvn package`） | 通过（非跳过），jar 哈希与上表一致 | `verify-deployment.log` 第 3 步 |
 | 后端启动 + 登录 | 通过 | 同上 |
 | 核心闭环（登录→账户43→上报+15→幂等重放→对账0差异→概览） | 17/17 通过 | 同上 |
@@ -117,7 +117,7 @@ node frontend/scripts/smoke-api.mjs http://localhost:8080/api
 | **前端 dev server + 代理连通** | `vite` 就绪；经 `:5173/api` 登录 U001、商品 total=7、余额 43；登录页截图 | `docs/04-ops/evidence/frontend-connectivity.log`、`frontend-login.png` |
 | **浏览器点击联调（自动化）** | 登录（43 分）→上报 12km（+18）→积分 61→商城 7 件；管理员取消订单→对账“未发现差异” | `docs/04-ops/evidence/e2e/`（11 张截图 + 日志 + README） |
 
-> 说明：jar 不是逐字节可复现（打包时间戳进入归档），因此每次构建各自记录 SHA-256；关联依据是 `build.log` 与 `build-provenance.txt` 中的 commit + 产物哈希。干净克隆中的构建得到 `7269819d…`，与本机原始构建的 `b1093dfa…` 不同，属正常现象。
+> 说明：jar 不是逐字节可复现（打包时间戳进入归档），因此每次构建各自记录 SHA-256；关联依据是 `build-regression.log` 与 `build-provenance-regression.txt` 中的 commit + 产物哈希。干净克隆中的构建得到 `febdbfdd…`，与本机构建 `e3dfa0f7…` 不同，属正常现象。
 >
 > 浏览器点击联调已用无头 Edge + CDP 自动完成（真实页面、真实后端、真实写库），见 `docs/04-ops/evidence/e2e/README.md`；未覆盖“确认发放”按钮的 UI 点击（接口级 TC-16 已覆盖）。
 
