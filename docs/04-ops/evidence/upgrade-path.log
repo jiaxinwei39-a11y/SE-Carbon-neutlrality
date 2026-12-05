@@ -1,0 +1,16 @@
+﻿upgrade path test @ 2026-12-05T14:15:23.4569238+08:00 db: gts_upgrade mysql: 8.0.45
+[V1__init.sql] rc=0 
+[V2__account_seq_and_rule_lock.sql] rc=0 
+after V1+V2 version: V1,V2
+after V1+V2 t_product.icon: varchar(64)
+[seed on V2] rc=0
+snapshot A (trips/ledger/balance) = 3/3/42
+[V3__product_icon_255.sql] rc=0 
+[V4__order_product_icon_255.sql] rc=0 
+after V3+V4 version: V1,V2,V3,V4
+after V3+V4 t_product.icon: varchar(255)
+after V3+V4 order.product_icon: varchar(255)
+snapshot B (trips/ledger/balance) = 3/3/42
+data preserved = True
+[V4 repeat] rc=1 msg=ERROR 1644 (45000) at line 27: 已升级到 V4，请勿重复执行本脚本
+app on upgraded db: balance=42 tripCount=3 trips.total=3

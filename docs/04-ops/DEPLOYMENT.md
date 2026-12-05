@@ -111,8 +111,23 @@ node frontend/scripts/smoke-api.mjs http://localhost:8080/api
 | 前端联调冒烟（注册/登录/上报/幂等/越权） | 31/31 通过 | `docs/04-ops/evidence/smoke-api.log` |
 | 重启后状态持久化 | U001 余额 57 重启后仍 57（存 MySQL） | `docs/04-ops/evidence/restart.log` |
 | 前端生产构建 | `vite build` 成功 | `docs/04-ops/evidence/frontend-build.log` |
+| **干净克隆复现**（clone `7a9d844` → 按 `package-lock` 装依赖 → 跑克隆内的 `deploy/verify-deployment.ps1`） | 17/17 + 冒烟 31/31 | `docs/04-ops/evidence/clean-clone.log` |
+| **升级路径实测**（V1→V2→灌种子→V3→V4） | 结构 V1-V4；数据 3/3/42 保留；重复执行 V4 被拒；升级库可正常登录 | `docs/04-ops/evidence/upgrade-path.log` |
+| **机器环境记录** | OS/CPU/内存/时区/磁盘/JDK/Maven/MySQL/Node/Git | `docs/04-ops/evidence/machine-env.txt` |
+| **前端 dev server + 代理连通** | `vite` 就绪；经 `:5173/api` 登录 U001、商品 total=7、余额 57；登录页截图 | `docs/04-ops/evidence/frontend-connectivity.log`、`frontend-login.png` |
 
-> 状态：本部署验证随 **#15 保持开放**，不构成最终验收；缺陷修复后需按本节重跑并更新记录。
+> 说明：jar 不是逐字节可复现（打包时间戳进入归档），因此每次构建各自记录 SHA-256；关联依据是 `build.log` 与 `build-provenance.txt` 中的 commit + 产物哈希。干净克隆中的构建得到 `7269819d…`，与本机原始构建的 `b1093dfa…` 不同，属正常现象。
+>
+> 待人工补：浏览器内**逐页点击**（登录→上报→积分→兑换→取消→对账）截图，见第 9 节。
+
+## 9. 剩余人工步骤（浏览器点击联调）
+
+1. 后端：`$env:GTS_DB_PASSWORD=...; java -jar gts-backend/target/gts-backend-1.0.0.jar --server.port=8080`
+2. 前端：`frontend/.env.local` 设 `VITE_DATA_SOURCE=api`、`VITE_API_BASE_URL=/api`、`VITE_PROXY_TARGET=http://127.0.0.1:8080`，然后 `npm run dev`
+3. 浏览器打开 `http://localhost:5173`，依次操作并截图：登录 → 上报行程 → 积分/流水 → 商城兑换 → 管理员取消 → 对账
+4. 截图放入 `docs/04-ops/evidence/`，并在 #15 回帖
+
+> 注意：登录页底部“当前为前端演示版…未连接真实后端”是 `LoginView.vue:83` 的**静态文案**（无 `v-if`），api 模式下也会显示，不能作为 mock/api 判断依据；建议前端按 `isMock` 条件渲染。
 
 ## 8. AI 使用记录（本环节）
 

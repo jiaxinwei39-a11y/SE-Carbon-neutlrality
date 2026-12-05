@@ -14,6 +14,11 @@
 | `evidence/restart.log` | 重启后状态持久化证据（余额 57 → 57） |
 | `evidence/frontend-build.log` | 前端生产构建成功 |
 | `evidence/dependency-tree.txt` | 后端依赖树（版本锁定依据） |
+| `evidence/clean-clone.log` | **干净克隆复现**：clone `7a9d844` → 按 lockfile 装依赖 → 克隆内 verify 17/17 + 冒烟 31/31 |
+| `evidence/upgrade-path.log` | **升级路径实测**：V1→V2→种子→V3→V4，数据 3/3/42 保留，重复执行被拒 |
+| `evidence/machine-env.txt` | **机器环境记录**：OS/CPU/内存/时区/磁盘/JDK/Maven/MySQL/Node/Git |
+| `evidence/frontend-connectivity.log` | **前端 dev server + 代理连通**：经 `:5173/api` 登录/商品/账户均 code=0 |
+| `evidence/frontend-login.png` | 无头浏览器登录页截图 |
 | [`../../deploy/env.example`](../../deploy/env.example) | 环境变量示例（只含占位符） |
 | [`../../deploy/verify-deployment.ps1`](../../deploy/verify-deployment.ps1) | 一键部署验证脚本 |
 
@@ -29,3 +34,7 @@ $env:GTS_MYSQL = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"   # 视
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21"                 # 视环境
 pwsh -File deploy/verify-deployment.ps1 -DbName gts_ops -Port 18090 -InitDb -Start -RecreateDb
 ```
+
+## 剩余人工步骤
+
+浏览器内逐页点击联调（登录→上报→积分→兑换→管理员取消→对账）并截图，步骤见 [DEPLOYMENT.md 第 9 节](DEPLOYMENT.md)。自动化已完成到"前端 dev server → `/api` 代理 → 后端 → MySQL"与登录页渲染截图。
