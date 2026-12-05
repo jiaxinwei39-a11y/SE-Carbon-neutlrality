@@ -58,14 +58,17 @@ public class AdminService {
             if (merchantId == 0) {
                 throw new Api.BizException(Api.Codes.SERVER_ERROR, 500, "缺少商户基础数据，请先执行 seed.sql");
             }
-            String icon = (req.icon() == null || req.icon().isBlank()) ? "🎁" : req.icon().trim();
-            if (icon.codePointCount(0, icon.length()) > 255) {
-                throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "商品图标最多 255 个字符");
-            }
-            admin.insertProduct(productId, merchantId, req.name().trim(), icon,
-                    req.points(), req.stock(), "ON", req.description());
+            final String name = requireName(req.name());
+            final String icon = requireIcon(req.icon() == null || req.icon().isBlank() ? "🎁" : req.icon().trim());
+            final String desc = requireDescription(req.description());
+            // 严格整数校验：1.5 / 2.9 一律拒绝，不能被 Jackson 截断（#14）
+            final long points = requireIntegral(req.points(), 1, 1_000_000,
+                    Api.Codes.PRODUCT_POINTS_INVALID, "商品积分单价须为正整数");
+            final int stock = Math.toIntExact(requireIntegral(req.stock(), 0, 1_000_000,
+                    Api.Codes.PRODUCT_STOCK_INVALID, "库存须为不小于 0 的整数"));
+            admin.insertProduct(productId, merchantId, name, icon, points, stock, "ON", desc);
             audit.record("PRODUCT_STOCK", productId, "CREATE", null,
-                    "{\"stock\":" + req.stock() + ",\"points\":" + req.points() + "}",
+                    "{\"stock\":" + stock + ",\"points\":" + points + "}",
                     adminUser.id(), "新增商品");
             return toVo(productId);
         });
@@ -76,10 +79,13 @@ public class AdminService {
         AdminRepository.AdminProductRow before = requireProduct(productId);
         return tx.execute(status -> {
             String icon = (req.icon() == null || req.icon().isBlank()) ? before.icon() : req.icon().trim();
-            admin.updateProduct(productId, req.name().trim(), icon, req.points(), req.description());
+            // PUT 虽已 deprecated，仍要拒绝小数，避免 1.5 被截断成 1
+            final long points = requireIntegral(req.points(), 1, 1_000_000,
+                    Api.Codes.PRODUCT_POINTS_INVALID, "商品积分单价须为正整数");
+            admin.updateProduct(productId, req.name().trim(), icon, points, req.description());
             audit.record("PRODUCT_STOCK", productId, "UPDATE",
                     "{\"name\":\"" + before.name() + "\",\"points\":" + before.points() + "}",
-                    "{\"name\":\"" + req.name().trim() + "\",\"points\":" + req.points() + "}",
+                    "{\"name\":\"" + req.name().trim() + "\",\"points\":" + points + "}",
                     adminUser.id(), "编辑商品");
             return toVo(productId);
         });
@@ -116,7 +122,8 @@ public class AdminService {
      */
     public MallDto.ProductVo patchProduct(LoginUser adminUser, String productId,
                                           AdminDto.ProductPatchRequest req) {
-        if (req.points() == null && req.stock() == null && req.status() == null) {
+        if (req.points() == null && req.stock() == null && req.status() == null
+                && req.name() == null && req.icon() == null && req.description() == null) {
             throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "请至少提交一个待修改字段");
         }
 
@@ -132,11 +139,23 @@ public class AdminService {
         if (req.status() != null && !java.util.Set.of("ON", "OFF").contains(req.status())) {
             throw new Api.BizException(Api.Codes.PRODUCT_STATUS_INVALID, 400, "商品状态只能是 ON 或 OFF");
         }
+        final String name = req.name() == null ? null : requireName(req.name());
+        final String icon = req.icon() == null ? null : requireIcon(req.icon());
+        final String desc = req.description() == null ? null : requireDescription(req.description());
 
         return tx.execute(status -> {
             AdminRepository.AdminProductRow before = admin.findProductForUpdate(productId)
                     .orElseThrow(() -> new Api.BizException(Api.Codes.PRODUCT_NOT_FOUND, 404, "商品不存在"));
 
+            if (name != null) {
+                admin.updateProductName(productId, name);
+            }
+            if (icon != null) {
+                admin.updateProductIcon(productId, icon);
+            }
+            if (desc != null) {
+                admin.updateProductDescription(productId, desc);
+            }
             if (points != null) {
                 admin.updateProductPoints(productId, points);
             }
@@ -149,10 +168,14 @@ public class AdminService {
 
             audit.record("PRODUCT_STOCK", productId, "UPDATE",
                     "{\"points\":" + before.points() + ",\"stock\":" + before.stock()
-                            + ",\"status\":\"" + before.status() + "\"}",
+                            + ",\"status\":\"" + before.status() + "\",\"name\":\"" + before.name()
+                            + "\",\"icon\":\"" + before.icon() + "\",\"description\":\"" + before.description() + "\"}",
                     "{\"points\":" + (points == null ? before.points() : points)
                             + ",\"stock\":" + (stock == null ? before.stock() : stock)
-                            + ",\"status\":\"" + (req.status() == null ? before.status() : req.status()) + "\"}",
+                            + ",\"status\":\"" + (req.status() == null ? before.status() : req.status())
+                            + "\",\"name\":\"" + (name == null ? before.name() : name)
+                            + "\",\"icon\":\"" + (icon == null ? before.icon() : icon)
+                            + "\",\"description\":\"" + (desc == null ? before.description() : desc) + "\"}",
                     adminUser.id(), "商品部分更新");
 
             return toVo(productId);
@@ -163,6 +186,33 @@ public class AdminService {
      * 严格整数校验：必须是整数（不能带小数）且在 [min, max] 内。
      * 注意不能用 Long/Integer 直接接收——Jackson 会把 1.9 截断成 1，静默通过。
      */
+    /** 商品名称：1–128 字符，去掉首尾空白 */
+    private static String requireName(String raw) {
+        String v = raw == null ? "" : raw.trim();
+        if (v.isEmpty() || v.codePointCount(0, v.length()) > 128) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "商品名称须为 1-128 个字符");
+        }
+        return v;
+    }
+
+    /** 商品图标：1–255 个字符（emoji 或图片 URL） */
+    private static String requireIcon(String raw) {
+        String v = raw == null ? "" : raw.trim();
+        if (v.isEmpty() || v.codePointCount(0, v.length()) > 255) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "商品图标须为 1-255 个字符");
+        }
+        return v;
+    }
+
+    /** 商品说明：允许空；最多 255 个字符 */
+    private static String requireDescription(String raw) {
+        String v = raw == null ? "" : raw.trim();
+        if (v.codePointCount(0, v.length()) > 255) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "商品说明最多 255 个字符");
+        }
+        return v.isEmpty() ? null : v;
+    }
+
     private static long requireIntegral(java.math.BigDecimal value, long min, long max, int code, String message) {
         if (value.remainder(java.math.BigDecimal.ONE).compareTo(java.math.BigDecimal.ZERO) != 0
                 || value.compareTo(java.math.BigDecimal.valueOf(min)) < 0

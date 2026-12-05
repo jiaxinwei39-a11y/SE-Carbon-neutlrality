@@ -92,7 +92,9 @@ public class MallService {
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
             throw new Api.BizException(Api.Codes.IDEMPOTENCY_KEY_MISSING, 400, "缺少幂等键，请刷新页面重试");
         }
-        int quantity = req.quantity() == null ? 0 : req.quantity();
+        int quantity = req.quantity() == null ? 0
+                : Math.toIntExact(requireIntegral(req.quantity(), 1, 1_000_000,
+                        Api.Codes.PARAM_INVALID, "兑换数量须为正整数"));
         if (quantity < 1) {
             throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "兑换数量至少为 1");
         }
@@ -174,13 +176,25 @@ public class MallService {
 
     /** 同请求号：内容一致返回原订单，内容不同返回 40904 */
     private OrderDto.OrderVo replayOrConflict(OrderRepository.OrderRow row, MallDto.RedeemRequest req) {
-        boolean same = row.productId().equals(req.productId())
-                && row.quantity() == (req.quantity() == null ? -1 : req.quantity());
+        int reqQty = req.quantity() == null ? -1
+                : Math.toIntExact(requireIntegral(req.quantity(), 1, 1_000_000,
+                        Api.Codes.PARAM_INVALID, "兑换数量须为正整数"));
+        boolean same = row.productId().equals(req.productId()) && row.quantity() == reqQty;
         if (!same) {
             throw new Api.BizException(Api.Codes.IDEMPOTENCY_CONFLICT, 409,
                     "相同请求号提交了不同的兑换内容，请刷新页面后重新提交");
         }
         return OrderMapper.toVo(row);
+    }
+
+    /** 严格整数校验：小数一律拒绝（Jackson 会把 1.5 截断成 1） */
+    private static long requireIntegral(java.math.BigDecimal value, long min, long max, int code, String message) {
+        if (value.remainder(java.math.BigDecimal.ONE).compareTo(java.math.BigDecimal.ZERO) != 0
+                || value.compareTo(java.math.BigDecimal.valueOf(min)) < 0
+                || value.compareTo(java.math.BigDecimal.valueOf(max)) > 0) {
+            throw new Api.BizException(code, 400, message);
+        }
+        return value.longValueExact();
     }
 
     private MallDto.ProductVo toVo(MallRepository.ProductRow p) {

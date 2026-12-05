@@ -12,7 +12,7 @@
 | JDK / 框架 | OpenJDK 21.0.13 / Spring Boot 4.1.2（Spring 7.0.10、Tomcat 11.0.27） |
 | 数据库 | MySQL 8.4.11，库 `gts` |
 | 服务端口 | 8082（8080 被本机其它进程占用） |
-| 数据基线 | `db/seed.sql`：U001 余额 42 分、3 条行程、3 条流水 |
+| 数据基线 | `db/seed.sql`：U001 余额 43 分、3 条行程、3 条流水 |
 | 规则基线 | 4 条 `R-2026-11-*`（base 0.2，BUS 0.05 / SUBWAY 0.04 / BIKE、WALK 0）+ 2 条测试专用规则（见下） |
 | 脚本 | `scripts/acceptance-test.ps1`（TC 对齐）、`scripts/api-test.ps1`（接口明细） |
 
@@ -103,7 +103,7 @@ balance 72 -> 87, delta = +15  （只加一次分）
 - 旧 `R-2026-11-BUS` 的 `effective_to` 改为 2026-11-14 00:00
 
 **这些改动只用于测试，跑完必须重置数据库**（`DROP DATABASE gts` → 重新执行 schema + seed）。
-当前库已重置为干净的种子状态：4 条规则、3 条行程、余额 42 分。
+当前库已重置为干净的种子状态：4 条规则、3 条行程、余额 43 分。
 
 ## 6. 复现
 

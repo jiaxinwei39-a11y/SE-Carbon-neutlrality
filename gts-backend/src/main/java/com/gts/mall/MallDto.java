@@ -25,6 +25,6 @@ public final class MallDto {
             @NotBlank(message = "请选择商品") String productId,
             @NotNull(message = "请填写兑换数量")
             @Min(value = 1, message = "兑换数量至少为 1")
-            Integer quantity) {
+            java.math.BigDecimal quantity) {
     }
 }

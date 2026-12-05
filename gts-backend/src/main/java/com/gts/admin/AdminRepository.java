@@ -106,6 +106,18 @@ public class AdminRepository {
                 """, name, icon, points, description, productId);
     }
 
+    public void updateProductName(String productId, String name) {
+        jdbc.update("UPDATE t_product SET name = ? WHERE product_id = ?", name, productId);
+    }
+
+    public void updateProductIcon(String productId, String icon) {
+        jdbc.update("UPDATE t_product SET icon = ? WHERE product_id = ?", icon, productId);
+    }
+
+    public void updateProductDescription(String productId, String description) {
+        jdbc.update("UPDATE t_product SET description = ? WHERE product_id = ?", description, productId);
+    }
+
     public void updateProductStatus(String productId, String status) {
         jdbc.update("UPDATE t_product SET status = ?, version = version + 1 WHERE product_id = ?",
                 status, productId);
