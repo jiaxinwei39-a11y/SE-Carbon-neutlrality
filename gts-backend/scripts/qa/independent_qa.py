@@ -551,6 +551,46 @@ class Harness:
             "管理员改价为999", "同 key 重放", "返回原快照 unitPoints=20", f"unitPoints={u4}",
             [code_of((st4, js4)) == 0, u4 == 20])
 
+    def tc21_patch_decimal(self):
+        """复核 #12/PR#31 评审缺陷：PATCH 小数被静默截断（1.5 积分变成 1）。"""
+        adm = self.tok["admin"]
+        stc, jsc = create_product(adm, "QA-小数商品", 10, 5)
+        pid = ((jsc or {}).get("data") or {}).get("productId")
+
+        def db_state():
+            rows = sql(f"SELECT points, stock FROM t_product WHERE product_id='{pid}'")
+            return (int(rows[0][0]), int(rows[0][1])) if rows else (None, None)
+
+        before = db_state()
+        st1, js1 = patch_product(adm, pid, {"points": 1.5})
+        after1 = db_state()
+        rec("QA-TC21.1", "TC-21", "组件/基本路径", "基本路径", "PATCH 积分传小数被拒（不静默截断）",
+            "商品 points=10", 'PATCH {"points":1.5}', "code=40041 且 points 仍为 10",
+            f"HTTP{st1} code={code_of((st1,js1))} points {before[0]}->{after1[0]}",
+            [code_of((st1, js1)) == 40041, after1[0] == before[0]])
+
+        st2, js2 = patch_product(adm, pid, {"stock": 2.5})
+        after2 = db_state()
+        rec("QA-TC21.2", "TC-21", "组件/基本路径", "基本路径", "PATCH 库存传小数被拒",
+            "商品 stock=5", 'PATCH {"stock":2.5}', "code=40042 且 stock 仍为 5",
+            f"HTTP{st2} code={code_of((st2,js2))} stock {after1[1]}->{after2[1]}",
+            [code_of((st2, js2)) == 40042, after2[1] == after1[1]])
+
+        st3, js3 = patch_product(adm, pid, {"points": 10, "stock": 2.5})
+        after3 = db_state()
+        rec("QA-TC21.3", "TC-21", "组件/基本路径", "基本路径", "混合合法+非法一字段都不改",
+            "商品 points=10 stock=5", 'PATCH {"points":10,"stock":2.5}',
+            "code=40042 且 points/stock 均未变",
+            f"HTTP{st3} code={code_of((st3,js3))} points={after3[0]} stock={after3[1]}",
+            [code_of((st3, js3)) == 40042, after3 == after2])
+
+        st4, js4 = patch_product(adm, pid, {"points": 2.0})
+        after4 = db_state()
+        rec("QA-TC21.4", "TC-21", "组件/基本路径", "基本路径", "整数值小数字面量按整数接受",
+            "商品 points=10", 'PATCH {"points":2.0}', "code=0 且 points=2",
+            f"HTTP{st4} code={code_of((st4,js4))} points={after4[0]}",
+            [code_of((st4, js4)) == 0, after4[0] == 2])
+
     def tc15_cancel(self):
         t = self.tok["u1"]
         adm = self.tok["admin"]
@@ -967,7 +1007,7 @@ def main():
         for name in ["tc01_accounting", "tc02_zero_points", "tc03_factor_above_base",
                      "tc04_invalid_params", "tc05_rule_boundary", "tc06_no_rule",
                      "tc07_idempotency", "tc08_isolation", "tc09_redeem", "tc10_no_partial",
-                     "tc11_redeem_idempotency", "tc15_cancel", "tc16_state_machine",
+                     "tc11_redeem_idempotency", "tc21_patch_decimal", "tc15_cancel", "tc16_state_machine",
                      "tc12_stock_race", "tc12_balance_race", "tc12_idem_race",
                      "tc12_cancel_race", "tc12_fulfill_cancel_race",
                      "tc13_fault_trip", "tc13_fault_redeem", "tc14_reconcile",
