@@ -21,6 +21,7 @@
     "app": "npm run build:single && electron .",
     "app:only": "electron .",
     "smoke:admin": "node scripts/smoke-admin.mjs",
+    "smoke:admin:stub": "node scripts/smoke-admin.mjs http://127.0.0.1:8899/api --stub",
     "stub:admin": "node tools/stub-backend.mjs 8899"
   },
   "dependencies": {

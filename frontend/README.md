@@ -169,13 +169,17 @@ npm run verify:ui -- 9440 http://127.0.0.1:5199
    前端表单因此用 `datetime-local`，并默认填「现在 + 3 分钟」。
 
 > **没有真后端时怎么自查脚本本身**：`npm run stub:admin`（`tools/stub-backend.mjs`，按 #47 契约实现的本地桩）起在
-> `http://127.0.0.1:8899/api`，再 `npm run smoke:admin -- http://127.0.0.1:8899/api`。日志标题会自动标成「本地 stub」，
-> 跟真后端跑出来的日志一眼能分开。它只能证明**脚本能跑通、断言能执行**（防 `ReferenceError`/写错字段这类脚本自身问题），
-> **不能**替代真后端验收——桩是我们自己写的，跟后端不一致时它也会"过"。
+> `http://127.0.0.1:8899/api`，另开一个窗口 `npm run smoke:admin:stub`。**目标类型必须显式声明**——`--stub` 才标「本地 stub」，
+> 不加就是「真后端」（`localhost` 上一样可以跑 Spring Boot，不能靠地址猜），日志首行还会打印实际 target。
+> 桩只能证明**脚本能跑通、断言能执行**（防 `ReferenceError`/写错字段这类脚本自身问题），**不能**替代真后端验收——
+> 桩是我们自己写的，跟后端不一致时它也会"过"。
 >
 > 2026-12-05 用它跑出 `31/31`（`docs/evidence/smoke-admin-stub-20261205.txt`），同时暴露并修掉了 `imgOrder` 未声明导致的运行时中断。
-> 为确认断言不是"看状态码就过"，又做了一次反向验证：把桩改成「先改 stock 再返回 400」，重跑立刻红
-> （`30/31`，exit 1，`docs/evidence/smoke-admin-mutant-20261205.txt`）——说明"失败前后逐字段比对"这类断言是承重的。
+> 两次反向验证，证明关键断言不是"看状态码就过"：
+> ① 把桩改成「先改 stock 再返回 400」→ `30/31`、exit 1，红的正是「失败前后逐字段比对」，`before.stock=9 → after.stock=77`
+>    （`docs/evidence/smoke-admin-mutant-stock-20261205.txt`）；
+> ② 把读回商品的关键字改成匹配不到的关键字 → 两次 `GET` 都返回 `200/0` 但找不到该 `productId`，断言照样红
+>    （`27/31`、exit 1，`docs/evidence/smoke-admin-mutant-20261205.txt`）——这正是"两个空快照相等"的假绿场景，现在被 `ok` 前置条件挡住了。
 
 **真后端发现的一个后端小缺陷（已写进 `docs/api-contract.md` §3.19，待后端修）**：
 `ProductCreateRequest.points` 是 `Long`，传 `1.5` 会被 Jackson 截断成 `1` 并返回 200 —— 商品以 1 分上架。

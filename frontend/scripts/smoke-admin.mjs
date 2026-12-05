@@ -16,6 +16,8 @@
  *  - GET /admin/rules 返回裸数组，不是分页对象。
  */
 const BASE = (process.argv[2] || process.env.BASE_API || 'http://localhost:8080/api').replace(/\/$/, '')
+// 目标类型必须由调用方显式声明：localhost 上同样可以跑 Spring Boot，不能靠 URL 猜。
+const IS_STUB = process.argv.includes('--stub') || process.env.SMOKE_TARGET === 'stub'
 const stamp = Date.now()
 
 const rows = []
@@ -67,7 +69,8 @@ const listRules = async (token) => {
   return Array.isArray(data) ? data : (data?.items ?? [])
 }
 
-console.log(`\n=== 管理端写操作 · ${/127\.0\.0\.1|localhost/.test(BASE) ? '本地 stub' : '真后端'} ===`)
+console.log(`\n=== 管理端写操作 · ${IS_STUB ? '本地 stub' : '真后端'} ===`)
+console.log(`    target: ${BASE}${IS_STUB ? '（本地桩，只能证明脚本自身能跑通）' : ''}`)
 const admin = await login('admin')
 check('管理员登录', admin.ok, `role=${admin.user?.role}`)
 if (!admin.ok) process.exit(1)
@@ -246,11 +249,16 @@ check(
   `status=${clearDesc.status} code=${clearDesc.json?.code} desc=${JSON.stringify(clearDesc.json?.data?.desc)}`,
 )
 
-// 读回同一商品的当前状态：断言"失败请求没改任何字段"必须看落库值，不能只看 HTTP 状态
+// 读回同一商品的当前状态：断言"失败请求没改任何字段"必须看落库值，不能只看 HTTP 状态。
+// 返回 ok 时必须同时满足：HTTP 200 + 业务码 0 + 列表里真的找到这个 productId——
+// 否则"两次都读不到"会退化成"两个空快照相等"的假绿。
 const readProduct = async () => {
-  const r = await call('GET', '/mall/products?keyword=' + encodeURIComponent(renamed) + '&size=50', { token: user.token })
+  const r = await call('GET', '/mall/products?keyword=' + encodeURIComponent(renamed) + '&size=50', {
+    token: user.token,
+  })
   const items = r.json?.data?.items ?? []
-  return items.find((x) => x.productId === imgId) ?? null
+  const item = items.find((x) => x.productId === imgId) ?? null
+  return { ok: r.status === 200 && r.json?.code === 0 && !!item, status: r.status, code: r.json?.code, item }
 }
 const pick = (p) => ({
   name: p?.name ?? null,
@@ -270,26 +278,29 @@ check(
   '只发 stock 时名称/图标/说明保持不变、库存确实变成 9',
   partial.status === 200 &&
     partial.json?.code === 0 &&
-    afterPartial?.name === renamed &&
-    afterPartial?.icon === '🎒' &&
-    !afterPartial?.desc &&
-    Number(afterPartial?.stock) === 9,
-  `name=${afterPartial?.name} icon=${afterPartial?.icon} desc=${JSON.stringify(afterPartial?.desc)} stock=${afterPartial?.stock}`,
+    afterPartial.ok &&
+    afterPartial.item?.name === renamed &&
+    afterPartial.item?.icon === '🎒' &&
+    !afterPartial.item?.desc &&
+    Number(afterPartial.item?.stock) === 9,
+  `read=${afterPartial.status}/${afterPartial.code} name=${afterPartial.item?.name} icon=${afterPartial.item?.icon} desc=${JSON.stringify(afterPartial.item?.desc)} stock=${afterPartial.item?.stock}`,
 )
 
 // 空图标：后端 requiredIcon("") 拒绝；前端不会发空串（归一为默认 🎁）
-const beforeBadIcon = pick(await readProduct())
+const beforeBadIcon = await readProduct()
 const emptyIcon = await call('PATCH', `/admin/products/${imgId}`, { token: admin.token, body: { icon: '' } })
-const afterBadIcon = pick(await readProduct())
+const afterBadIcon = await readProduct()
 check(
   '空图标被后端拒绝（400/40000），前端因此归一为默认 🎁',
   emptyIcon.status === 400 && emptyIcon.json?.code === 40000,
   `status=${emptyIcon.status} code=${emptyIcon.json?.code}`,
 )
 check(
-  '空图标请求失败后商品字段一个都没变（失败前后逐字段比对）',
-  JSON.stringify(beforeBadIcon) === JSON.stringify(afterBadIcon),
-  `before=${JSON.stringify(beforeBadIcon)} after=${JSON.stringify(afterBadIcon)}`,
+  '空图标请求失败后商品字段一个都没变（两次读回都成功 + 逐字段比对）',
+  beforeBadIcon.ok &&
+    afterBadIcon.ok &&
+    JSON.stringify(pick(beforeBadIcon.item)) === JSON.stringify(pick(afterBadIcon.item)),
+  `before_read=${beforeBadIcon.status}/${beforeBadIcon.code} after_read=${afterBadIcon.status}/${afterBadIcon.code} before=${JSON.stringify(pick(beforeBadIcon.item))} after=${JSON.stringify(pick(afterBadIcon.item))}`,
 )
 
 // 订单快照：先下单，再改名，比对同一张订单
