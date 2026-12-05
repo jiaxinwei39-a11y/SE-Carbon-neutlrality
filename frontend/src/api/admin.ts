@@ -59,6 +59,12 @@ export function cancelOrder(orderId: string, reason: string): Promise<Order> {
 }
 
 export interface UpdateProductPayload {
+  /** 商品名称，最长 30 字；订单里存的是下单时的名字快照，改名不追溯 */
+  name?: string
+  /** 图标，1~2 个字符（建议单个 emoji），库表 VARCHAR(255) */
+  icon?: string
+  /** 说明文字，最长 200 字 */
+  desc?: string
   /** 积分单价，必须是大于 0 的整数 */
   points?: number
   /** 库存，必须是不小于 0 的整数 */
@@ -67,12 +73,16 @@ export interface UpdateProductPayload {
   status?: 'ON' | 'OFF'
 }
 
-/** 商品维护：上下架、改积分单价、改库存（只发要改的字段） */
+/**
+ * 商品维护：改名称/图标/说明、上下架、改积分单价与库存（只发要改的字段，未传的字段后端不动）。
+ * 后端约定了 icon/description 都用 PATCH 这一个接口（PUT 为 deprecated 兼容入口）。
+ */
 export function updateProduct(productId: string, payload: UpdateProductPayload): Promise<Product> {
-  return request<Product, UpdateProductPayload>({
+  const { desc, ...rest } = payload
+  return request<Product, Record<string, unknown>>({
     url: `/admin/products/${productId}`,
     method: 'PATCH',
-    body: payload,
+    body: { ...rest, ...(desc !== undefined ? { description: desc } : {}) },
   })
 }
 

@@ -42,20 +42,66 @@ const editOpen = ref(false)
 const saving = ref(false)
 const formErr = ref('')
 const editing = ref<Product | null>(null)
-const form = ref({ points: 0, stock: 0 })
+const form = ref({ name: '', icon: '', desc: '', points: 0, stock: 0 })
+
+/**
+ * 打开弹窗时的表单基线。
+ * 只发"相对基线有改动"的字段：否则 A 打开弹窗、B 改了图文，A 只改库存保存时
+ * 会把 B 的改动覆盖回旧值（后端行锁识别不了"你提交的就是旧值"）。
+ */
+const baseline = ref<{ name: string; icon: string; desc: string; points: number; stock: number } | null>(null)
+
+/** 图标留空按默认图标处理，与 Mock / 后端 requiredIcon（空串 40000）保持一致 */
+const DEFAULT_ICON = '🎁'
 
 function openEdit(p: Product) {
   editing.value = p
-  form.value = { points: p.points, stock: p.stock }
+  form.value = { name: p.name, icon: p.icon, desc: p.desc ?? '', points: p.points, stock: p.stock }
+  baseline.value = { ...form.value }
   formErr.value = ''
   editOpen.value = true
+}
+
+/** 按基线算差异；没有差异返回 null */
+function buildPatch() {
+  const base = baseline.value
+  if (!base) return null
+  const next = {
+    name: form.value.name.trim(),
+    icon: form.value.icon.trim() || DEFAULT_ICON,
+    desc: form.value.desc.trim(),
+    points: Number(form.value.points),
+    stock: Number(form.value.stock),
+  }
+  const patch: { name?: string; icon?: string; desc?: string; points?: number; stock?: number } = {}
+  if (next.name !== base.name) patch.name = next.name
+  if (next.icon !== base.icon) patch.icon = next.icon
+  if (next.desc !== base.desc) patch.desc = next.desc
+  if (next.points !== base.points) patch.points = next.points
+  if (next.stock !== base.stock) patch.stock = next.stock
+  return patch
 }
 
 async function submitEdit() {
   if (!editing.value) return
   const points = Number(form.value.points)
   const stock = Number(form.value.stock)
+  const name = form.value.name.trim()
+  const icon = form.value.icon.trim() || DEFAULT_ICON
+  const desc = form.value.desc.trim()
   // 前端先挡一遍，减少一次无意义的往返；真正的校验在后端
+  if (!name) {
+    formErr.value = '请填写商品名称'
+    return
+  }
+  if ([...icon].length > 2) {
+    formErr.value = '图标请填 1~2 个字符（建议单个 emoji）'
+    return
+  }
+  if ([...desc].length > 200) {
+    formErr.value = '商品说明最长 200 个字'
+    return
+  }
   if (!Number.isInteger(points) || points < 1) {
     formErr.value = '积分单价必须是大于 0 的整数'
     return
@@ -64,10 +110,17 @@ async function submitEdit() {
     formErr.value = '库存必须是不小于 0 的整数'
     return
   }
+  const patch = buildPatch()
+  if (!patch) return
+  if (Object.keys(patch).length === 0) {
+    editOpen.value = false
+    toast('没有需要保存的改动')
+    return
+  }
   saving.value = true
   formErr.value = ''
   try {
-    const updated = await updateProduct(editing.value.productId, { points, stock })
+    const updated = await updateProduct(editing.value.productId, patch)
     editOpen.value = false
     toast(`已保存：${updated.name}`)
     await load()
@@ -151,7 +204,7 @@ async function submitCreate() {
       <div>
         <p class="crumb">管理端 / <b>商品管理</b></p>
         <h1>商品管理</h1>
-        <p>可新增商品、改积分单价与库存、上下架；图片上传仍属 P1</p>
+        <p>可新增商品、改名称/图标/说明/积分/库存、上下架；图片上传（对象存储）仍属 P1</p>
       </div>
       <div style="display: flex; gap: 8px; align-items: center">
         <div style="width: 160px">
@@ -214,9 +267,25 @@ async function submitCreate() {
       </div>
     </AppCard>
 
-    <AppModal v-model="editOpen" title="编辑商品" subtitle="只改价格与库存，改动会被记录" :closeable="!saving">
+    <AppModal v-model="editOpen" title="编辑商品" subtitle="名称/图标/说明/积分/库存都可改，改动会被记录" :closeable="!saving" wide>
       <div v-if="editing" class="stack">
         <div class="notice" style="margin: 0">{{ editing.icon }} {{ editing.name }}（{{ editing.productId }}）</div>
+        <div class="row2">
+          <div class="field">
+            <label for="edit-name">商品名称<span class="req">*</span></label>
+            <input id="edit-name" v-model="form.name" class="input" type="text" maxlength="30" />
+          </div>
+          <div class="field">
+            <label for="edit-icon">图标</label>
+            <input id="edit-icon" v-model="form.icon" class="input" type="text" maxlength="2" placeholder="🎁" />
+            <p class="hint">留空自动用默认图标 🎁；建议单个 emoji（库表 VARCHAR(255)）</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="edit-desc">说明</label>
+          <input id="edit-desc" v-model="form.desc" class="input" type="text" maxlength="200" placeholder="例如 校内咖啡店通用，有效期 30 天" />
+          <p class="hint">改名/改说明只影响之后的兑换：已生成订单里存的是当时的快照</p>
+        </div>
         <div class="field">
           <label for="points">所需积分<span class="req">*</span></label>
           <input id="points" v-model.number="form.points" class="input num" type="number" min="1" step="1" />

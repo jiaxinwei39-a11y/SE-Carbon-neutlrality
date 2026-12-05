@@ -1083,6 +1083,143 @@ const exactThree = await ev(
 )
 check('积分恰为整数时不丢分（2km 公交 = 3 分）', !!exactThree && Number(exactThree.awardedPoints) === 3, JSON.stringify(exactThree))
 
+console.log('\n=== 20. 商品图文编辑（名称/图标/说明）与订单快照隔离 ===')
+
+await login('admin', '123456', true)
+// 专门造一个商品做图文用例：避免改动种子商品影响别的断言
+const imgSeed = await ev(
+  `__carbonDebug.call({url:'/admin/products', method:'POST', body:{name:'图文用例-${String(Date.now()).slice(-5)}', icon:'🎁', points:100, stock:5, desc:'初始说明'}})
+     .then(p => ({id:p.productId, name:p.name})).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check('能新增一个用于图文编辑的商品', !!imgSeed && !String(JSON.stringify(imgSeed)).startsWith('ERR'), JSON.stringify(imgSeed))
+
+// 先让演示用户兑换这件商品：拿到"该商品的历史订单"，改名后回来比对同一张订单
+await login('13800138000', '123456', true)
+const imgOrder = await ev(
+  `(() => {
+     const k = 'e2e-img-' + Date.now()
+     return __carbonDebug.call({url:'/mall/orders', method:'POST', headers:{'Idempotency-Key': k}, body:{requestId: k, productId:'${imgSeed?.id}', quantity:1}})
+       .then(o => ({orderId:o.orderId, productName:o.productName, productIcon:o.productIcon, unitPoints:o.unitPoints}))
+       .catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check(
+  '演示用户兑换该商品，记录下单时的订单快照',
+  !!imgOrder && !String(JSON.stringify(imgOrder)).startsWith('ERR'),
+  JSON.stringify(imgOrder),
+)
+
+await login('admin', '123456', true)
+await ev(`location.hash = '#/admin/products'`)
+await wait(1400)
+await ev(PAGE_HELPERS)
+const openEditOk = await ev(`__t.click('编辑')`)
+await wait(600)
+check('商品行有「编辑」入口且能打开编辑弹窗', openEditOk === 'OK' && (await ev(`!!document.querySelector('.modal.on')`)), String(openEditOk))
+
+// 弹窗打开时先把基线记下来：只发相对基线有改动的字段
+const baselineFields = await ev(
+  `(() => ({
+     name: document.querySelector('#edit-name')?.value || '',
+     icon: document.querySelector('#edit-icon')?.value || '',
+     desc: document.querySelector('#edit-desc')?.value || '',
+   }))()`,
+)
+check(
+  '编辑弹窗回填的是该商品的原始值（作为差异提交的基线）',
+  String(baselineFields?.name || '').startsWith('图文用例-') && baselineFields?.icon === '🎁' && baselineFields?.desc === '初始说明',
+  JSON.stringify(baselineFields),
+)
+
+const newName = '改名测试礼品-' + String(Date.now()).slice(-5)
+await ev(`__t.fill('#edit-name', '${newName}')`)
+await ev(`__t.fill('#edit-icon', '🎒')`)
+await ev(`__t.fill('#edit-desc', '改图文用例：说明已更新')`)
+await ev(`__t.click('保存', '.modal.on')`)
+await wait(1300)
+const editToast = await ev(`__t.toast()`)
+check('保存图文修改有提示', /已保存/.test(String(editToast)), String(editToast))
+
+const rowsAfterEdit = await ev(`__t.rows()`)
+check(
+  '列表里显示新的名称与图标',
+  Array.isArray(rowsAfterEdit) && rowsAfterEdit.some((r) => String(r).includes(newName) && String(r).includes('🎒')),
+  newName,
+)
+
+// 空图标：输入框允许留空，前端归一成默认图标 🎁，与后端 requiredIcon 对齐（空串会 40000）
+await ev(`__t.click('编辑')`)
+await wait(600)
+await ev(`__t.fill('#edit-icon', '')`)
+await ev(`__t.click('保存', '.modal.on')`)
+await wait(1300)
+const emptyIconToast = await ev(`__t.toast()`)
+const afterEmptyIcon = await ev(
+  `__carbonDebug.call({url:'/admin/products', query:{page:1, size:50}}).then(p => p.items.find(x => x.name === '${newName}'))`,
+)
+check(
+  '清空图标后仍能保存，并按默认图标 🎁 归一',
+  /已保存/.test(String(emptyIconToast)) && afterEmptyIcon?.icon === '🎁',
+  `${emptyIconToast} | icon=${afterEmptyIcon?.icon}`,
+)
+
+// 过期表单不能覆盖别人刚改的字段：
+// A 打开弹窗（基线是旧值）→ B 用 API 改了名称 → A 只改库存保存 → 名称必须还是 B 改的那个
+await ev(`__t.click('编辑')`)
+await wait(600)
+const nameByB = '别的管理员改的名字-' + String(Date.now()).slice(-5)
+await ev(
+  `__carbonDebug.call({url:'/admin/products/${afterEmptyIcon?.productId}', method:'PATCH', body:{name:'${nameByB}'}})
+     .then(p => p.name).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+await ev(`__t.fill('#stock', '9')`)
+await ev(`__t.click('保存', '.modal.on')`)
+await wait(1300)
+const afterStaleStock = await ev(
+  `__carbonDebug.call({url:'/admin/products', query:{page:1, size:50}}).then(p => p.items.find(x => x.productId === '${afterEmptyIcon?.productId}'))`,
+)
+check(
+  '只改库存时，不会把别人刚改的名称覆盖回去（差异提交）',
+  afterStaleStock?.name === nameByB && Number(afterStaleStock?.stock) === 9,
+  `name=${afterStaleStock?.name} stock=${afterStaleStock?.stock}`,
+)
+
+// 反向：A 只改说明，B 期间改了库存 → 库存必须保留 B 改的值
+await ev(`__t.click('编辑')`)
+await wait(600)
+await ev(
+  `__carbonDebug.call({url:'/admin/products/${afterEmptyIcon?.productId}', method:'PATCH', body:{stock:42}})
+     .then(p => p.stock).catch(e => 'ERR:' + (e.code||e.message))`,
+)
+await ev(`__t.fill('#edit-desc', '只有说明变了')`)
+await ev(`__t.click('保存', '.modal.on')`)
+await wait(1300)
+const afterStaleDesc = await ev(
+  `__carbonDebug.call({url:'/admin/products', query:{page:1, size:50}}).then(p => p.items.find(x => x.productId === '${afterEmptyIcon?.productId}'))`,
+)
+check(
+  '只改说明时，不会把别人刚改的库存覆盖回去（差异提交）',
+  Number(afterStaleDesc?.stock) === 42 && afterStaleDesc?.desc === '只有说明变了',
+  `stock=${afterStaleDesc?.stock} desc=${afterStaleDesc?.desc}`,
+)
+
+// 订单里存的是下单时的快照：比对**同一张订单**改名前后
+await login('13800138000', '123456', true)
+const sameOrder = await ev(
+  `__carbonDebug.call({url:'/orders/${imgOrder?.orderId}'})
+     .then(o => ({productName:o.productName, productIcon:o.productIcon, unitPoints:o.unitPoints}))
+     .catch(e => 'ERR:' + (e.code||e.message))`,
+)
+check(
+  '同一张历史订单仍保留下单时的商品名/图标/单价（快照不被改名影响）',
+  !!sameOrder &&
+    !String(JSON.stringify(sameOrder)).startsWith('ERR') &&
+    sameOrder.productName === imgOrder?.productName &&
+    sameOrder.productIcon === imgOrder?.productIcon &&
+    Number(sameOrder.unitPoints) === Number(imgOrder?.unitPoints),
+  `${JSON.stringify(imgOrder)} → ${JSON.stringify(sameOrder)}`,
+)
+
 console.log('\n=== 运行时报错 ===')
 check('全程无未捕获异常', runtimeErrors.length === 0, runtimeErrors.slice(0, 3).join(' | '))
 

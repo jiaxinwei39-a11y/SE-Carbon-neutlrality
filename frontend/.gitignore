@@ -23,3 +23,6 @@ shot-drawer.mjs
 # 本地环境覆盖
 *.local
 .env.local
+commit-msg.txt
+stub-out.txt
+stub-err.txt
