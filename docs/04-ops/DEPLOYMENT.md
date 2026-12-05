@@ -115,19 +115,11 @@ node frontend/scripts/smoke-api.mjs http://localhost:8080/api
 | **升级路径实测**（V1→V2→灌种子→V3→V4） | 结构 V1-V4；数据 3/3/42 保留；重复执行 V4 被拒；升级库可正常登录 | `docs/04-ops/evidence/upgrade-path.log` |
 | **机器环境记录** | OS/CPU/内存/时区/磁盘/JDK/Maven/MySQL/Node/Git | `docs/04-ops/evidence/machine-env.txt` |
 | **前端 dev server + 代理连通** | `vite` 就绪；经 `:5173/api` 登录 U001、商品 total=7、余额 57；登录页截图 | `docs/04-ops/evidence/frontend-connectivity.log`、`frontend-login.png` |
+| **浏览器点击联调（自动化）** | 登录→上报 12km（+18 分）→积分 75→商城 7 件；管理员登录→订单取消（状态变已取消）→对账“未发现差异” | `docs/04-ops/evidence/e2e/`（14 张截图 + 日志 + README） |
 
 > 说明：jar 不是逐字节可复现（打包时间戳进入归档），因此每次构建各自记录 SHA-256；关联依据是 `build.log` 与 `build-provenance.txt` 中的 commit + 产物哈希。干净克隆中的构建得到 `7269819d…`，与本机原始构建的 `b1093dfa…` 不同，属正常现象。
 >
-> 待人工补：浏览器内**逐页点击**（登录→上报→积分→兑换→取消→对账）截图，见第 9 节。
-
-## 9. 剩余人工步骤（浏览器点击联调）
-
-1. 后端：`$env:GTS_DB_PASSWORD=...; java -jar gts-backend/target/gts-backend-1.0.0.jar --server.port=8080`
-2. 前端：`frontend/.env.local` 设 `VITE_DATA_SOURCE=api`、`VITE_API_BASE_URL=/api`、`VITE_PROXY_TARGET=http://127.0.0.1:8080`，然后 `npm run dev`
-3. 浏览器打开 `http://localhost:5173`，依次操作并截图：登录 → 上报行程 → 积分/流水 → 商城兑换 → 管理员取消 → 对账
-4. 截图放入 `docs/04-ops/evidence/`，并在 #15 回帖
-
-> 注意：登录页底部“当前为前端演示版…未连接真实后端”是 `LoginView.vue:83` 的**静态文案**（无 `v-if`），api 模式下也会显示，不能作为 mock/api 判断依据；建议前端按 `isMock` 条件渲染。
+> 浏览器点击联调已用无头 Edge + CDP 自动完成（真实页面、真实后端、真实写库），见 `docs/04-ops/evidence/e2e/README.md`；未覆盖“确认发放”按钮的 UI 点击（接口级 TC-16 已覆盖）。
 
 ## 8. AI 使用记录（本环节）
 
@@ -136,3 +128,19 @@ node frontend/scripts/smoke-api.mjs http://localhost:8080/api
 - 做了什么：生成部署方案初稿与 `verify-deployment.ps1` 验证脚本骨架。
 - 人工修改与验证：验证脚本针对本机 Windows PowerShell 5.1 做了多处修正（原生命令 stderr 干扰、`$checks` 作用域、JSON 请求体被 curl 参数引用截断改为 `Invoke-WebRequest` 等）；部署/重启/连通全部在本机真实执行，日志未改写。
 - 经验：Windows PowerShell 5.1 传参给原生命令时会破坏含引号的 JSON，改用 `Invoke-WebRequest` 更稳；含中文注释的 `.ps1` 在无 BOM 时会被 5.1 按 GBK 误读，脚本正文保持 ASCII。
+
+## 9. 浏览器点击联调（已自动完成）
+
+用无头 Edge（`--remote-debugging-port`）+ CDP `Runtime.evaluate` 操作真实页面完成，**不是 mock、不是接口直调**；截图由浏览器 `Page.captureScreenshot` 生成。
+
+覆盖：登录 → 上报 12 km（服务端核算 **+18 分**）→ 积分页 75 分 → 商城 7 件商品 → 管理员登录 → 订单取消（状态变「已取消」）→ 对账「未发现差异」。
+
+证据：`docs/04-ops/evidence/e2e/`（14 张截图 + `e2e-log.json` + `e2e-admin-log.json` + README）。
+
+如需人工复核，按下列步骤重走一遍即可（结果应与上表一致）：
+
+1. 后端：`$env:GTS_DB_PASSWORD=...; java -jar gts-backend/target/gts-backend-1.0.0.jar --server.port=8080`
+2. 前端：`frontend/.env.local` 设 `VITE_DATA_SOURCE=api`、`VITE_API_BASE_URL=/api`、`VITE_PROXY_TARGET=http://127.0.0.1:8080`，然后 `npm run dev`
+3. 打开 `http://localhost:5173`：登录(13800138000/123456) → 上报行程 → 积分/流水 → 商城 → 用 `admin/123456` 登录 → 订单管理取消 → 积分对账
+
+> 注意：登录页底部“当前为前端演示版…未连接真实后端”是 `LoginView.vue:83` 的**静态文案**（无 `v-if`），api 模式下也会显示，不能作为 mock/api 判断依据；建议前端按 `isMock` 条件渲染。
