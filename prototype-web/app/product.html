@@ -15,7 +15,7 @@
       <a href="points.html">积分</a><a class="on" href="mall.html">商城</a><a href="orders.html">订单</a>
     </nav>
     <div class="right">
-      <div class="pill">🌿 <span class="num">1,280</span> 分</div>
+      <div class="pill">🌿 <span class="num" data-points>1,280</span> 分</div>
       <div class="avatar">生</div>
     </div>
   </div>
@@ -26,14 +26,14 @@
 
   <div class="grid-main">
     <section class="card" style="padding:22px">
-      <div style="height:300px;border-radius:var(--r-lg);background:linear-gradient(150deg,#ecfdf5,#d1fae5);display:flex;align-items:center;justify-content:center;font-size:110px">☕</div>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:22px">
+      <div style="height:300px;border-radius:var(--r-lg);background:linear-gradient(150deg,#ecfdf5,#d1fae5);display:flex;align-items:center;justify-content:center;font-size:110px" id="productIcon">☕</div>
+      <div id="coffeeTags" style="display:flex;align-items:center;gap:10px;margin-top:22px">
         <span class="tag tag-green">出行权益</span>
         <span class="tag tag-gray">可转让</span>
-        <span class="tag tag-amber">每日限兑 2 次</span>
+        <span class="tag tag-amber">每单兑换 1 份</span>
       </div>
-      <h2 style="font-size:20px;margin-top:12px">咖啡兑换券</h2>
-      <p style="color:var(--ink-500);font-size:14px;margin:8px 0 0;line-height:1.8">
+      <h2 id="productName" style="font-size:20px;margin-top:12px">咖啡兑换券</h2>
+      <p id="productDescription" style="color:var(--ink-500);font-size:14px;margin:8px 0 0;line-height:1.8">
         合作门店中杯美式一杯，兑换后 30 天内有效。凭订单号到店出示即可核销，不与其他优惠叠加使用。
       </p>
 
@@ -49,12 +49,12 @@
     <aside class="stack">
       <section class="card">
         <div class="card-head"><h2>兑换信息</h2></div>
-        <div class="confirm-row"><span>所需积分</span><b class="num" style="color:var(--green-600);font-size:18px">300 分</b></div>
-        <div class="confirm-row"><span>当前库存</span><b class="num">42</b></div>
-        <div class="confirm-row"><span>我的积分</span><b class="num">1,280</b></div>
-        <div class="confirm-row" style="border-bottom:0"><span>兑换后余额</span><b class="num" style="color:var(--green-600)">980 分</b></div>
-        <button class="btn btn-primary btn-block btn-lg" style="margin-top:18px" onclick="openModal('confirm')">立即兑换</button>
-        <div class="hint" style="text-align:center;margin-top:10px">兑换后 30 天内有效，逾期不退</div>
+        <div class="confirm-row"><span>所需积分</span><b class="num" style="color:var(--green-600);font-size:18px" id="cost">300 分</b></div>
+        <div class="confirm-row"><span>当前库存</span><b class="num" id="stock">42</b></div>
+        <div class="confirm-row"><span>我的积分</span><b class="num" id="balance">1,280</b></div>
+        <div class="confirm-row" style="border-bottom:0"><span>兑换后余额</span><b class="num" style="color:var(--green-600)" data-after>980 分</b></div>
+        <button class="btn btn-primary btn-block btn-lg" style="margin-top:18px" id="redeem" onclick="requestRedeem()">立即兑换</button>
+        <div class="hint" id="redeemHint" role="status" style="text-align:center;margin-top:10px"></div>
       </section>
 
       <section class="card" style="background:#fbfcfe">
@@ -71,10 +71,10 @@
 <div class="modal" id="confirm">
   <h3>确认兑换</h3>
   <p class="m-sub">请确认本次兑换信息，兑换后积分将立即扣减</p>
-  <div class="confirm-row"><span>礼品</span><b>咖啡兑换券</b></div>
+  <div class="confirm-row"><span>礼品</span><b id="confirmName">咖啡兑换券</b></div>
   <div class="confirm-row"><span>数量</span><b>1 份</b></div>
-  <div class="confirm-row"><span>消耗积分</span><b class="num">−300 分</b></div>
-  <div class="confirm-row" style="border-bottom:0"><span>兑换后余额</span><b class="num" style="color:var(--green-600)">980 分</b></div>
+  <div class="confirm-row"><span>消耗积分</span><b class="num" id="confirmCost">−300 分</b></div>
+  <div class="confirm-row" style="border-bottom:0"><span>兑换后余额</span><b class="num" style="color:var(--green-600)" data-after>980 分</b></div>
   <div class="modal-foot">
     <button class="btn btn-secondary" onclick="closeModal('confirm')">再想想</button>
     <button class="btn btn-primary" id="ok" onclick="doRedeem()">确认兑换</button>
@@ -84,15 +84,75 @@
 <div class="toast"></div>
 <script src="../assets/app.js"></script>
 <script>
+const productId = new URLSearchParams(location.search).get('id') || 'G03';
+const product = () => MOCK.goods.find(item => item.id === productId);
+const confirmButton = document.getElementById('ok');
+const hint = document.getElementById('redeemHint');
+
+function redeemIssue(item) {
+  if (!item) return '商品已下架（40908）';
+  if (item.stock < 1) return '库存不足（40901）';
+  if (MOCK.user.points < item.cost) return '积分不足（40030）';
+  return '';
+}
+
+function renderProduct() {
+  const item = product();
+  const issue = redeemIssue(item);
+  hint.textContent = issue;
+  document.getElementById('redeem').disabled = Boolean(issue);
+  document.getElementById('balance').textContent = fmt(MOCK.user.points);
+  document.querySelector('[data-points]').textContent = fmt(MOCK.user.points);
+  document.getElementById('productName').textContent = item?.name || '商品不可兑换';
+  document.getElementById('productIcon').textContent = item?.icon || '—';
+  document.getElementById('coffeeTags').style.display = productId === 'G03' ? 'flex' : 'none';
+  const description = document.getElementById('productDescription');
+  if (productId !== 'G03') description.hidden = true;
+  if (!item) {
+    for (const element of document.querySelectorAll('#cost, #stock, [data-after]')) element.textContent = '—';
+    return;
+  }
+  document.title = item.name + ' · 绿行积分';
+  document.getElementById('cost').textContent = fmt(item.cost) + ' 分';
+  document.getElementById('stock').textContent = fmt(item.stock);
+  document.getElementById('confirmName').textContent = item.name;
+  document.getElementById('confirmCost').textContent = '−' + fmt(item.cost) + ' 分';
+  for (const element of document.querySelectorAll('[data-after]')) {
+    element.textContent = issue ? '—' : fmt(MOCK.user.points - item.cost) + ' 分';
+  }
+}
+
+function requestRedeem() {
+  if (!redeemIssue(product()) && !confirmButton.disabled) openModal('confirm');
+}
+
 function doRedeem() {
-  const b = document.getElementById('ok');
-  b.disabled = true; b.textContent = '提交中…';
+  if (confirmButton.disabled || !document.getElementById('confirm').classList.contains('on')) return;
+  const item = product();
+  if (redeemIssue(item)) { renderProduct(); return; }
+  confirmButton.disabled = true;
+  confirmButton.textContent = '提交中…';
   setTimeout(() => {
+    confirmButton.disabled = false;
+    confirmButton.textContent = '确认兑换';
+    const time = demoTime(new Date());
+    const id = nextDemoId('O', MOCK.orders, time);
+    if (!updatePrototype(state => {
+      const savedProduct = state.goods.find(goods => goods.id === productId);
+      savedProduct.stock--;
+      if (!savedProduct.stock) savedProduct.state = 'sold';
+      state.orders.unshift({ id, goodsId: item.id, goods: item.name, icon: item.icon,
+        qty: 1, pts: item.cost, status: 'CREATED', statusName: '待处理',
+        time: time.slice(5, 16), user: state.user.name });
+      recordPoints(state, { icon: '🎁', type: '兑换' + item.name, time, delta: -item.cost, kind: 'out' });
+    })) return;
     closeModal('confirm');
-    toast('兑换成功，已生成订单 O202611100001');
-    b.disabled = false; b.textContent = '确认兑换';
+    renderProduct();
+    toast('兑换成功，已生成订单 ' + id);
   }, 700);
 }
+
+renderProduct();
 </script>
 </body>
 </html>

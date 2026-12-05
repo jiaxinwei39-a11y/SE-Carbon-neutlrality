@@ -15,7 +15,7 @@
       <a class="on" href="points.html">积分</a><a href="mall.html">商城</a><a href="orders.html">订单</a>
     </nav>
     <div class="right">
-      <div class="pill">🌿 <span class="num">1,280</span> 分</div>
+      <div class="pill">🌿 <span class="num" data-points>1,280</span> 分</div>
       <div class="avatar">生</div>
     </div>
   </div>
@@ -78,6 +78,10 @@
 <div class="toast"></div>
 <script src="../assets/app.js"></script>
 <script>
+document.querySelector('.hero .big').firstChild.textContent = fmt(MOCK.user.points);
+const [earned, spent] = document.querySelectorAll('.hero .stats .v');
+earned.textContent = fmt(MOCK.user.earned);
+spent.textContent = fmt(MOCK.user.spent);
 function render(kind) {
   const rows = MOCK.ledger.filter(l => kind === 'ALL' || l.kind === kind);
   document.getElementById('cnt').textContent = '共 ' + rows.length + ' 条';

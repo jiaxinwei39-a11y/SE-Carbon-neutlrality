@@ -29,12 +29,12 @@
     <div class="main">
       <div class="label">我的碳积分</div>
       <div class="big num" id="points">1,280<small>分</small></div>
-      <div class="sub">本月减碳 3.40 kg · 累计出行 37 次</div>
+      <div class="sub">累计出行 <span data-total="trips">37</span> 次</div>
     </div>
     <div class="stats">
-      <div><div class="k">累计获得</div><div class="v num">3,450<small>分</small></div></div>
-      <div><div class="k">累计兑换</div><div class="v num">2,170<small>分</small></div></div>
-      <div><div class="k">累计减排</div><div class="v num">48.6<small>kg</small></div></div>
+      <div><div class="k">累计获得</div><div class="v num"><span data-total="earned">3,450</span><small>分</small></div></div>
+      <div><div class="k">累计兑换</div><div class="v num"><span data-total="spent">2,170</span><small>分</small></div></div>
+      <div><div class="k">累计减排</div><div class="v num"><span data-total="reduction">48.6</span><small>kg</small></div></div>
     </div>
   </section>
 
@@ -48,16 +48,16 @@
         </div>
 
         <div class="modes" id="modes">
-          <div class="mode on" data-mode="BUS" data-base="0.200" data-factor="0.050"><span class="ico">🚌</span>公交</div>
-          <div class="mode" data-mode="MET" data-base="0.200" data-factor="0.030"><span class="ico">🚇</span>地铁</div>
-          <div class="mode" data-mode="BIK" data-base="0.200" data-factor="0.000"><span class="ico">🚲</span>骑行</div>
-          <div class="mode" data-mode="WAL" data-base="0.200" data-factor="0.000"><span class="ico">🚶</span>步行</div>
+          <button type="button" class="mode on" data-mode="BUS" aria-pressed="true"><span class="ico">🚌</span>公交</button>
+          <button type="button" class="mode" data-mode="MET" aria-pressed="false"><span class="ico">🚇</span>地铁</button>
+          <button type="button" class="mode" data-mode="BIK" aria-pressed="false"><span class="ico">🚲</span>骑行</button>
+          <button type="button" class="mode" data-mode="WAL" aria-pressed="false"><span class="ico">🚶</span>步行</button>
         </div>
 
         <div class="row2" style="margin-top:16px">
           <div class="field" style="margin:0">
             <label for="km">里程（km）</label>
-            <input class="input num" id="km" type="number" value="10.0" min="0.1" max="200" step="0.1">
+            <input class="input num" id="km" type="number" value="10.0" min="0.001" max="200" step="0.001">
           </div>
           <div class="field" style="margin:0">
             <label for="dur">用时（分钟）</label>
@@ -65,6 +65,10 @@
           </div>
         </div>
 
+        <div class="row2" style="margin-top:12px">
+          <div class="field" style="margin:0"><label for="from">起点</label><input class="input" id="from" maxlength="80" value="软件园东门"></div>
+          <div class="field" style="margin:0"><label for="to">终点</label><input class="input" id="to" maxlength="80" value="地铁二号线站"></div>
+        </div>
         <div class="result">
           <div>预估减排 <strong class="num" id="red">1.50</strong> kgCO₂e</div>
           <div style="width:1px;height:28px;background:#a7f3d0"></div>
@@ -119,56 +123,87 @@
 <div class="toast"></div>
 <script src="../assets/app.js"></script>
 <script>
-let mode = { base: 0.2, factor: 0.05 };
+let mode = document.querySelector('#modes .mode.on');
+function activeRule() {
+  return MOCK.rules.find(rule => rule.state === '生效中' && rule.v.endsWith('-' + mode.dataset.mode));
+}
 
-document.querySelectorAll('#modes .mode').forEach(m => m.addEventListener('click', () => {
-  document.querySelectorAll('#modes .mode').forEach(x => x.classList.remove('on'));
-  m.classList.add('on');
-  mode = { base: parseFloat(m.dataset.base), factor: parseFloat(m.dataset.factor) };
+document.querySelectorAll('#modes .mode').forEach(option => option.addEventListener('click', () => {
+  mode.classList.remove('on');
+  mode.setAttribute('aria-pressed', 'false');
+  mode = option;
+  mode.classList.add('on');
+  mode.setAttribute('aria-pressed', 'true');
   calc();
 }));
 
 function calc() {
-  const km = parseFloat(document.getElementById('km').value) || 0;
-  const red = Math.max(0, km * (mode.base - mode.factor));
-  document.getElementById('red').textContent = red.toFixed(2);
-  document.getElementById('est').textContent = Math.floor(red * 10);
+  const { red, pts } = calculateTrip(Number(document.getElementById('km').value), activeRule());
+  document.getElementById('red').textContent = kg(red);
+  document.getElementById('est').textContent = pts;
 }
 document.getElementById('km').addEventListener('input', calc);
 
 function submitTrip() {
-  const km = parseFloat(document.getElementById('km').value) || 0;
-  const dur = parseInt(document.getElementById('dur').value) || 0;
+  const distance = document.getElementById('km');
+  const duration = document.getElementById('dur');
+  const km = distance.valueAsNumber;
+  const dur = duration.valueAsNumber;
+  const from = document.getElementById('from').value.trim();
+  const to = document.getElementById('to').value.trim();
   const err = document.getElementById('formErr');
   const btn = document.getElementById('submit');
+  if (btn.disabled) return;
   err.textContent = '';
-  if (km <= 0 || km > 200) { err.textContent = '里程需在 0.1–200 km 之间'; return; }
-  if (dur <= 0) { err.textContent = '用时需大于 0 分钟'; return; }
+  if (!distance.value || !distance.validity.valid) { err.textContent = '里程需在 0.001–200 km 之间，最多三位小数'; return; }
+  if (!duration.value || !duration.validity.valid) { err.textContent = '用时需为 1–1440 分钟的整数'; return; }
+  if (!from || !to) { err.textContent = '请填写起点和终点'; return; }
+
+  const rule = activeRule();
+  const { red, pts } = calculateTrip(km, rule);
+  const now = new Date();
+  const time = demoTime(now);
+  const icon = mode.querySelector('.ico').textContent;
+  const trip = { id: nextDemoId('T', MOCK.trips, time), mode: mode.dataset.mode,
+    modeName: mode.textContent.replace(icon, '').trim(), icon, km, red, pts,
+    date: time.slice(5, 16), rule: rule.v, from, to,
+    start: demoTime(new Date(now.getTime() - dur * 60000)).slice(0, 16),
+    end: time.slice(0, 16), calcAt: time };
 
   btn.disabled = true; btn.textContent = '提交中…';
   setTimeout(() => {
     btn.disabled = false; btn.textContent = '提交行程';
-    const red = Math.max(0, km * (mode.base - mode.factor));
-    const pts = Math.floor(red * 10);
-    toast(`上报成功：减排 ${red.toFixed(2)} kg，+${pts} 分`);
-    const p = document.getElementById('points');
-    const cur = parseInt(p.textContent.replace(/[^0-9]/g, '')) + pts;
-    p.innerHTML = cur.toLocaleString('zh-CN') + '<small>分</small>';
-    document.getElementById('navPoints').textContent = cur.toLocaleString('zh-CN');
+    if (!updatePrototype(state => {
+      state.trips.unshift(trip);
+      state.user.trips++;
+      state.user.reduction += red;
+      recordPoints(state, { tripId: trip.id, icon, type: trip.modeName + '出行 · ' + km + ' km',
+        time, delta: pts, kind: 'in' });
+    })) return;
+    renderHome();
+    toast('上报成功：减排 ' + kg(red) + ' kg，+' + pts + ' 分');
   }, 600);
 }
 
-// 最近行程
-document.getElementById('recent').innerHTML = MOCK.trips.slice(0, 4).map(t => `
-  <div class="li">
-    <div class="thumb">${t.icon}</div>
-    <div class="body">
-      <div class="t">${t.modeName} · ${t.km.toFixed(1)} km</div>
-      <div class="m">${t.date} · 减排 ${kg(t.red)} kgCO₂e · 单号 ${t.id}</div>
-    </div>
-    <div class="amt num">+${t.pts}</div>
-  </div>`).join('');
+function renderHome() {
+  document.getElementById('points').firstChild.textContent = fmt(MOCK.user.points);
+  document.getElementById('navPoints').textContent = fmt(MOCK.user.points);
+  for (const total of document.querySelectorAll('[data-total]')) {
+    total.textContent = fmt(MOCK.user[total.dataset.total]);
+  }
+  document.getElementById('recent').innerHTML = MOCK.trips.slice(0, 4).map(t => `
+    <div class="li">
+      <div class="thumb">${t.icon}</div>
+      <div class="body">
+        <div class="t">${t.modeName} · ${t.km} km</div>
+        <div class="m">${t.date} · 减排 ${kg(t.red)} kgCO₂e · 单号 ${t.id}</div>
+      </div>
+      <div class="amt num">+${t.pts}</div>
+    </div>`).join('');
 
+}
+
+renderHome();
 calc();
 </script>
 </body>

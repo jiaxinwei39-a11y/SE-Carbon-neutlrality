@@ -103,7 +103,7 @@ function render() {
       <td class="t-strong">${o.user}</td>
       <td>${o.icon} ${o.goods}</td>
       <td class="r num">${o.pts}</td>
-      <td>${stateTag(o.status)}${o.status === 'CANCELLED' && o.cancelReason ? `<div class="hint" style="margin-top:6px;max-width:150px;line-height:1.5">${o.cancelReason}</div>` : ''}</td>
+      <td>${stateTag(o.status)}${o.status === 'CANCELLED' && o.cancelReason ? `<div class="hint" style="margin-top:6px;max-width:150px;line-height:1.5">${escapeText(o.cancelReason)}</div>` : ''}</td>
       <td class="num" style="color:var(--ink-500)">${o.time}</td>
       <td>${o.status === 'CREATED'
         ? `<button class="btn btn-primary btn-sm" onclick="ask('${o.id}','FULFILLED')">履约</button>
@@ -112,13 +112,20 @@ function render() {
     </tr>`).join('') || '<tr><td colspan="7" class="empty"><span class="ico">📭</span>没有符合条件的订单</td></tr>';
 }
 
+function hasDemoPointsAccount(order) {
+  return order.user === MOCK.user.name;
+}
+
 function ask(id, act) {
   target = id; action = act;
   const o = MOCK.orders.find(x => x.id === id);
   document.getElementById('actTitle').textContent = act === 'FULFILLED' ? '确认履约' : '确认取消订单';
+  const cancelEffects = hasDemoPointsAccount(o)
+    ? '取消后积分立即退还并归还库存，该操作不可撤销。'
+    : '取消后归还库存。此原型未模拟该用户的积分退款，该操作不可撤销。';
   document.getElementById('actSub').textContent = act === 'FULFILLED'
     ? '履约后订单不可撤销，礼品将线下发放给用户。'
-    : '取消后积分立即退还并归还库存，该操作不可撤销。';
+    : cancelEffects;
   document.getElementById('actId').textContent = id;
   document.getElementById('actUser').textContent = o.user;
   const ok = document.getElementById('actOk');
@@ -132,6 +139,7 @@ function ask(id, act) {
   openModal('act');
 }
 document.getElementById('actOk').addEventListener('click', () => {
+  let cancelReason;
   if (action === 'CANCELLED') {
     const sel = document.getElementById('reasonSel');
     const txt = document.getElementById('reasonText');
@@ -147,19 +155,29 @@ document.getElementById('actOk').addEventListener('click', () => {
       toast('选择「其他」时必须填写补充说明');
       return;
     }
+    cancelReason = note ? reason + '：' + note : reason;
   }
-  const o = MOCK.orders.find(x => x.id === target);
-  if (o) {
-    o.status = action;
-    o.statusName = action === 'FULFILLED' ? '已履约' : '已取消';
+  const order = MOCK.orders.find(item => item.id === target);
+  if (!order || order.status !== 'CREATED') return;
+  const refundPoints = hasDemoPointsAccount(order);
+  const time = demoTime(new Date());
+  if (!updatePrototype(state => {
+    const savedOrder = state.orders.find(item => item.id === target);
+    savedOrder.status = action;
+    savedOrder.statusName = action === 'FULFILLED' ? '已履约' : '已取消';
     if (action === 'CANCELLED') {
-      const reason = document.getElementById('reasonSel').value;
-      const note = document.getElementById('reasonText').value.trim();
-      o.cancelReason = note ? `${reason}：${note}` : reason;
+      savedOrder.cancelReason = cancelReason;
+      const product = state.goods.find(item => savedOrder.goodsId ? item.id === savedOrder.goodsId : item.name === savedOrder.goods);
+      if (product) { product.stock += savedOrder.qty; product.state = 'ok'; }
+      if (refundPoints) {
+        recordPoints(state, { icon: '↩️', type: '订单取消冲正 · ' + savedOrder.id,
+          time, delta: savedOrder.pts, kind: 'back' });
+      }
     }
-  }
+  })) return;
   closeModal('act');
-  toast(action === 'FULFILLED' ? '订单已履约' : `订单已取消（${o ? o.cancelReason : ''}），积分已退还`);
+  const refundMessage = refundPoints ? '积分已退还' : '此原型未模拟该用户的积分退款';
+  toast(action === 'FULFILLED' ? '订单已履约' : '订单已取消（' + cancelReason + '），' + refundMessage);
   render();
 });
 document.getElementById('reasonSel').addEventListener('change', function () {

@@ -18,7 +18,7 @@
       <a href="orders.html">订单</a>
     </nav>
     <div class="right">
-      <div class="pill">🌿 <span class="num">1,280</span> 分</div>
+      <div class="pill">🌿 <span class="num" data-points>1,280</span> 分</div>
       <div class="avatar">生</div>
     </div>
   </div>
@@ -78,7 +78,7 @@ function render(mode) {
     <tr>
       <td class="num">${t.date}</td>
       <td>${t.icon} ${t.modeName}</td>
-      <td class="r num">${t.km.toFixed(1)} km</td>
+      <td class="r num">${t.km} km</td>
       <td class="r num">${kg(t.red)} kg</td>
       <td class="r num" style="color:var(--green-600);font-weight:600">+${t.pts}</td>
       <td class="mono">${t.rule}</td>

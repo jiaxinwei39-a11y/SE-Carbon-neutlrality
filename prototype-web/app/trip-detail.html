@@ -35,7 +35,7 @@
       <a href="orders.html">订单</a>
     </nav>
     <div class="right">
-      <div class="pill">🌿 <span class="num">1,280</span> 分</div>
+      <div class="pill">🌿 <span class="num" data-points>1,280</span> 分</div>
       <div class="avatar">生</div>
     </div>
   </div>
@@ -74,16 +74,15 @@
   const ratio = rule ? rule.ratio : 10;
 
   // 计算用未舍入值：只有最终积分向下取整，减排量仅展示时格式化
-  const rawRed = t.km * (base - factor);
-  const calcPts = Math.floor(rawRed * ratio);
+  const { red: rawRed, pts: calcPts } = calculateTrip(t.km, { base, factor, ratio });
 
   // 入账快照：列表与明细共用这两个值，不再自己算一遍当结果
   const snapRed = t.red;
   const snapPts = t.pts;
   const mismatch = calcPts !== snapPts || Math.abs(rawRed - snapRed) > 0.005;
 
-  const rawText = String(Math.round(rawRed * 10000) / 10000);
-  const kmText = t.km.toFixed(1);
+  const rawText = String(rawRed);
+  const kmText = String(t.km);
 
   // 关联流水：按 tripId 从共享 Mock 里取，余额用条目自带的 balance，不自己编
   const rel = MOCK.ledger.filter(e => e.tripId === t.id);
@@ -96,7 +95,7 @@
           <td class="r num">${fmt(e.balance)}</td>
           <td class="num" style="color:var(--ink-500)">${e.time}</td>
         </tr>`).join('')
-    : `<tr><td colspan="5" class="empty">这笔行程没有关联的积分流水（示意数据未覆盖）。真实环境按 <span class="mono">tripId</span> 关联，取不到就显示空态，不会编造余额。</td></tr>`;
+    : `<tr><td colspan="5" class="empty">${snapPts === 0 ? '本次获得 0 分，没有积分流水。' : '这笔行程没有关联的积分流水。'}</td></tr>`;
 
   app.innerHTML = back + `
     <div class="page-head">
@@ -119,7 +118,7 @@
               <code>${kmText} km × (${base.toFixed(3)} − ${factor.toFixed(3)}) = ${rawText} kgCO₂e</code></span></div>
             <div class="step"><b>2</b><span>积分 = 对「未舍入的减排量」向下取整（只取整一次）<br>
               <code>floor(${rawText} × ${ratio} 分/kg) = ${calcPts} 分</code></span></div>
-            <div class="step"><b>3</b><span>写积分流水 + 加余额，行程与流水在同一事务里一次性落库<br>
+            <div class="step"><b>3</b><span>${snapPts === 0 ? '保存行程，账户余额保持原值' : '保存行程、写入积分流水并更新余额'}<br>
               <code>ruleVersion = ${t.rule}</code></span></div>
           </div>
           <div class="result" style="margin-top:16px">
@@ -170,7 +169,7 @@
           <ul class="tl">
             <li>客户端提交上报<span class="t">${t.calcAt} · 带幂等键，同一请求重复提交只算一条</span></li>
             <li>服务端核算通过<span class="t">${t.calcAt} · 命中 ${t.rule}</span></li>
-            <li>写流水 + 加余额<span class="t">${t.calcAt} · 同一事务内完成</span></li>
+            <li>${snapPts === 0 ? '零积分，未写流水' : '写流水 + 加余额'}<span class="t">${t.calcAt} · 同一事务内完成</span></li>
             <li>行程落库并标记 POINTED<span class="t">${t.calcAt} · 同步上报只有成功才落库，失败直接报错</span></li>
           </ul>
         </section>

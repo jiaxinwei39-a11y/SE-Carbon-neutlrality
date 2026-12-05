@@ -55,7 +55,62 @@ const MOCK = {
   ]
 };
 
+const storageKey = 'green-commute-prototype-v1';
+try {
+  const saved = JSON.parse(sessionStorage.getItem(storageKey));
+  if (saved) Object.assign(MOCK, saved);
+} catch {
+  // 浏览器禁用存储时仍可浏览静态样例。
+}
+
+function updatePrototype(change) {
+  const { user, trips, orders, ledger, goods } = structuredClone(MOCK);
+  const next = { user, trips, orders, ledger, goods };
+  change(next);
+  try { sessionStorage.setItem(storageKey, JSON.stringify(next)); } catch {
+    toast('无法保存演示数据，请检查浏览器存储后重试');
+    return false;
+  }
+  Object.assign(MOCK, next);
+  return true;
+}
+
+window.addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
+
+function demoTime(date) {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Shanghai', dateStyle: 'short', timeStyle: 'medium'
+  }).format(date);
+}
+
+function nextDemoId(prefix, rows, time) {
+  const datePrefix = prefix + time.slice(0, 10).replaceAll('-', '');
+  const current = Math.max(0, ...rows.filter(row => row.id.startsWith(datePrefix))
+    .map(row => Number(row.id.slice(datePrefix.length))));
+  return datePrefix + String(current + 1).padStart(4, '0');
+}
+
+function recordPoints(state, { tripId = null, icon, type, time, delta, kind }) {
+  if (!delta) return;
+  const { user, ledger } = state;
+  user.points += delta;
+  if (kind === 'in') user.earned += delta;
+  if (kind === 'out' || kind === 'back') user.spent -= delta;
+  ledger.unshift({ id: nextDemoId('L', ledger, time), tripId, icon, type,
+    time: time.slice(5, 16), delta, balance: user.points, kind });
+}
+
+function calculateTrip(km, rule) {
+  const factorDifference = Math.max(0, Math.round(rule.base * 1e6) - Math.round(rule.factor * 1e6));
+  const reductionUnits = Math.round(km * 1000) * factorDifference;
+  return { red: reductionUnits / 1e9, pts: Math.floor(reductionUnits * rule.ratio / 1e9) };
+}
+
+const escapeText = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const fmt = n => Number(n).toLocaleString('zh-CN');
+document.querySelectorAll('[data-points]').forEach(element => { element.textContent = fmt(MOCK.user.points); });
 const kg = n => Number(n).toFixed(2);
 const stateTag = s => `<span class="tag tag-${s === 'FULFILLED' || s === '生效中' ? 'green' : s === 'CREATED' || s === '待处理' ? 'amber' : s === 'CANCELLED' ? 'rose' : 'gray'}">${s === 'FULFILLED' ? '已履约' : s === 'CREATED' ? '待处理' : s === 'CANCELLED' ? '已取消' : s}</span>`;
 
