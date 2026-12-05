@@ -276,7 +276,12 @@ const imgRedeem = await call('POST', '/mall/orders', {
   key: orderKey,
   body: { productId: imgId, quantity: 1 },
 })
-check('下单成功并记录快照', imgRedeem.status === 200 && !!imgOrder, `orderId=${imgOrder?.orderId} name=${imgOrder?.productName}`)
+const imgOrder = imgRedeem.json?.data
+check(
+  '下单成功并记录快照',
+  imgRedeem.status === 200 && imgRedeem.json?.code === 0 && !!imgOrder?.orderId && !!imgOrder?.productName,
+  `status=${imgRedeem.status} code=${imgRedeem.json?.code} orderId=${imgOrder?.orderId} name=${imgOrder?.productName}`,
+)
 
 const renameAgain = await call('PATCH', `/admin/products/${imgId}`, { token: admin.token, body: { name: `${renamed}-二次` } })
 check('再次改名成功（用于验证快照不受影响）', renameAgain.status === 200 && renameAgain.json?.code === 0, `code=${renameAgain.json?.code}`)
