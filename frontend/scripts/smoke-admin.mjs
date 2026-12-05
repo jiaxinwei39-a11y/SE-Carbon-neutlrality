@@ -1,7 +1,12 @@
 /**
- * #13 的管理端写操作对真后端取证：新增商品 / 新增规则版本 + 校验边界
+ * #13 的管理端写操作取证：新增商品 / 新增规则版本 + 校验边界
  *
- * 只对**测试库**跑：会新建 1 个商品与 1 条规则版本（WALK，因子与原口径一致，最小影响）。
+ * 两个可跑目标（脚本按 BASE 自动标注，日志标题会写清是哪一个）：
+ *  - 真后端：node scripts/smoke-admin.mjs http://10.111.127.178:8082/api（需含 #47）
+ *  - 本地桩：npm run stub:admin → node scripts/smoke-admin.mjs http://127.0.0.1:8899/api
+ *    桩只能证明脚本自身能跑通，不能替代真后端验收。
+ *
+ * 只对**测试库**跑：会新建商品与规则版本；桩是内存态，重启即清空。
  * 用法：node scripts/smoke-admin.mjs http://10.111.127.178:8082/api
  *
  * 与 mock 的差异（2026-11-30 实测，已在 docs/api-contract.md §3.19/§3.20 注明）：
@@ -62,7 +67,7 @@ const listRules = async (token) => {
   return Array.isArray(data) ? data : (data?.items ?? [])
 }
 
-console.log('\n=== 管理端写操作 · 真后端 ===')
+console.log(`\n=== 管理端写操作 · ${/127\.0\.0\.1|localhost/.test(BASE) ? '本地 stub' : '真后端'} ===`)
 const admin = await login('admin')
 check('管理员登录', admin.ok, `role=${admin.user?.role}`)
 if (!admin.ok) process.exit(1)
@@ -241,32 +246,50 @@ check(
   `status=${clearDesc.status} code=${clearDesc.json?.code} desc=${JSON.stringify(clearDesc.json?.data?.desc)}`,
 )
 
+// 读回同一商品的当前状态：断言"失败请求没改任何字段"必须看落库值，不能只看 HTTP 状态
+const readProduct = async () => {
+  const r = await call('GET', '/mall/products?keyword=' + encodeURIComponent(renamed) + '&size=50', { token: user.token })
+  const items = r.json?.data?.items ?? []
+  return items.find((x) => x.productId === imgId) ?? null
+}
+const pick = (p) => ({
+  name: p?.name ?? null,
+  icon: p?.icon ?? null,
+  points: Number(p?.points ?? NaN),
+  stock: Number(p?.stock ?? NaN),
+  desc: p?.desc ?? null,
+})
+
 // 只改库存：不得把图文覆盖回去（差异 PATCH 的语义）
 const partial = await call('PATCH', `/admin/products/${imgId}`, {
   token: admin.token,
   body: { stock: 9 },
 })
+const afterPartial = await readProduct()
 check(
-  '只发 stock 时名称/图标/说明保持不变',
+  '只发 stock 时名称/图标/说明保持不变、库存确实变成 9',
   partial.status === 200 &&
     partial.json?.code === 0 &&
-    partial.json?.data?.name === renamed &&
-    partial.json?.data?.icon === '🎒' &&
-    !partial.json?.data?.desc,
-  `name=${partial.json?.data?.name} icon=${partial.json?.data?.icon} desc=${JSON.stringify(partial.json?.data?.desc)} stock=${partial.json?.data?.stock}`,
+    afterPartial?.name === renamed &&
+    afterPartial?.icon === '🎒' &&
+    !afterPartial?.desc &&
+    Number(afterPartial?.stock) === 9,
+  `name=${afterPartial?.name} icon=${afterPartial?.icon} desc=${JSON.stringify(afterPartial?.desc)} stock=${afterPartial?.stock}`,
 )
 
 // 空图标：后端 requiredIcon("") 拒绝；前端不会发空串（归一为默认 🎁）
+const beforeBadIcon = pick(await readProduct())
 const emptyIcon = await call('PATCH', `/admin/products/${imgId}`, { token: admin.token, body: { icon: '' } })
+const afterBadIcon = pick(await readProduct())
 check(
   '空图标被后端拒绝（400/40000），前端因此归一为默认 🎁',
   emptyIcon.status === 400 && emptyIcon.json?.code === 40000,
   `status=${emptyIcon.status} code=${emptyIcon.json?.code}`,
 )
 check(
-  '空图标请求失败后没有改动任何字段',
-  emptyIcon.status !== 200,
-  `status=${emptyIcon.status}`,
+  '空图标请求失败后商品字段一个都没变（失败前后逐字段比对）',
+  JSON.stringify(beforeBadIcon) === JSON.stringify(afterBadIcon),
+  `before=${JSON.stringify(beforeBadIcon)} after=${JSON.stringify(afterBadIcon)}`,
 )
 
 // 订单快照：先下单，再改名，比对同一张订单
