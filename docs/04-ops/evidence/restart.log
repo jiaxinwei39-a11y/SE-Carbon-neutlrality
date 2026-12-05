@@ -1,5 +1,5 @@
-﻿restart test: commit 2f0d646, jar sha256 b1093dfa
-first_pid=29156  second_pid=30816
-balance before restart = 57
-balance after restart  = 57
+﻿restart test: commit 9fc59cf, jar sha256 e3dfa0f712be9f1444ad775fc6414c722d175d4f76ba39091e00fa77bb2c6d51
+first_pid=26892  second_pid=30604
+balance before restart = 58
+balance after restart  = 58
 persisted = True

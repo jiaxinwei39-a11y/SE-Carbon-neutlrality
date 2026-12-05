@@ -1,0 +1,30 @@
+[
+  {
+    "step": "seed-order",
+    "code": 0,
+    "orderId": "RO202612051525052659096"
+  },
+  {
+    "step": "admin-form",
+    "filled": [
+      "admin",
+      "123456"
+    ]
+  },
+  {
+    "step": "admin-login",
+    "ok": true,
+    "hash": "#/admin/dashboard"
+  },
+  {
+    "step": "cancel-flow",
+    "rowClicked": "row-clicked",
+    "opened": "cancel-opened",
+    "reasonFilled": "reason-set",
+    "confirmed": "confirmed"
+  },
+  {
+    "step": "reconciliation",
+    "text": "🌿\n碳积分 · 管理端\n运营\n📊\n数据概览\n⚖️\n积分对账\n配置\n📐\n核算规则\n🎁\n商品管理\n📦\n订单管理\n👥\n用户管理\n系统管理员\n\n管理端 / 积分对账\n\n积分对账\n\n只读核对：逐条比对\"期望值\"与\"实际值\"，不做自动修复，也不提供导出\n\n重新核对\n演示用状态切换：正常（无差异） / 有差异 / 读取失败。注意\"读取失败\"态显示的是无法判断，不是\"没有差异\"—— 这是对账页最容易做错的三个状态。\n正常\n有差异\n读取失败\n✅ 未发现差异\n\n核对时间 2026-12-05 15:25， 本次核对了行程减排量与订单积分流水，期望值与实际值一致。\n\n← 返回用户端\n退出登录\n已取消，返"
+  }
+]

@@ -8,15 +8,15 @@
   [PASS] seed.sql applied
   [PASS] schema version V1-V4 -> mysql: [Warning] Using a password on the command line interface can be insecure. V1,V2,V3,V4
 == 3. build backend ==
-  [PASS] mvn package ok -> rc=0 jar_sha256=b1093dfa0e76b9551fbfd0600b11224c9adbaa39ce864f17e699afd1402db1cf log=verify-build.log
+  [PASS] mvn package ok -> rc=0 jar_sha256=e3dfa0f712be9f1444ad775fc6414c722d175d4f76ba39091e00fa77bb2c6d51 log=verify-build.log
 == 4. start backend (port 18090, db gts_ops) ==
-  [PASS] backend started and login ok -> pid=24680
+  [PASS] backend started and login ok -> pid=30652
 == 5. core loop (http://127.0.0.1:18090/api) ==
   [PASS] user login -> user=U001
-  [PASS] query account -> balance=42
-  [PASS] report trip 10km -> tripId=TR202612051345455881191
-  [PASS] points +15 -> balance 42->57
-  [PASS] idempotent replay returns same trip -> TR202612051345455881191
+  [PASS] query account -> balance=43
+  [PASS] report trip 10km -> tripId=TR202612051523326515803
+  [PASS] points +15 -> balance 43->58
+  [PASS] idempotent replay returns same trip -> TR202612051523326515803
   [PASS] admin login
   [PASS] reconciliation clean -> items=0
   [PASS] admin dashboard reachable -> userCount=3

@@ -8,25 +8,25 @@
 
  :: Spring Boot ::                (v4.1.2)
 
-2026-12-05T13:44:54.703+08:00  INFO 3684 --- [gts-backend] [           main] com.gts.GtsApplication                   : Starting GtsApplication v1.0.0 using Java 25.0.1 with PID 3684 (C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar started by LENOVO in C:\Users\LENOVO\Documents\deepseek-harness\default-workspace)
-2026-12-05T13:44:54.706+08:00 DEBUG 3684 --- [gts-backend] [           main] com.gts.GtsApplication                   : Running with Spring Boot v4.1.2, Spring v7.0.10
-2026-12-05T13:44:54.706+08:00  INFO 3684 --- [gts-backend] [           main] com.gts.GtsApplication                   : No active profile set, falling back to 1 default profile: "default"
-2026-12-05T13:44:55.531+08:00  INFO 3684 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 18082 (http)
-2026-12-05T13:44:55.541+08:00  INFO 3684 --- [gts-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
-2026-12-05T13:44:55.541+08:00  INFO 3684 --- [gts-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
-2026-12-05T13:44:55.567+08:00  INFO 3684 --- [gts-backend] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 820 ms
-2026-12-05T13:44:56.003+08:00  INFO 3684 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 18082 (http) with context path '/api'
-2026-12-05T13:44:56.018+08:00  INFO 3684 --- [gts-backend] [           main] com.gts.GtsApplication                   : Started GtsApplication in 1.61 seconds (process running for 1.94)
-2026-12-05T13:44:56.127+08:00  INFO 3684 --- [gts-backend] [io-18082-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/api]    : Initializing Spring DispatcherServlet 'dispatcherServlet'
-2026-12-05T13:44:56.128+08:00  INFO 3684 --- [gts-backend] [io-18082-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
-2026-12-05T13:44:56.129+08:00  INFO 3684 --- [gts-backend] [io-18082-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
-2026-12-05T13:44:56.252+08:00  INFO 3684 --- [gts-backend] [io-18082-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
-2026-12-05T13:44:56.381+08:00  INFO 3684 --- [gts-backend] [io-18082-exec-1] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@2943675e
-2026-12-05T13:44:56.384+08:00  INFO 3684 --- [gts-backend] [io-18082-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
-2026-12-05T13:45:13.918+08:00 ERROR 3684 --- [gts-backend] [io-18082-exec-4] com.gts.common.GlobalExceptionHandler    : 未处理异常
+2026-12-05T15:22:59.958+08:00  INFO 26768 --- [gts-backend] [           main] com.gts.GtsApplication                   : Starting GtsApplication v1.0.0 using Java 25.0.1 with PID 26768 (C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar started by LENOVO in C:\Users\LENOVO\Documents\deepseek-harness\default-workspace)
+2026-12-05T15:22:59.959+08:00 DEBUG 26768 --- [gts-backend] [           main] com.gts.GtsApplication                   : Running with Spring Boot v4.1.2, Spring v7.0.10
+2026-12-05T15:22:59.960+08:00  INFO 26768 --- [gts-backend] [           main] com.gts.GtsApplication                   : No active profile set, falling back to 1 default profile: "default"
+2026-12-05T15:23:00.735+08:00  INFO 26768 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 18082 (http)
+2026-12-05T15:23:00.745+08:00  INFO 26768 --- [gts-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-05T15:23:00.745+08:00  INFO 26768 --- [gts-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-05T15:23:00.771+08:00  INFO 26768 --- [gts-backend] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 774 ms
+2026-12-05T15:23:01.206+08:00  INFO 26768 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 18082 (http) with context path '/api'
+2026-12-05T15:23:01.221+08:00  INFO 26768 --- [gts-backend] [           main] com.gts.GtsApplication                   : Started GtsApplication in 1.549 seconds (process running for 1.885)
+2026-12-05T15:23:01.387+08:00  INFO 26768 --- [gts-backend] [io-18082-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/api]    : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-05T15:23:01.387+08:00  INFO 26768 --- [gts-backend] [io-18082-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-05T15:23:01.388+08:00  INFO 26768 --- [gts-backend] [io-18082-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-12-05T15:23:01.476+08:00  INFO 26768 --- [gts-backend] [io-18082-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-05T15:23:01.579+08:00  INFO 26768 --- [gts-backend] [io-18082-exec-1] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@a0d1dda
+2026-12-05T15:23:01.580+08:00  INFO 26768 --- [gts-backend] [io-18082-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-05T15:23:19.767+08:00 ERROR 26768 --- [gts-backend] [io-18082-exec-3] com.gts.common.GlobalExceptionHandler    : 未处理异常
 
 java.lang.IllegalStateException: 测试注入：兑换扣分扣库存后故意失败（TC-13）
-	at com.gts.mall.MallService.redeemInTx(MallService.java:150) ~[!/:1.0.0]
+	at com.gts.mall.MallService.redeemInTx(MallService.java:152) ~[!/:1.0.0]
 	at com.gts.mall.MallService.lambda$redeem$0(MallService.java:81) ~[!/:1.0.0]
 	at org.springframework.transaction.support.TransactionTemplate.execute(TransactionTemplate.java:137) ~[spring-tx-7.0.10.jar!/:7.0.10]
 	at com.gts.mall.MallService.redeem(MallService.java:81) ~[!/:1.0.0]

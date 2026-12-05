@@ -1,0 +1,16 @@
+machine environment (OPS-01 evidence) @ 2026-12-05T14:15:47.2883031+08:00
+hostname: LAPTOP-UOTTG6G5
+os: Microsoft Windows 11 Home China 10.0.26200 build 26200
+cpu: Intel(R) Core(TM) i7-14650HX / 16 cores
+memory_total_gb: 15.7
+timezone: China Standard Time / UTC08:00:00
+disk_c_free_gb: 104.3
+disk_d_free_gb: 82.1
+java: openjdk version "25.0.1" 2025-10-21
+javac: javac 25.0.1
+maven: Apache Maven 3.9.11 (3e54c93a704957b63ee3494413a2b544fd3d825b)
+mysql_client: D:\MySQL\MySQL Server 8.0\bin\mysql.exe  Ver 8.0.45 for Win64 on x86_64 (MySQL Community Server - GPL)
+mysql_server: 8.0.45
+node: v24.21.0
+git: git version 2.56.1.windows.1
+app_ports_used_in_evidence: 18080/18081/18082/18083 (QA), 18090 (OPS demo), 18092 (clean clone), 18093 (upgrade)

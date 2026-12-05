@@ -10,18 +10,18 @@
 
 === 2. 登录 ===
   ✓ 登录拿到 token  → code=0
-  ✓ 登录返回的 user 带 id / nickname / role  → {"id":"UD99D369C","nickname":"联调同学","phone":"13900556983","role":"USER","avatarText":"联","points":0}
-  ✓ GET /auth/me 认得这个 token  → id=UD99D369C
+  ✓ 登录返回的 user 带 id / nickname / role  → {"id":"UFCD9D48F","nickname":"联调同学","phone":"13900412884","role":"USER","avatarText":"联","points":0}
+  ✓ GET /auth/me 认得这个 token  → id=UFCD9D48F
 
 === 3. 上报行程（幂等 + 精确数值） ===
   ✓ 上报成功  → code=0 ok
-  ✓ tripId 是服务端生成的（不是 clientTripId）  → TR202612051345571153088
+  ✓ tripId 是服务端生成的（不是 clientTripId）  → TR202612051523330159965
   ✓ 10km 公交减排 = 1.5 kg（按基准 0.2 − 方式 0.05 算）  → 实际 1.5
   ✓ 10km 公交积分 = 15 分（floor(1.5 × 10)）  → 实际 15
-  ✓ 同键同输入返回同一行程  → 第2次=TR202612051345571153088
+  ✓ 同键同输入返回同一行程  → 第2次=TR202612051523330159965
   ✓ 重放没有再加一次积分（余额不变）  → 15 → 15
   ✓ 重放没有新增流水（条数不变）  → 1 → 1
-  ✓ 流水通过 refId 关联到该 tripId，且恰好一条 EARN  → refId=TR202612051345571153088 amount=15
+  ✓ 流水通过 refId 关联到该 tripId，且恰好一条 EARN  → refId=TR202612051523330159965 amount=15
   ✓ 同键改输入被拒（40904）  → code=40904
 
 === 4. 积分账户 / 流水 ===

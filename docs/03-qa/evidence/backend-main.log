@@ -8,27 +8,27 @@
 
  :: Spring Boot ::                (v4.1.2)
 
-2026-12-05T13:44:49.898+08:00  INFO 22608 --- [gts-backend] [           main] com.gts.GtsApplication                   : Starting GtsApplication v1.0.0 using Java 25.0.1 with PID 22608 (C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar started by LENOVO in C:\Users\LENOVO\Documents\deepseek-harness\default-workspace)
-2026-12-05T13:44:49.900+08:00 DEBUG 22608 --- [gts-backend] [           main] com.gts.GtsApplication                   : Running with Spring Boot v4.1.2, Spring v7.0.10
-2026-12-05T13:44:49.900+08:00  INFO 22608 --- [gts-backend] [           main] com.gts.GtsApplication                   : No active profile set, falling back to 1 default profile: "default"
-2026-12-05T13:44:50.662+08:00  INFO 22608 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 18080 (http)
-2026-12-05T13:44:50.672+08:00  INFO 22608 --- [gts-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
-2026-12-05T13:44:50.672+08:00  INFO 22608 --- [gts-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
-2026-12-05T13:44:50.698+08:00  INFO 22608 --- [gts-backend] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 760 ms
-2026-12-05T13:44:51.095+08:00  INFO 22608 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 18080 (http) with context path '/api'
-2026-12-05T13:44:51.109+08:00  INFO 22608 --- [gts-backend] [           main] com.gts.GtsApplication                   : Started GtsApplication in 1.492 seconds (process running for 1.84)
-2026-12-05T13:44:51.368+08:00  INFO 22608 --- [gts-backend] [io-18080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/api]    : Initializing Spring DispatcherServlet 'dispatcherServlet'
-2026-12-05T13:44:51.368+08:00  INFO 22608 --- [gts-backend] [io-18080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
-2026-12-05T13:44:51.369+08:00  INFO 22608 --- [gts-backend] [io-18080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
-2026-12-05T13:44:51.460+08:00  INFO 22608 --- [gts-backend] [io-18080-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
-2026-12-05T13:44:51.563+08:00  INFO 22608 --- [gts-backend] [io-18080-exec-1] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@220e54ec
-2026-12-05T13:44:51.564+08:00  INFO 22608 --- [gts-backend] [io-18080-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
-2026-12-05T13:45:03.852+08:00  WARN 22608 --- [gts-backend] [io-18080-exec-3] com.gts.trip.TripService                 : 行程并发重复提交，转到新事务回查：user=U002, clientTripId=qa-tc07c-1796449503824-0
-2026-12-05T13:45:03.852+08:00  WARN 22608 --- [gts-backend] [io-18080-exec-2] com.gts.trip.TripService                 : 行程并发重复提交，转到新事务回查：user=U002, clientTripId=qa-tc07c-1796449503824-0
-2026-12-05T13:45:03.852+08:00  WARN 22608 --- [gts-backend] [io-18080-exec-8] com.gts.trip.TripService                 : 行程并发重复提交，转到新事务回查：user=U002, clientTripId=qa-tc07c-1796449503824-0
-2026-12-05T13:45:03.852+08:00  WARN 22608 --- [gts-backend] [io-18080-exec-7] com.gts.trip.TripService                 : 行程并发重复提交，转到新事务回查：user=U002, clientTripId=qa-tc07c-1796449503824-0
-2026-12-05T13:45:03.852+08:00  WARN 22608 --- [gts-backend] [io-18080-exec-6] com.gts.trip.TripService                 : 行程并发重复提交，转到新事务回查：user=U002, clientTripId=qa-tc07c-1796449503824-0
-2026-12-05T13:45:15.231+08:00 ERROR 22608 --- [gts-backend] [io-18080-exec-9] com.gts.common.GlobalExceptionHandler    : 未处理异常
+2026-12-05T15:22:55.212+08:00  INFO 30380 --- [gts-backend] [           main] com.gts.GtsApplication                   : Starting GtsApplication v1.0.0 using Java 25.0.1 with PID 30380 (C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar started by LENOVO in C:\Users\LENOVO\Documents\deepseek-harness\default-workspace)
+2026-12-05T15:22:55.214+08:00 DEBUG 30380 --- [gts-backend] [           main] com.gts.GtsApplication                   : Running with Spring Boot v4.1.2, Spring v7.0.10
+2026-12-05T15:22:55.214+08:00  INFO 30380 --- [gts-backend] [           main] com.gts.GtsApplication                   : No active profile set, falling back to 1 default profile: "default"
+2026-12-05T15:22:55.969+08:00  INFO 30380 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 18080 (http)
+2026-12-05T15:22:55.979+08:00  INFO 30380 --- [gts-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-05T15:22:55.980+08:00  INFO 30380 --- [gts-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-05T15:22:56.008+08:00  INFO 30380 --- [gts-backend] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 759 ms
+2026-12-05T15:22:56.411+08:00  INFO 30380 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 18080 (http) with context path '/api'
+2026-12-05T15:22:56.425+08:00  INFO 30380 --- [gts-backend] [           main] com.gts.GtsApplication                   : Started GtsApplication in 1.502 seconds (process running for 1.839)
+2026-12-05T15:22:56.652+08:00  INFO 30380 --- [gts-backend] [io-18080-exec-2] o.a.c.c.C.[Tomcat].[localhost].[/api]    : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-05T15:22:56.652+08:00  INFO 30380 --- [gts-backend] [io-18080-exec-2] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-05T15:22:56.653+08:00  INFO 30380 --- [gts-backend] [io-18080-exec-2] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2026-12-05T15:22:56.748+08:00  INFO 30380 --- [gts-backend] [io-18080-exec-2] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-05T15:22:56.847+08:00  INFO 30380 --- [gts-backend] [io-18080-exec-2] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@5c5feb5e
+2026-12-05T15:22:56.849+08:00  INFO 30380 --- [gts-backend] [io-18080-exec-2] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-05T15:23:09.068+08:00  WARN 30380 --- [gts-backend] [io-18080-exec-6] com.gts.trip.TripService                 : 行程并发重复提交，转到新事务回查：user=U002, clientTripId=qa-tc07c-1796455389040-48
+2026-12-05T15:23:09.068+08:00  WARN 30380 --- [gts-backend] [io-18080-exec-3] com.gts.trip.TripService                 : 行程并发重复提交，转到新事务回查：user=U002, clientTripId=qa-tc07c-1796455389040-48
+2026-12-05T15:23:09.068+08:00  WARN 30380 --- [gts-backend] [io-18080-exec-9] com.gts.trip.TripService                 : 行程并发重复提交，转到新事务回查：user=U002, clientTripId=qa-tc07c-1796455389040-48
+2026-12-05T15:23:09.068+08:00  WARN 30380 --- [gts-backend] [io-18080-exec-7] com.gts.trip.TripService                 : 行程并发重复提交，转到新事务回查：user=U002, clientTripId=qa-tc07c-1796455389040-48
+2026-12-05T15:23:09.068+08:00  WARN 30380 --- [gts-backend] [o-18080-exec-10] com.gts.trip.TripService                 : 行程并发重复提交，转到新事务回查：user=U002, clientTripId=qa-tc07c-1796455389040-48
+2026-12-05T15:23:21.086+08:00 ERROR 30380 --- [gts-backend] [io-18080-exec-3] com.gts.common.GlobalExceptionHandler    : 未处理异常
 
 org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'PATCH' is not supported
 	at org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMapping.handleNoMatch(RequestMappingInfoHandlerMapping.java:260) ~[spring-webmvc-7.0.10.jar!/:7.0.10]
