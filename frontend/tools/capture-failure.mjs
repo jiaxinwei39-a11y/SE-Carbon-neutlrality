@@ -55,8 +55,13 @@ const check = (name, ok, detail = '') => {
 await fetch(`${APP}/__ctl/on`)
 await sleep(300)
 
-// 2. 页面上先正常进积分页（会话若已失效则重新登录）
-await ev(`location.hash = '#/app/points'; location.reload(); 'ok'`)
+// 2. 先清掉上一步（验收脚本结束时是管理员）的登录态，再以普通用户重新登录，
+//    否则会停留在管理员会话，积分页显示管理员自己的 0 分，正常态断言就失去意义。
+await ev(`location.hash = '#/'; 'ok'`)
+await sleep(1200)
+await ev(`(() => { localStorage.clear(); sessionStorage.clear(); return 'ok' })()`)
+// 注意：只改 hash 不会重载页面，内存里的管理员 token 还在；必须真 reload 才能清掉会话。
+await ev(`location.hash = '#/login'; location.reload(); 'ok'`)
 await sleep(6000)
 let loggedIn = await ev(`location.hash.startsWith('#/app')`)
 if (!loggedIn) {
@@ -72,9 +77,9 @@ if (!loggedIn) {
     return 'ok'
   })()`)
   await sleep(3000)
-  await ev(`location.hash = '#/app/points'; 'ok'`)
-  await sleep(3500)
 }
+await ev(`location.hash = '#/app/points'; 'ok'`)
+await sleep(3500)
 const okBody = await ev(`document.body.innerText.replace(/\\s+/g, ' ').slice(0, 200)`)
 check('先确认积分页在正常态可用', /积分账户/.test(okBody) && !/失败|不可用/.test(okBody), okBody.slice(0, 100))
 await shot('10-points-normal-before-failure.png')

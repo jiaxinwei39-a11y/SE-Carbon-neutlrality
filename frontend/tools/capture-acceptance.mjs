@@ -191,14 +191,21 @@ await shot('03-redeem-confirm-real.png')
 const confirm = await evaluate(`__t.click('确认兑换', '.modal.on')`)
 await sleep(2500)
 const toastText = await evaluate(`__t.txt('.toast')`)
-check('确认后兑换成功并给出订单号', /兑换成功/.test(toastText), toastText)
+const orderId = /（?([A-Z]{2}\d{12,})/.exec(toastText)?.[1] || (await evaluate(`document.body.innerText`)).match(/RO\d{12,}/)?.[0] || ''
+check('确认后兑换成功并给出订单号', /兑换成功/.test(toastText) && /^RO\d{12,}$/.test(orderId), `${toastText} | orderId=${orderId}`)
 await shot('04-redeem-success-real.png')
 
-// 我的订单里能看到这笔单
+// 我的订单里能看到"这一笔"（按订单号精确匹配，不拿第一行凑数）
 await goto('#/app/orders', 1800)
-const orderRows = await evaluate(`__t.all('tbody tr').length`)
-const firstOrder = await evaluate(`__t.txt('tbody tr')`)
-check('我的订单出现新订单', orderRows >= 1, `rows=${orderRows} 首行=${firstOrder.replace(/\\s+/g, ' ').slice(0, 60)}`)
+const userRow = await evaluate(`(() => {
+  const row = __t.all('tbody tr').find(r => r.innerText.includes(${JSON.stringify(orderId)}))
+  return row ? row.innerText.replace(/\\s+/g, ' ') : 'NOT_FOUND'
+})()`)
+check(
+  '我的订单能按订单号找到这一笔（数量 2 / 120 分 / 待发放）',
+  userRow !== 'NOT_FOUND' && /\b2\b/.test(userRow) && /120/.test(userRow) && /待发放/.test(userRow),
+  userRow.slice(0, 100),
+)
 await shot('05-user-orders-real.png')
 
 console.log('=== B. 管理员「确认发放」点击（真实后端）===')
@@ -209,15 +216,31 @@ const adminRows = await evaluate(`__t.all('tbody tr').length`)
 check('订单管理列表有数据', adminRows >= 1, `rows=${adminRows}`)
 await shot('06-admin-orders-real.png')
 
+// 只点"本次生成的这一单"，并核对抽屉里的订单号/数量/单价快照/合计
 const openedDrawer = await evaluate(`(() => {
-  const row = __t.all('tbody tr').find(r => /待发放/.test(r.innerText)) || __t.all('tbody tr')[0]
-  if (!row) return 'NO_ROW'
+  const row = __t.all('tbody tr').find(r => r.innerText.includes(${JSON.stringify(orderId)}))
+  if (!row) return 'NOT_FOUND'
   row.click()
   return 'ok'
 })()`)
-await sleep(1400)
-const drawerText = await evaluate(`__t.txt('.drawer.on')`)
-check('打开订单详情抽屉', openedDrawer === 'ok' && drawerText.length > 0, drawerText.split('\\n').slice(0, 3).join(' / '))
+await sleep(600)
+// 抽屉内容是异步取的：等到出现订单号再断言，避免截到空壳
+let drawerText = ''
+for (let i = 0; i < 16; i++) {
+  await sleep(400)
+  drawerText = await evaluate(`__t.txt('.drawer.on')`)
+  if (drawerText.includes(orderId) && drawerText.length > 30) break
+}
+const drawerFlat = drawerText.replace(/\\s+/g, ' ')
+check(
+  '抽屉打开的是同一张订单，且数量/单价快照/合计一致',
+  openedDrawer === 'ok' &&
+    drawerText.includes(orderId) &&
+    /数量\s*2/.test(drawerFlat) &&
+    /单价快照\s*60\s*分/.test(drawerFlat) &&
+    /合计积分\s*120\s*分/.test(drawerFlat),
+  drawerFlat.slice(0, 160),
+)
 await shot('07-admin-order-drawer-real.png')
 
 const clickFulfill = await evaluate(`__t.click('确认发放', '.drawer.on')`)
@@ -229,17 +252,29 @@ await shot('08-admin-fulfill-confirm-real.png')
 const doFulfill = await evaluate(`__t.click('确认发放', '.modal.on')`)
 await sleep(2200)
 const afterToast = await evaluate(`__t.txt('.toast')`)
-const afterDrawer = await evaluate(`__t.txt('.drawer.on')`)
-check('点击发放后状态变为已完成', /已发放/.test(afterToast) && /已完成/.test(afterDrawer), `${afterToast} | 抽屉含已完成=${/已完成/.test(afterDrawer)}`)
+let afterDrawer = ''
+for (let i = 0; i < 10; i++) {
+  afterDrawer = await evaluate(`__t.txt('.drawer.on')`)
+  if (/已完成/.test(afterDrawer)) break
+  await sleep(400)
+}
+const afterFlat = afterDrawer.replace(/\\s+/g, ' ')
+check(
+  '点击发放后同一张订单状态变为已完成（订单号/数量/合计未变）',
+  /已发放/.test(afterToast) &&
+    afterDrawer.includes(orderId) &&
+    /已完成/.test(afterFlat) &&
+    /数量\s*2/.test(afterFlat) &&
+    /合计积分\s*120\s*分/.test(afterFlat),
+  `${afterToast} | 已完成=${/已完成/.test(afterFlat)} 订单号一致=${afterDrawer.includes(orderId)}`,
+)
 await shot('09-admin-fulfilled-real.png')
 
-console.log('=== C. 失败态 + 重试（真实后端停掉后）===')
-writeFileSync(`${OUT}/.need-backend-down`, 'marker')
-console.log('  ⏸  等待外部把后端停掉后继续（见下一步调用）')
+console.log('=== 结果 ===')
 for (const r of results) if (!r.ok) console.log('FAILED:', r.name)
 const failed = results.filter((r) => !r.ok).length
 console.log(`结果：${results.length - failed}/${results.length} 通过`)
 if (runtimeErrors.length) console.log('页面异常:', runtimeErrors.slice(0, 3))
-writeFileSync(`${OUT}/summary.json`, JSON.stringify({ results, runtimeErrors }, null, 2))
+writeFileSync(`${OUT}/summary.json`, JSON.stringify({ orderId, results, runtimeErrors }, null, 2))
 ws.close()
 process.exit(failed ? 1 : 0)

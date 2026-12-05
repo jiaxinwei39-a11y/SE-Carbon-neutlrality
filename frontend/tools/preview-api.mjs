@@ -48,8 +48,10 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname.startsWith('/api/')) {
     if (!backendUp) {
-      res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' })
-      res.end('Bad Gateway')
+      // 故意和"上游连不上"同形状：JSON + code=-1 + 开发者字符串。
+      // 前端不能用"有没有 message"判断该不该展示，否则这里就会把原始错误透给用户。
+      res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify({ code: -1, message: 'proxy failed: connect ECONNREFUSED 127.0.0.1:8082', data: null }))
       return
     }
     const target = API + url.pathname + url.search
