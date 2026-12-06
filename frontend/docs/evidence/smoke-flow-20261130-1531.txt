@@ -2,7 +2,7 @@
 后端地址：http://10.111.127.178:8082/api
 
 === A. 准备账号（注册 → 攒积分）===
-    [POST /auth/register → 200] {"code":0,"message":"ok","data":{"token":"Ahui7UrXgzebeXWtHAsS5UvmlvLlMaW9OspSNL14lnE","user":{"id":"U1DC3A082","nickname":"联调兑换","phone":"13900882289","role":"USER","avatarText":"联","points":0}}}
+    [POST /auth/register → 200] {"code":0,"message":"ok","data":{"token":"<REDACTED-TOKEN>","user":{"id":"U1DC3A082","nickname":"联调兑换","phone":"13900882289","role":"USER","avatarText":"联","points":0}}}
   ✓ 注册成功  → phone=13900882289
     [POST /trips → 200] {"code":0,"message":"ok","data":{"tripId":"TR202611301531199947628","mode":"BUS","distanceKm":20,"reductionKg":3,"awardedPoints":30,"status":"POINTED","startTime":"2026-11-30T06:31:22.760Z","endTime":"2026-11-30T07:01:22.761Z","startPlace":"联调起点","endPlace":"联调终点","createdAt":"2026-11-30T07:31:19.995Z","baseFactor":0.2…
     [POST /trips → 200] {"code":0,"message":"ok","data":{"tripId":"TR202611301531201618817","mode":"BUS","distanceKm":20,"reductionKg":3,"awardedPoints":30,"status":"POINTED","startTime":"2026-11-30T06:31:23.121Z","endTime":"2026-11-30T07:01:23.121Z","startPlace":"联调起点","endPlace":"联调终点","createdAt":"2026-11-30T07:31:20.163Z","baseFactor":0.2…
@@ -27,7 +27,7 @@
   ✓ 订单列表能看到这一单  → total=1
 
 === C. 管理员履约（③ 再次 fulfill 期望 409/40903）===
-    [POST /auth/login → 200] {"code":0,"message":"ok","data":{"token":"QzOsnLWTfiXHZ5vpYzdv4RwkXrRrv2YjN8kQbY-F-58","user":{"id":"U004","nickname":"系统管理员","phone":null,"role":"ADMIN","avatarText":"管","points":0}}}
+    [POST /auth/login → 200] {"code":0,"message":"ok","data":{"token":"<REDACTED-TOKEN>","user":{"id":"U004","nickname":"系统管理员","phone":null,"role":"ADMIN","avatarText":"管","points":0}}}
   ✓ 管理员登录成功  → role=ADMIN
     [GET /admin/orders?page=1&size=50 → 200] {"code":0,"message":"ok","data":{"items":[{"orderId":"RO202611301531209142383","productId":"P006","productName":"有机咖啡券","productIcon":"☕","quantity":1,"unitPoints":60,"totalPoints":60,"status":"CREATED","createdAt":"2026-11-30T07:31:20.915Z","cancelReason":null},{"orderId":"RO202611301530487526270","productId":"P006","…
   ✓ 管理端能看到这一单  → total=2

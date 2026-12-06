@@ -2,7 +2,7 @@
 后端地址：http://10.111.127.178:8082/api
 
 === A. 准备账号（注册 → 攒积分）===
-    [POST /auth/register → 200] {"code":0,"message":"ok","data":{"token":"gV0uVo6h_5jdT855LmE-JzQz67n31gL1SKvfbET6DfE","user":{"id":"UE151F716","nickname":"联调兑换","phone":"13900851313","role":"USER","avatarText":"联","points":0}}}
+    [POST /auth/register → 200] {"code":0,"message":"ok","data":{"token":"<REDACTED-TOKEN>","user":{"id":"UE151F716","nickname":"联调兑换","phone":"13900851313","role":"USER","avatarText":"联","points":0}}}
   ✓ 注册成功  → phone=13900851313
     [POST /trips → 200] {"code":0,"message":"ok","data":{"tripId":"TR202611301530485859777","mode":"BUS","distanceKm":20,"reductionKg":3,"awardedPoints":30,"status":"POINTED","startTime":"2026-11-30T06:30:51.627Z","endTime":"2026-11-30T07:00:51.628Z","startPlace":"联调起点","endPlace":"联调终点","createdAt":"2026-11-30T07:30:48.587Z","baseFactor":0.2…
     [POST /trips → 200] {"code":0,"message":"ok","data":{"tripId":"TR202611301530486084084","mode":"BUS","distanceKm":20,"reductionKg":3,"awardedPoints":30,"status":"POINTED","startTime":"2026-11-30T06:30:51.662Z","endTime":"2026-11-30T07:00:51.662Z","startPlace":"联调起点","endPlace":"联调终点","createdAt":"2026-11-30T07:30:48.610Z","baseFactor":0.2…

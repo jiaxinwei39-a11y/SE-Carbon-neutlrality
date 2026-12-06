@@ -82,8 +82,8 @@
       "ok": true
     },
     {
-      "step": "会话失效",
-      "input": "伪造 token 访问账户",
+      "step": "无效令牌拒绝（接口层）",
+      "input": "无效令牌访问账户",
       "expected": "401 + 40100",
       "actual": "401 + 40100",
       "ok": true

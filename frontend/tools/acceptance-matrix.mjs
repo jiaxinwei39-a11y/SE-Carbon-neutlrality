@@ -116,9 +116,9 @@ const otherToken = other.data?.token
 const cross = await call('GET', `/trips/${tripId}`, { token: otherToken })
 record('跨用户隔离', 'B 账号读 A 的行程', '404 + 40401', `${cross.status} + ${cross.code}`, cross.status === 404 && cross.code === 40401)
 
-// 11. 会话失效：伪造 token
+// 11. 无效令牌拒绝（与"页面跳登录"的导航证据分开取证）
 const bad = await call('GET', '/points/account', { token: 'expired-token-for-acceptance' })
-record('会话失效', '伪造 token 访问账户', '401 + 40100', `${bad.status} + ${bad.code}`, bad.status === 401 && bad.code === 40100)
+record('无效令牌拒绝（接口层）', '无效令牌访问账户', '401 + 40100', `${bad.status} + ${bad.code}`, bad.status === 401 && bad.code === 40100)
 
 // 12. 攒够积分（4×20km = 120 分，总计 135）
 for (let i = 0; i < 4; i++) {
