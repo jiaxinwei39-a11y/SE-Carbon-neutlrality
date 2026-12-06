@@ -16,6 +16,7 @@
 | D-05 | **`TripStatus` 保留三态**，语义定死（见 §6） | 后端只写 `POINTED` |
 | D-06 | **`icon` 定 `varchar(255)` 字符串**，值先用 emoji，将来可换 URL；不能定 enum 或短 char | 已迁移 **V3 + V4**（商品表 `t_product.icon` 与订单快照 `t_redemption_order.product_icon` 都放宽为 255） |
 | D-08 | **改名/改图文只影响之后的兑换**：订单保存 `productName/productIcon/unitPoints` 快照，历史订单继续显示旧值；订单用 `productId` 关联商品，不靠名字 | 已实现（前端契约 §3.16 同步） |
+| D-10 | **#17 新增三个接口**：`PATCH /auth/me`（只改昵称）、`POST /admin/users/{userId}/status`（启停，必填 reason）、`GET /admin/stats?from=&to=`（区间统计，仅已履约订单入商户汇总，未实现项在 notImplemented 标注） | 已实现 |
 | D-07 | 对账差异项的 `objectType` 扩展出 **`ACCOUNT`**（账户级差异） | 已实现，待前端放宽 TS 类型 |
 
 ## 2. 后端实现状态：前端清单 22 个接口全部有实现

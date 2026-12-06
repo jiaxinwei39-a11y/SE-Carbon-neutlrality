@@ -78,6 +78,18 @@ public class AuthService {
         return issueToken(created);
     }
 
+    /** #17：修改本人昵称（角色/账号/手机号不可改） */
+    @Transactional
+    public AuthDto.UserVo updateProfile(LoginUser loginUser, String nickname) {
+        String value = nickname == null ? "" : nickname.trim();
+        if (value.isEmpty() || value.codePointCount(0, value.length()) > 20) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "昵称须为 1-20 个字符");
+        }
+        String avatar = value.substring(0, value.offsetByCodePoints(0, 1));
+        users.updateProfile(loginUser.id(), value, avatar);
+        return currentUser(loginUser);
+    }
+
     public AuthDto.UserVo currentUser(LoginUser loginUser) {
         UserRepository.UserRow user = users.findById(loginUser.id())
                 .orElseThrow(() -> new Api.BizException(Api.Codes.UNAUTHORIZED, 401, "登录已过期，请重新登录"));
@@ -100,7 +112,7 @@ public class AuthService {
     private AuthDto.UserVo toVo(UserRepository.UserRow user) {
         long points = users.balanceOf(user.id());
         return new AuthDto.UserVo(user.userId(), user.nickname(), user.phone(), user.role(),
-                user.avatarText(), points);
+                user.avatarText(), points, user.status());
     }
 
     private Api.BizException badCredentials() {

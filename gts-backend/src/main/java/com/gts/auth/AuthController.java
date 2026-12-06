@@ -36,6 +36,12 @@ public class AuthController {
         return Api.Result.ok(authService.currentUser(LoginUser.require()));
     }
 
+    /** #17：修改本人资料（仅昵称） */
+    @org.springframework.web.bind.annotation.PatchMapping("/me")
+    public Api.Result<AuthDto.UserVo> updateMe(@Valid @RequestBody AuthDto.ProfileUpdateRequest req) {
+        return Api.Result.ok(authService.updateProfile(LoginUser.require(), req.nickname()));
+    }
+
     @PostMapping("/logout")
     public Api.Result<Void> logout(HttpServletRequest request) {
         authService.logout(bearer(request));

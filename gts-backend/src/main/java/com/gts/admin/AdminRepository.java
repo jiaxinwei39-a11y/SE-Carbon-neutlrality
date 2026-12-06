@@ -142,16 +142,18 @@ public class AdminRepository {
     /* ---------------- 用户（#17 只读部分，先满足管理端列表） ---------------- */
 
     public record AdminUserRow(
-            String userId, String nickname, String phone, String role, String avatarText, long points) {
+            String userId, String nickname, String phone, String role, String avatarText, long points,
+            String status) {
     }
 
     private static final RowMapper<AdminUserRow> USER_ROW = (rs, i) -> new AdminUserRow(
             rs.getString("user_id"), rs.getString("nickname"), rs.getString("phone"),
-            rs.getString("role"), rs.getString("avatar_text"), rs.getLong("balance"));
+            rs.getString("role"), rs.getString("avatar_text"), rs.getLong("balance"),
+            rs.getString("status"));
 
     public List<AdminUserRow> listUsers(int page, int size) {
         return jdbc.query("""
-                SELECT u.user_id, u.nickname, u.phone, u.role, u.avatar_text, a.balance
+                SELECT u.user_id, u.nickname, u.phone, u.role, u.avatar_text, a.balance, u.status
                 FROM t_user u JOIN t_point_account a ON a.user_id = u.id
                 ORDER BY u.id LIMIT ? OFFSET ?
                 """, USER_ROW, size, (page - 1) * size);
@@ -160,6 +162,77 @@ public class AdminRepository {
     public long countUsers() {
         Long n = jdbc.queryForObject("SELECT COUNT(*) FROM t_user", Long.class);
         return n == null ? 0 : n;
+    }
+
+    /* ---------------- 用户启停（#17） ---------------- */
+
+    public record AdminUserStatusRow(long id, String userId, String nickname, String phone,
+                                     String role, String status, String avatarText, long points) {
+    }
+
+    public java.util.Optional<AdminUserStatusRow> findUserForUpdate(String userId) {
+        List<AdminUserStatusRow> rows = jdbc.query("""
+                SELECT u.id, u.user_id, u.nickname, u.phone, u.role, u.status, u.avatar_text, a.balance
+                FROM t_user u JOIN t_point_account a ON a.user_id = u.id
+                WHERE u.user_id = ? FOR UPDATE
+                """, (rs, i) -> new AdminUserStatusRow(
+                rs.getLong("id"), rs.getString("user_id"), rs.getString("nickname"),
+                rs.getString("phone"), rs.getString("role"), rs.getString("status"),
+                rs.getString("avatar_text"), rs.getLong("balance")), userId);
+        return rows.stream().findFirst();
+    }
+
+    public void updateUserStatus(long id, String status) {
+        jdbc.update("UPDATE t_user SET status = ? WHERE id = ?", status, id);
+    }
+
+    /* ---------------- 运营统计区间聚合（#17） ---------------- */
+
+    public long countUsersByStatus(String status) {
+        Long n = jdbc.queryForObject("SELECT COUNT(*) FROM t_user WHERE status = ?", Long.class, status);
+        return n == null ? 0 : n;
+    }
+
+    public long countTripsBetween(LocalDateTime from, LocalDateTime to) {
+        Long n = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM t_trip WHERE created_at >= ? AND created_at < ?", Long.class, from, to);
+        return n == null ? 0 : n;
+    }
+
+    public BigDecimal sumReductionBetween(LocalDateTime from, LocalDateTime to) {
+        BigDecimal v = jdbc.queryForObject(
+                "SELECT COALESCE(SUM(reduction_kg), 0) FROM t_trip WHERE created_at >= ? AND created_at < ?",
+                BigDecimal.class, from, to);
+        return v == null ? BigDecimal.ZERO : v;
+    }
+
+    /** 流水金额合计：SPEND 在库里是负数，返回正数更直观 */
+    public long sumLedgerBetween(String type, LocalDateTime from, LocalDateTime to) {
+        Long v = jdbc.queryForObject(
+                "SELECT COALESCE(SUM(ABS(amount)), 0) FROM t_point_ledger WHERE type = ? AND created_at >= ? AND created_at < ?",
+                Long.class, type, from, to);
+        return v == null ? 0 : v;
+    }
+
+    public long countOrdersByStatus(String status, LocalDateTime from, LocalDateTime to) {
+        Long n = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM t_redemption_order WHERE status = ? AND created_at >= ? AND created_at < ?",
+                Long.class, status, from, to);
+        return n == null ? 0 : n;
+    }
+
+    /** 商户汇总：只统计已履约订单，按订单快照里的商品名分组 */
+    public List<AdminDto.ProductStatVo> topFulfilledProducts(LocalDateTime from, LocalDateTime to, int limit) {
+        return jdbc.query("""
+                SELECT product_id, product_name, SUM(quantity) AS qty, SUM(total_points) AS pts
+                FROM t_redemption_order
+                WHERE status = 'FULFILLED' AND created_at >= ? AND created_at < ?
+                GROUP BY product_id, product_name
+                ORDER BY pts DESC
+                LIMIT ?
+                """, (rs, i) -> new AdminDto.ProductStatVo(
+                rs.getString("product_id"), rs.getString("product_name"),
+                rs.getLong("qty"), rs.getLong("pts")), from, to, limit);
     }
 
     /* ---------------- 概览统计（只读聚合） ---------------- */

@@ -298,9 +298,92 @@ public class AdminService {
         int s = size < 1 ? 10 : Math.min(size, 100);
         List<com.gts.auth.AuthDto.UserVo> items = admin.listUsers(p, s).stream()
                 .map(u -> new com.gts.auth.AuthDto.UserVo(
-                        u.userId(), u.nickname(), u.phone(), u.role(), u.avatarText(), u.points()))
+                        u.userId(), u.nickname(), u.phone(), u.role(), u.avatarText(), u.points(), u.status()))
                 .toList();
         return new Api.Page<>(items, admin.countUsers(), p, s);
+    }
+
+    /**
+     * #17：启用/停用普通用户。
+     * 停用后无需删会话：SessionRepository.findValid 带有 u.status='ENABLED' 过滤，
+     * 旧 token 下一次请求即被 401 拒绝。
+     */
+    public com.gts.auth.AuthDto.UserVo updateUserStatus(LoginUser adminUser, String userId,
+                                                        String status, String reason) {
+        final String target = status == null ? "" : status.trim().toUpperCase();
+        if (!java.util.Set.of("ENABLED", "DISABLED").contains(target)) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "状态只能是 ENABLED 或 DISABLED");
+        }
+        final String rsn = reason == null ? "" : reason.trim();
+        if (rsn.isEmpty()) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "请填写变更原因");
+        }
+        if (rsn.codePointCount(0, rsn.length()) > 255) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "变更原因最多 255 个字符");
+        }
+        return tx.execute(st -> {
+            AdminRepository.AdminUserStatusRow before = admin.findUserForUpdate(userId)
+                    .orElseThrow(() -> new Api.BizException(Api.Codes.USER_NOT_FOUND, 404, "用户不存在"));
+            if ("ADMIN".equals(before.role())) {
+                throw new Api.BizException(Api.Codes.FORBIDDEN, 403, "管理员账户不能停用");
+            }
+            if (before.id() == adminUser.id()) {
+                throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "不能修改自己的账户状态");
+            }
+            admin.updateUserStatus(before.id(), target);
+            audit.record("USER_STATUS", userId, "UPDATE",
+                    "{\"status\":\"" + before.status() + "\"}",
+                    "{\"status\":\"" + target + "\"}", adminUser.id(), rsn);
+            return new com.gts.auth.AuthDto.UserVo(before.userId(), before.nickname(), before.phone(),
+                    before.role(), before.avatarText(), before.points(), target);
+        });
+    }
+
+    /**
+     * #17：运营统计（只读聚合，区间左闭右开）。
+     * 商户汇总只统计已履约订单的积分口径，不形成现金结算；未实现项在 notImplemented 里标注。
+     */
+    public AdminDto.AdminStatsVo stats(String fromText, String toText) {
+        java.time.LocalDateTime to = parseBoundary(toText,
+                java.time.LocalDateTime.now(com.gts.common.TimeUtil.ZONE), true);
+        java.time.LocalDateTime from = parseBoundary(fromText, to.minusDays(30), false);
+        if (!from.isBefore(to)) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "开始时间必须早于结束时间");
+        }
+        return new AdminDto.AdminStatsVo(
+                from.toLocalDate().toString(),
+                to.minusNanos(1).toLocalDate().toString(),
+                admin.countUsers(),
+                admin.countUsersByStatus("ENABLED"),
+                admin.countUsersByStatus("DISABLED"),
+                admin.countTripsBetween(from, to),
+                admin.sumReductionBetween(from, to),
+                admin.sumLedgerBetween("EARN", from, to),
+                admin.countOrdersByStatus("CREATED", from, to),
+                admin.countOrdersByStatus("FULFILLED", from, to),
+                admin.countOrdersByStatus("CANCELLED", from, to),
+                admin.sumLedgerBetween("SPEND", from, to),
+                admin.sumLedgerBetween("REVERSE", from, to),
+                admin.topFulfilledProducts(from, to, 5),
+                List.of("现金结算未实现：商户汇总只按积分口径统计已履约订单，不产生结算单",
+                        "商户分账与报表导出未实现"));
+    }
+
+    private static java.time.LocalDateTime parseBoundary(String text, java.time.LocalDateTime fallback,
+                                                         boolean exclusiveEnd) {
+        if (text == null || text.isBlank()) {
+            return fallback;
+        }
+        String v = text.trim();
+        try {
+            if (v.length() == 10) {
+                java.time.LocalDate d = java.time.LocalDate.parse(v);
+                return exclusiveEnd ? d.plusDays(1).atStartOfDay() : d.atStartOfDay();
+            }
+            return com.gts.common.TimeUtil.parseIso(v);
+        } catch (RuntimeException e) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "时间格式应为 yyyy-MM-dd 或 ISO 时间");
+        }
     }
 
     /** 管理端概览（只读聚合）。完整的运营统计属 #17，这里先保证页面可用 */

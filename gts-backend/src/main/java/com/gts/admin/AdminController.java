@@ -107,6 +107,23 @@ public class AdminController {
         return Api.Result.ok(adminService.listUsers(page, size));
     }
 
+    /** #17：启用/停用普通用户 */
+    @PostMapping("/users/{userId}/status")
+    public Api.Result<com.gts.auth.AuthDto.UserVo> changeUserStatus(
+            @PathVariable String userId,
+            @Valid @RequestBody AdminDto.UserStatusRequest req) {
+        requireAdmin();
+        return Api.Result.ok(adminService.updateUserStatus(operator(), userId, req.status(), req.reason()));
+    }
+
+    /** #17：运营统计（区间可选，默认最近 30 天） */
+    @GetMapping("/stats")
+    public Api.Result<AdminDto.AdminStatsVo> stats(@RequestParam(required = false) String from,
+                                                   @RequestParam(required = false) String to) {
+        requireAdmin();
+        return Api.Result.ok(adminService.stats(from, to));
+    }
+
     /** 数据概览（只读聚合） */
     @GetMapping("/dashboard")
     public Api.Result<AdminDto.DashboardVo> dashboard() {

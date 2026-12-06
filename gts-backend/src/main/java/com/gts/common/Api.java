@@ -72,6 +72,7 @@ public final class Api {
         public static final int TRIP_NOT_FOUND = 40401;
         public static final int PRODUCT_NOT_FOUND = 40402;
         public static final int ORDER_NOT_FOUND = 40403;
+        public static final int USER_NOT_FOUND = 40404;
         public static final int ENDPOINT_NOT_FOUND = 40400;
         public static final int IDEMPOTENCY_CONFLICT = 40904;
         public static final int NO_CARBON_RULE = 40905;

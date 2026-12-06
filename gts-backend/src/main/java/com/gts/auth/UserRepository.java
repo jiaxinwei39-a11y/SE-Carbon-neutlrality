@@ -83,6 +83,12 @@ public class UserRepository {
                 """, userId);
     }
 
+    /** #17：只更新昵称与头像文字，不碰账号/手机号/角色 */
+    public void updateProfile(long id, String nickname, String avatarText) {
+        jdbc.update("UPDATE t_user SET nickname = ?, avatar_text = ? WHERE id = ?",
+                nickname, avatarText, id);
+    }
+
     public long balanceOf(long userId) {
         Long b = jdbc.queryForObject("SELECT balance FROM t_point_account WHERE user_id = ?", Long.class, userId);
         return b == null ? 0L : b;

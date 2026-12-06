@@ -54,6 +54,38 @@ public final class AdminDto {
             String description) {
     }
 
+    /** #17：用户启停（管理员） */
+    public record UserStatusRequest(
+            @NotBlank(message = "请选择状态")
+            @Pattern(regexp = "ENABLED|DISABLED", message = "状态只能是 ENABLED 或 DISABLED") String status,
+            @NotBlank(message = "请填写变更原因") String reason) {
+    }
+
+    /**
+     * #17：运营统计（只读聚合）。
+     * 商户汇总只统计**已履约订单**的积分口径，不形成现金结算；未实现项在 notImplemented 里如实标注。
+     */
+    public record AdminStatsVo(
+            String from,
+            String to,
+            long userCount,
+            long enabledUserCount,
+            long disabledUserCount,
+            long tripCount,
+            BigDecimal totalReductionKg,
+            long pointsIssued,
+            long orderCreated,
+            long orderFulfilled,
+            long orderCancelled,
+            long pointsSpent,
+            long pointsRefunded,
+            List<ProductStatVo> topProducts,
+            List<String> notImplemented) {
+    }
+
+    public record ProductStatVo(String productId, String productName, long quantity, long points) {
+    }
+
     /** 与前端 DashboardData 一致 */
     public record DashboardVo(
             long userCount,

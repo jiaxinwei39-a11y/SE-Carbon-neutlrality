@@ -33,7 +33,14 @@ public final class AuthDto {
             String phone,
             String role,
             String avatarText,
-            long points) {
+            long points,
+            String status) {
+    }
+
+    /** #17：本人只能改昵称；账号、手机号、角色不可由本人修改 */
+    public record ProfileUpdateRequest(
+            @NotBlank(message = "请填写昵称")
+            @jakarta.validation.constraints.Size(max = 20, message = "昵称最长 20 个字") String nickname) {
     }
 
     /** 登录/注册都返回 { token, user }，前端少发一次 /auth/me */
