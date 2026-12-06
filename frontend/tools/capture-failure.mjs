@@ -76,9 +76,20 @@ const pokeRequest = async () => {
   })()`)
 }
 
-const assertFailureUi = (label, state) => {
+// 两类失败在前端是两条不同分支，文案必须能区分：
+//   网关/上游不可用（502）→ 「服务暂时不可用，请稍后重试」
+//   网络层拿不到响应（status===0）→ 「网络连接失败，请检查网络后重试」
+// 只查 /失败|稍后重试/ 会把 502 误判成断网（502 文案里也有“稍后重试”），所以这里按类断言"必须出现本类文案 + 不得出现另一类文案"。
+const EXPECT = {
+  gateway: '服务暂时不可用，请稍后重试',
+  network: '网络连接失败，请检查网络后重试',
+}
+
+const assertFailureUi = (label, state, kind) => {
   const t = state.text
-  check(`${label}：显示失败提示`, /失败|不可用|稍后重试/.test(t), t.slice(0, 90))
+  const other = kind === 'gateway' ? EXPECT.network : EXPECT.gateway
+  check(`${label}：显示本场景对应的明确文案「${EXPECT[kind]}」`, t.includes(EXPECT[kind]), t.includes(EXPECT[kind]) ? '命中' : t.slice(-90))
+  check(`${label}：不出现另一类失败的文案「${other}」`, !t.includes(other), t.includes(other) ? '出现了不该出现的文案' : '未出现')
   check(
     `${label}：提示是给人看的中文，不漏出原始错误`,
     !/proxy failed|fetch failed|Network Error|ECONNREFUSED|timeout of/i.test(t),
@@ -86,6 +97,29 @@ const assertFailureUi = (label, state) => {
   )
   check(`${label}：不能显示成"暂无数据"`, !/暂无数据|还没有记录/.test(t), `含暂无数据=${/暂无数据/.test(t)}`)
   check(`${label}：提供重试入口`, state.buttons.some((b) => /重试|重新加载/.test(b)), `按钮=${state.buttons.join('/')}`)
+}
+
+// 点"重新加载"：必须真的找到并点到按钮，不能因为"反正页面有余额"就算恢复。
+const clickRetry = async () =>
+  ev(`(() => {
+    const b = Array.from(document.querySelectorAll('button')).find(x => /重试|重新加载/.test(x.innerText))
+    if (!b) return 'NO_BUTTON'
+    if (b.disabled) return 'DISABLED'
+    b.click(); return 'ok'
+  })()`)
+
+// 等失败面板消失 + 表格真的渲染出行（流水重新加载成功才说明请求真的成功了）
+const waitForReloadedList = async (maxMs) => {
+  const t0 = Date.now()
+  let last = { panelGone: false, rows: 0, text: '' }
+  while (Date.now() - t0 < maxMs) {
+    const s = await pageState()
+    const rows = await ev(`document.querySelectorAll('.table tbody tr').length`)
+    last = { panelGone: !/网络连接失败|服务暂时不可用/.test(s.text), rows: Number(rows) || 0, text: s.text }
+    if (last.panelGone && last.rows > 0) return { ...last, elapsed: Date.now() - t0 }
+    await sleep(400)
+  }
+  return { ...last, elapsed: Date.now() - t0 }
 }
 
 // 每个场景开始前都要先回到"正常态"，否则上一场留下的失败文案会让人误判本场也失败了。
@@ -140,16 +174,16 @@ await ctl('off')
 await sleep(300)
 const p1 = await pokeRequest()
 await sleep(3500)
-assertFailureUi('502', await pageState())
+assertFailureUi('502', await pageState(), 'gateway')
 await shot('11-failure-state-real.png')
-const retried = await ev(`(() => {
-  const b = Array.from(document.querySelectorAll('button')).find(x => /重试|重新加载/.test(x.innerText))
-  if (!b) return 'NO_BUTTON'
-  b.click(); return 'ok'
-})()`)
+const retried = await clickRetry()
 await sleep(3500)
 const afterRetry = await pageState()
-check('502：重试仍失败时保持失败态（不假装成功）', retried === 'ok' && /失败|不可用|稍后重试/.test(afterRetry.text), `${retried} ${afterRetry.text.slice(0, 80)}`)
+check(
+  '502：重试后仍保持网关失败态（不假装成功）',
+  retried === 'ok' && afterRetry.text.includes(EXPECT.gateway),
+  `${retried} ${afterRetry.text.includes(EXPECT.gateway) ? '仍是服务暂时不可用' : afterRetry.text.slice(-80)}`,
+)
 await shot('12-retry-still-failing-real.png')
 
 // 轮询等失败面板出现，返回耗时（ms）——用来证明"超时"真的是超时，而不是上一场残留的文案。
@@ -174,18 +208,19 @@ const p2 = await pokeRequest()
 const f2 = await waitForFailurePanel(12000)
 const s2 = f2.state
 check('断网：失败面板在 8 秒内出现（不是等超时）', f2.elapsed < 8000, `耗时=${f2.elapsed}ms`)
-assertFailureUi('断网', s2)
-check('断网：提示与 502 区分开（网络连接失败）', /网络连接失败|网络/.test(s2.text) || /稍后重试/.test(s2.text), s2.text.slice(0, 90))
+assertFailureUi('断网', s2, 'network')
 await shot('13-failure-network-reset.png')
+// 恢复：必须真的点到重试、失败面板消失、流水重新渲染出行（余额本来就在，不能拿它当"恢复"的证据）
 await ctl('on')
-await sleep(500)
-await ev(`(() => {
-  const b = Array.from(document.querySelectorAll('button')).find(x => /重试|重新加载/.test(x.innerText))
-  b?.click(); return 'ok'
-})()`)
-await sleep(3000)
-const recovered = await pageState()
-check('恢复网络后点重试能拿到数据（失败态可恢复）', /可用积分/.test(recovered.text) && !/服务暂时不可用/.test(recovered.text), recovered.text.slice(0, 80))
+await sleep(400)
+const retry2 = await clickRetry()
+// 切回"全部"再验证：断网前点的是"消费"，而干净库里没有消费流水，0 行是合法的空态，
+// 不能拿它当"没恢复"。全部 tab 有 3 条 EARN 流水，能证明列表真的重新加载了。
+await ev(`(() => { const b = Array.from(document.querySelectorAll('button')).find(x => x.innerText === '全部'); b && b.click(); return 'ok' })()`)
+const reloaded = await waitForReloadedList(12000)
+check('断网恢复：重试按钮确实被点击', retry2 === 'ok', `${retry2}`)
+check('断网恢复：网络错误面板消失', reloaded.panelGone, `耗时=${reloaded.elapsed}ms`)
+check('断网恢复：流水请求成功、列表重新渲染出行', reloaded.rows > 0, `rows=${reloaded.rows}`)
 
 // ---------- 场景 3：请求超时（挂 22s 触发 15s 超时 → status === 0）----------
 await goHealthy('场景 3 前')
@@ -199,8 +234,7 @@ const f3 = await waitForFailurePanel(28000)
 const s3 = f3.state
 const axElapsed = Date.now() - t3
 check('超时：失败面板在 13~22 秒之间出现（说明是 15s 超时触发的）', axElapsed >= 13000 && axElapsed <= 22000, `从点 tab 起=${axElapsed}ms`)
-assertFailureUi('超时', s3)
-check('超时：提示是网络/超时语义，不是"暂无数据"', /网络|超时|稍后重试/.test(s3.text), s3.text.slice(0, 90))
+assertFailureUi('超时', s3, 'network')
 await shot('14-failure-timeout.png')
 await ctl('on')
 
