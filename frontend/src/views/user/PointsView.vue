@@ -20,6 +20,8 @@ const listLoading = ref(true)
 const err = ref('')
 
 async function loadAccount() {
+  // 重试时要先把上一次的错误清掉，否则失败面板会一直挂着（点"重新加载"看起来没反应）
+  err.value = ''
   try {
     account.value = await getPointsAccount()
   } catch (e) {
