@@ -51,6 +51,16 @@ public class RuleService {
         if (req.baseFactor().signum() < 0 || req.modeFactor().signum() < 0 || req.pointsRatio().signum() < 0) {
             throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "排放因子和积分系数不能为负");
         }
+        // 变更原因必填（规格 #13 / P10）：改动因子会改变所有后续核算，
+        // 必须能回答"谁在什么时候因为什么改了"，审计日志里要有据可查。
+        String reason = req.reason() == null ? "" : req.reason().trim();
+        if (reason.isEmpty()) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400,
+                    "请填写变更原因（会写入审计日志，供事后追溯）");
+        }
+        if (reason.codePointCount(0, reason.length()) > 100) {
+            throw new Api.BizException(Api.Codes.PARAM_INVALID, 400, "变更原因不超过 100 字");
+        }
         LocalDateTime from = TimeUtil.parseIso(req.effectiveFrom());
         LocalDateTime to = (req.effectiveTo() == null || req.effectiveTo().isBlank())
                 ? null : TimeUtil.parseIso(req.effectiveTo());
@@ -63,6 +73,8 @@ public class RuleService {
 
     private AdminDto.CarbonRuleVo createInTx(LoginUser operator, AdminDto.RuleCreateRequest req,
                                              String mode, LocalDateTime from, LocalDateTime to) {
+        // 变更原因已在 create() 里校验过非空且 ≤100 字，这里只取用
+        String reason = req.reason().trim();
         // 1) 先锁该方式的串行化闸门。
         //    追溯校验必须放在拿锁之后：如果先校验再等锁，请求可能在锁上等好几秒，
         //    等它真正执行时"未来"的起点已经变成过去（评审实测等待 9 秒后仍放行）。
@@ -110,7 +122,7 @@ public class RuleService {
             admin.closeRule(r.id(), from);
             audit.record("CARBON_RULE", r.ruleId(), "UPDATE",
                     "{\"effectiveTo\":null}", "{\"effectiveTo\":\"" + from + "\"}", operator.id(),
-                    "新版本生效，结束旧区间");
+                    "新版本生效，结束旧区间（变更原因：" + reason + "）");
         }
 
         String ruleId = "R-" + LocalDateTime.now(TimeUtil.ZONE).format(TS) + "-"
@@ -118,8 +130,7 @@ public class RuleService {
         admin.insertRule(ruleId, mode, req.baseFactor(), req.modeFactor(), req.pointsRatio(), from, to, ruleId);
 
         audit.record("CARBON_RULE", ruleId, "CREATE", null,
-                "{\"mode\":\"" + mode + "\",\"from\":\"" + from + "\"}", operator.id(),
-                "新增规则版本");
+                "{\"mode\":\"" + mode + "\",\"from\":\"" + from + "\"}", operator.id(), reason);
 
         // 返回刚插入的那条（按 rule_id 反查保证字段与实际库一致）
         return admin.listRules().stream()

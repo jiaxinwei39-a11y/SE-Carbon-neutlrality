@@ -67,6 +67,7 @@ const form = ref({
   modeFactor: 0.05 as number,
   pointsRatio: 10 as number,
   effectiveFrom: '',
+  reason: '',
 })
 
 /** 该方式当前生效的版本：新版本保存后它会被归档 */
@@ -96,6 +97,7 @@ function openCreate() {
     modeFactor: 0.05,
     pointsRatio: 10,
     effectiveFrom: defaultFrom(),
+    reason: '',
   }
   formErr.value = ''
   createOpen.value = true
@@ -116,6 +118,16 @@ async function submitCreate() {
     formErr.value = '积分比例必须是大于 0 的整数'
     return
   }
+  // 变更原因是规格里的必填项（#13）：规则影响所有后续核算，必须留下"为什么改"
+  const reason = f.reason.trim()
+  if (!reason) {
+    formErr.value = '请填写变更原因（会写入审计日志，供事后追溯）'
+    return
+  }
+  if (reason.length > 100) {
+    formErr.value = '变更原因不超过 100 字'
+    return
+  }
   saving.value = true
   formErr.value = ''
   try {
@@ -126,6 +138,7 @@ async function submitCreate() {
       pointsRatio: Number(f.pointsRatio),
       // 后端要 ISO 到秒：datetime-local 只给到分钟，这里补 :00
       effectiveFrom: f.effectiveFrom.length === 16 ? `${f.effectiveFrom}:00` : f.effectiveFrom,
+      reason,
     })
     createOpen.value = false
     toast(`已新增规则版本 ${created.ruleId}，旧版本自动归档`)
@@ -269,6 +282,18 @@ onMounted(load)
             <input id="rule-from" v-model="form.effectiveFrom" class="input" type="datetime-local" />
             <p class="hint">必须晚于当前时刻（规则不可追溯生效）；当天零点已是过去，会被拒绝</p>
           </div>
+        </div>
+
+        <div class="field">
+          <label for="rule-reason">变更原因<span class="req">*</span></label>
+          <input
+            id="rule-reason"
+            v-model="form.reason"
+            class="input"
+            maxlength="100"
+            placeholder="例：按产品口径把地铁方式因子从 0.04 调整为 0.03"
+          />
+          <p class="hint">必填，写入审计日志（t_audit_log.reason）供事后追溯；不超过 100 字</p>
         </div>
 
         <div class="notice" style="margin: 0">

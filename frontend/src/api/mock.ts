@@ -115,6 +115,17 @@ const tripIdByClientId = new Map<string, string>()
 /** 幂等表：兑换 requestId（Idempotency-Key）→ orderId。防止连点/重试重复扣分 */
 const orderIdByRequestKey = new Map<string, string>()
 
+/** 审计日志（对应后端 t_audit_log）：目前只记录规则发布，供"变更原因可查"的验收断言 */
+interface AuditEntry {
+  id: string
+  objectType: 'CARBON_RULE'
+  objectId: string
+  action: 'CREATE'
+  reason: string
+  createdAt: string
+}
+const auditLog: AuditEntry[] = []
+
 /* -------------------------------------------------- 持久化：退出重登 / 刷新都不丢数据
  *
  * 评审 #38 的要求：演示账号产生的数据，在「退出再登录」和「刷新页面」之后必须还在。
@@ -1121,6 +1132,10 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
   if (url === '/admin/rules' && method === 'GET') {
     return ok(state.rules) as unknown as T
   }
+  // 验收用：规则发布的审计留痕（对应后端 t_audit_log），证明"变更原因可查"
+  if (url === '/_debug/audit' && method === 'GET') {
+    return ok(auditLog.slice()) as unknown as T
+  }
   if (url === '/admin/products' && method === 'GET') {
     return ok(paginate(state.products, req.query)) as unknown as T
   }
@@ -1329,6 +1344,7 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
       modeFactor?: number
       pointsRatio?: number
       effectiveFrom?: string
+      reason?: string
       version?: string
     }
     const modes: TripMode[] = ['BUS', 'SUBWAY', 'BIKE', 'WALK']
@@ -1358,6 +1374,11 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
     if (new Date(effectiveFrom).getTime() <= Date.now()) {
       throw new ApiError('规则不能追溯生效：生效时间必须不早于当前时间', 40909, 409)
     }
+    // 变更原因必填（规格 #13）：规则影响所有后续核算，必须留下"为什么改"；
+    // 后端落到 t_audit_log.reason，Mock 同样校验，避免前端在 Mock 上"看起来通过"。
+    const reason = (body.reason ?? '').trim()
+    if (!reason) throw new ApiError('请填写变更原因（会写入审计日志，供事后追溯）', 40000, 400)
+    if (reason.length > 100) throw new ApiError('变更原因不超过 100 字', 40000, 400)
     // 区间用半开区间 [from, effectiveTo) 判重叠，不能只比"日期是否相等"：
     // 已有一条 12-30 起的版本时，再插一条 12-10 起的，会把未来版本覆盖掉 → 40907。
     // 已有版本起点更早、且还没结束的，允许被新版本收口（写 effectiveTo = 新起点）。
@@ -1395,8 +1416,18 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
       pointsRatio: Number(body.pointsRatio),
       effectiveFrom,
       status: 'ACTIVE',
+      changeReason: reason,
     }
     state.rules.unshift(rule)
+    // 审计留痕：对应后端 t_audit_log(CARBON_RULE, CREATE, reason)
+    auditLog.unshift({
+      id: `AUD-${Date.now().toString(36)}`,
+      objectType: 'CARBON_RULE',
+      objectId: rule.ruleId,
+      action: 'CREATE',
+      reason,
+      createdAt: new Date().toISOString(),
+    })
     return ok({ ...rule }) as unknown as T
   }
 

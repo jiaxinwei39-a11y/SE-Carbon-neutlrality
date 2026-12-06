@@ -1,0 +1,18 @@
+*************************** 1. row ***************************
+  biz_type: CARBON_RULE
+    biz_id: R-20261206144114059-599-WALK
+    action: CREATE
+    reason: P10 验收：把步行方式因子调到 0.01（mxbh3jnl）
+created_at: 2026-12-06 14:41:14.060
+*************************** 2. row ***************************
+  biz_type: CARBON_RULE
+    biz_id: R-20261206143803451-761-WALK
+    action: UPDATE
+    reason: 新版本生效，结束旧区间（变更原因：P10 验收：把步行方式因子调到 0.01（mxbh3jnl））
+created_at: 2026-12-06 14:41:14.059
+*************************** 3. row ***************************
+  biz_type: CARBON_RULE
+    biz_id: R-20261206144101786-366-BUS
+    action: CREATE
+    reason: P10 验收：步行方式因子保持 0.01，演示变更原因会写入审计日志（t_audit_log.reason）
+created_at: 2026-12-06 14:41:01.787

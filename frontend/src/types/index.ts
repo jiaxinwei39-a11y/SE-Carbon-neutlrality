@@ -124,6 +124,12 @@ export interface CarbonRule {
    */
   effectiveTo?: string
   status: 'ACTIVE' | 'ARCHIVED'
+  /**
+   * 变更原因（规格 #13 必填）：后端落 t_audit_log.reason，规则表不存该列，
+   * 因此接口返回的 CarbonRuleVo 里通常没有这个字段；前端只在新增成功后用于提示，
+   * 读列表时不要依赖它。
+   */
+  changeReason?: string
 }
 
 /** 统一响应体：{ code, message, data } —— code === 0 才算成功 */

@@ -694,7 +694,7 @@ Content-Type: application/json
 
 ---
 
-### 3.20 新增规则版本（2026-11-30，#13 P0）
+### 3.20 新增规则版本（2026-11-30，#13 P0；2026-12-06 补 reason）
 
 ```
 POST /admin/rules
@@ -702,8 +702,15 @@ Authorization: Bearer <admin token>
 Content-Type: application/json
 
 { "mode": "BUS", "baseFactor": 0.2, "modeFactor": 0.048,
-  "pointsRatio": 10, "effectiveFrom": "2026-12-01T09:00:00" }
+  "pointsRatio": 10, "effectiveFrom": "2026-12-01T09:00:00",
+  "reason": "按产品口径把公交方式因子从 0.05 调整为 0.048" }
 ```
+
+> **`reason` 必填（2026-12-06，#13 P10）**：规则版本发布必须记录变更原因，写入
+> `t_audit_log(reason)` 供事后追溯。去空白后为空 → `400/40000`「请填写变更原因（会写入审计日志，供事后追溯）」；
+> 超过 100 字（按 `codePointCount`）→ `400/40000`「变更原因不超过 100 字」。
+> 发布时记一条 `action=CREATE` 的审计；若新版本收口了旧区间，旧版本会记一条 `action=UPDATE`，
+> 其 reason 形如「新版本生效，结束旧区间（变更原因：…）」，两条可互相印证。
 
 > **不要传 `version`**：后端 `RuleCreateRequest` 没有这个字段（传了也会被忽略）。版本号 `version`
 > 由服务端在响应里给出，前端只展示、不回写。这一条是评审指出的"别把 Mock 扩展字段当真实契约"。
