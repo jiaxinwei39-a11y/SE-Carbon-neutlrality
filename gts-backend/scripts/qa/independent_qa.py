@@ -685,6 +685,58 @@ class Harness:
              after["orders"] == before["orders"]],
             evidence={"before": before, "after": after})
 
+    def tc24_rule_reason(self):
+        """#13 P10 复测：规则发布必须填写变更原因，并写入审计日志。"""
+        adm = self.tok["admin"]
+        base = {"mode": "BUS", "baseFactor": 0.2, "modeFactor": 0.05, "pointsRatio": 10}
+
+        st, js = http("POST", "/admin/rules",
+                      dict(base, effectiveFrom=now_local_str(720, ms=False)), token=adm)
+        rec("QA-TC24.1", "TC-24", "组件/基本路径", "基本路径", "规则发布缺少变更原因被拒",
+            "admin", 'POST /admin/rules 不带 reason', "code=40000",
+            f"HTTP{st} code={code_of((st,js))} msg={(js or {}).get('message')}",
+            [code_of((st, js)) == 40000])
+
+        st2, js2 = http("POST", "/admin/rules",
+                        dict(base, effectiveFrom=now_local_str(780, ms=False), reason="   "), token=adm)
+        rec("QA-TC24.2", "TC-24", "组件/基本路径", "基本路径", "变更原因仅空白被拒",
+            "admin", 'reason="   "', "code=40000",
+            f"HTTP{st2} code={code_of((st2,js2))} msg={(js2 or {}).get('message')}",
+            [code_of((st2, js2)) == 40000])
+
+        st3, js3 = http("POST", "/admin/rules",
+                        dict(base, effectiveFrom=now_local_str(840, ms=False), reason="改" * 101), token=adm)
+        rec("QA-TC24.3", "TC-24", "功能/等价类", "等价类", "变更原因超过 100 字被拒",
+            "admin", "reason=101 个汉字", "code=40000",
+            f"HTTP{st3} code={code_of((st3,js3))} msg={(js3 or {}).get('message')}",
+            [code_of((st3, js3)) == 40000])
+
+        reason = "QA 复测：P10 变更原因落库校验"
+        st4, js4 = http("POST", "/admin/rules",
+                        dict(base, effectiveFrom=now_local_str(900, ms=False), reason=reason), token=adm)
+        d4 = (js4 or {}).get("data") or {}
+        rid = d4.get("ruleId")
+        audit_create = sql("SELECT reason FROM t_audit_log WHERE biz_type='CARBON_RULE' "
+                           f"AND biz_id='{rid}' AND action='CREATE' ORDER BY id DESC LIMIT 1") if rid else []
+        audit_update = sql("SELECT reason FROM t_audit_log WHERE biz_type='CARBON_RULE' "
+                           "AND action='UPDATE' ORDER BY id DESC LIMIT 1")
+        cr = audit_create[0][0] if audit_create else None
+        ur = audit_update[0][0] if audit_update else None
+        rec("QA-TC24.4", "TC-24", "组件/基本路径", "基本路径", "填写原因发布成功并写入审计",
+            "admin", f'POST /admin/rules reason="{reason}"',
+            "code=0 返回 ruleId；CREATE 审计 reason=填写内容；旧规则收口 UPDATE 的 reason 含“变更原因”",
+            f"code={code_of((st4,js4))} ruleId={rid} create_reason={cr} update_reason={ur}",
+            [code_of((st4, js4)) == 0, bool(rid), cr == reason, bool(ur) and "变更原因" in ur],
+            evidence={"ruleId": rid, "create_reason": cr, "update_reason": ur})
+
+        st5, js5 = http("POST", "/admin/rules",
+                        dict(base, effectiveFrom="2026-11-01T00:00:00",
+                             reason="QA 复测：追溯应仍被拒"), token=adm)
+        rec("QA-TC24.5", "TC-24", "组件/基本路径", "基本路径", "补原因后追溯校验仍然生效",
+            "admin", "effectiveFrom=2026-11-01 + reason", "40909",
+            f"HTTP{st5} code={code_of((st5,js5))}",
+            [code_of((st5, js5)) == 40909])
+
     def tc15_cancel(self):
         t = self.tok["u1"]
         adm = self.tok["admin"]
@@ -976,7 +1028,8 @@ class Harness:
             "admin", "POST /admin/rules effectiveFrom=昨天", "40909", f"HTTP{st2} code={code_of((st2,js2))}",
             [code_of((st2, js2)) == 40909])
         # 未来切换 + 旧行程快照不变
-        fut = now_local_str(300, ms=False)
+        # 取比 TC-24 已发布的未来规则更晚的起点，避免与前一用例创建的新开放区间重叠（40907）
+        fut = now_local_str(1800, ms=False)
         st3, js3 = http("POST", "/admin/rules", {"mode": "BUS", "baseFactor": 0.2,
                         "modeFactor": 0.05, "pointsRatio": 20, "effectiveFrom": fut,
                         "reason": "QA-TC17.3：新增未来生效版本验证旧快照不变"}, token=adm)
@@ -1171,7 +1224,7 @@ def main():
         for name in ["tc01_accounting", "tc02_zero_points", "tc03_factor_above_base",
                      "tc04_invalid_params", "tc05_rule_boundary", "tc06_no_rule",
                      "tc07_idempotency", "tc08_isolation", "tc09_redeem", "tc10_no_partial",
-                     "tc11_redeem_idempotency", "tc21_patch_decimal", "tc22_post_decimal", "tc23_quantity_decimal", "tc15_cancel", "tc16_state_machine",
+                     "tc11_redeem_idempotency", "tc21_patch_decimal", "tc22_post_decimal", "tc23_quantity_decimal", "tc24_rule_reason", "tc15_cancel", "tc16_state_machine",
                      "tc12_stock_race", "tc12_balance_race", "tc12_idem_race",
                      "tc12_cancel_race", "tc12_fulfill_cancel_race",
                      "tc13_fault_trip", "tc13_fault_redeem", "tc14_reconcile",
