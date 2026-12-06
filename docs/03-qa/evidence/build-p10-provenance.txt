@@ -1,0 +1,6 @@
+﻿commit: 2fb4c7394539e30d410f69820ce184022cd82999
+build_time: 
+2026-12-06T17:13:42.9455099+08:00
+exit_code: 0
+jar_sha256: 5e7872d2b3a8195b58bdf8f0b9c2e5e1bad9779fcfadc246ee3c89c4029685d0
+log: build-p10.log
