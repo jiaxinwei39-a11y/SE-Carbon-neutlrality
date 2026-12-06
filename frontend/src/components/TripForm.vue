@@ -6,7 +6,7 @@ import AppInput from '@/components/AppInput.vue'
 import { createTrip, type CreateTripPayload } from '@/api/trips'
 import { errorMessage } from '@/api/http'
 import { useToast } from '@/composables/useToast'
-import { MODES, MODE_META, MAX_DISTANCE_KM } from '@/utils/constants'
+import { MODES, MODE_META, MODE_FACTOR, BASE_FACTOR, MAX_DISTANCE_KM } from '@/utils/constants'
 import { fmtKg6, toLocalInput } from '@/utils/format'
 import type { TripDetail, TripMode } from '@/types'
 
@@ -37,11 +37,11 @@ const errors = reactive<Record<string, string>>({})
 const clientTripId = ref(`CT-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
 const lastKey = ref('')
 
-const factor = computed(() =>
-  mode.value === 'BUS' ? 0.05 : mode.value === 'SUBWAY' ? 0.04 : 0,
-)
+const factor = computed(() => MODE_FACTOR[mode.value])
 const distanceNum = computed(() => Number(distance.value))
-const reduction = computed(() => (distanceNum.value > 0 ? distanceNum.value * (0.2 - factor.value) : 0))
+const reduction = computed(() =>
+  distanceNum.value > 0 ? distanceNum.value * (BASE_FACTOR - factor.value) : 0,
+)
 const points = computed(() => Math.max(0, Math.floor(reduction.value * 10)))
 
 onMounted(() => {

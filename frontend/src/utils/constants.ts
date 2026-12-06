@@ -22,6 +22,23 @@ export function modeIcon(mode: string): string {
   return MODE_META[mode as TripMode]?.icon ?? '🚗'
 }
 
+/**
+ * 各出行方式的排放因子（kgCO₂e/km）。口径来自 docs/00-product/decisions.md：
+ * 地铁 0.030000（2026-11-17 产品经理确认，0.04 是旧口径）。
+ *
+ * 这个表只用于**页面上的预估**；真实核算由服务端按规则版本算（见 `POST /trips`）。
+ * 前端预估与服务端不一致时以服务端为准，所以两边口径必须同一份，别再各写一份。
+ */
+export const MODE_FACTOR: Record<TripMode, number> = {
+  BUS: 0.05,
+  SUBWAY: 0.03,
+  BIKE: 0,
+  WALK: 0,
+}
+
+/** 基准排放因子（私家车口径），用于预估演示 */
+export const BASE_FACTOR = 0.2
+
 export const TRIP_STATUS_META: Record<TripStatus, { text: string; tone: TagTone }> = {
   PENDING: { text: '核算中', tone: 'amber' },
   POINTED: { text: '已入账', tone: 'green' },
