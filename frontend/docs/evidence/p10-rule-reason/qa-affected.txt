@@ -1,0 +1,22 @@
+后端地址：http://127.0.0.1:8082/api
+执行时间：2026-12-06T07:48:44.657Z
+=== A. 地铁因子 0.03 的边界积分（原 QA 用 Decimal 断言）===
+✓ 管理员登录
+✓ 新增地铁规则（0.2/0.03/10，2 秒后生效）  → ruleId=R-20261206154845131-973-SUBWAY
+✓ 普通用户登录
+✓ 地铁 10km 减排 1.7kg  → HTTP200
+✓ 地铁 10km 计 17 分（0.03 因子）  → reduction=1.7 points=17
+✓ 快照记录 0.03 与 ratio 10  → modeFactor=0.03 ratio=10 ver=R-2026-11
+
+=== B. 兑换数量小数应被拒绝且不新增订单（qa-tc23_quantity_decimal）===
+✓ 取到可兑换商品  → P006 60 分
+✓ 数量 1.5 被拒绝（4xx，非成功）  → HTTP400 code=40000 msg=兑换数量须为正整数
+✓ 失败请求没有新增订单  → before=0 after=0
+BALANCE_BEFORE=60
+
+=== C. 对账 ACCOUNT 差异按注入前余额推导（注入 +100 后）===
+✓ 管理员登录
+✓ 对账返回 200 且报出 ACCOUNT 差异  → items=1
+✓ 期望值 = 注入前余额  → expected=60 before=60
+✓ 实际值 = 注入前余额 + 100  → actual=160 expect=160
+✓ 对象编号是业务编号 U001  → objectId=U001

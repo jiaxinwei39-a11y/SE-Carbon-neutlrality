@@ -106,6 +106,21 @@ reason:   新版本生效，结束旧区间（变更原因：P10 验收：把步
 `frontend/e2e.mjs`（5 处，已补）、`gts-backend/scripts/qa/independent_qa.py`（2 处，本轮补）；
 其余命中均为 `GET /admin/rules` 或文档示例，无需改动。
 
+### 3.6 基于 main 版本打补丁（不再回退既有用例，`qa-affected.txt`）
+
+上一轮提交的 `independent_qa.py` 取自较早快照，误把 main 上已合入的三处改进回退了。本轮改为：
+**以 `main` 的当前版本为基线**（`sha bba1b22`，1207 行 / 63,953 字节），只插入两行 `reason`，
+其余字节保持不变。机器校验：把插入的两行删掉后与 main **逐字节一致**（`byte-identical after revert: true`），
+diff 为 `+2 −0`。
+
+被回退、现已恢复并实测的三处（`node tools/qa-affected-a.mjs` / `qa-affected-b.mjs`）：
+
+| 受影响用例 | main 上的写法 | 本轮实测 |
+| --- | --- | --- |
+| 地铁因子边界（0.03） | `Decimal(str(...rules.mode_factor))` 推导期望 | 10km 地铁 → `reduction=1.7`、`points=17`，快照 `modeFactor=0.03 / ratio=10` ✅ |
+| `qa-tc23_quantity_decimal` | 运行入口保留 | 兑换 `quantity: 1.5` → `HTTP400 code=40000 兑换数量须为正整数`，失败前后订单数 `0 → 0` ✅ |
+| 对账 ACCOUNT 期望值 | 按注入前余额 `before_bal` 推导 | 注入 `+100` 后：`expected=60`（注入前余额）、`actual=160`、`objectId=U001` ✅（随后已把余额恢复成 60，`balance == ledger_sum`） |
+
 ## 四、覆盖与边界
 
 - 覆盖：必填校验（前端 + 服务端各一层）、长度上限、发布成功、原因落 `t_carbon_rule.change_reason`、
