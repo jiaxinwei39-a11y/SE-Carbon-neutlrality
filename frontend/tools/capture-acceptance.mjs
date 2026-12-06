@@ -190,10 +190,21 @@ await shot('03-redeem-confirm-real.png')
 
 const confirm = await evaluate(`__t.click('确认兑换', '.modal.on')`)
 await sleep(2500)
-const toastText = await evaluate(`__t.txt('.toast')`)
-const orderId = /（?([A-Z]{2}\d{12,})/.exec(toastText)?.[1] || (await evaluate(`document.body.innerText`)).match(/RO\d{12,}/)?.[0] || ''
-check('确认后兑换成功并给出订单号', /兑换成功/.test(toastText) && /^RO\d{12,}$/.test(orderId), `${toastText} | orderId=${orderId}`)
+// 只认"本次兑换"的 toast；绝不用整页正文兜底——正文里可能残留历史订单号。
+// FORCE_NO_TOAST=1 是给"订单号不可解析时是否停手"这条守护做故障注入用的。
+const toastText = process.env.FORCE_NO_TOAST === '1' ? '' : await evaluate(`__t.txt('.toast')`)
+const orderId = /(RO\d{12,})/.exec(toastText)?.[1] ?? ''
+check('确认后兑换成功并给出订单号', /兑换成功/.test(toastText) && /^RO\d{12,}$/.test(orderId), `${toastText} | orderId=${orderId || '(空)'}`)
 await shot('04-redeem-success-real.png')
+if (!/^RO\d{12,}$/.test(orderId)) {
+  // 没有本次订单号就无法保证"操作的是同一单"：直接停手，不做任何后续写操作。
+  console.log('  ⛔ 未能从本次兑换结果解析订单号，停止后续取证（不点发放、不改任何订单）')
+  writeFileSync(`${OUT}/guard.json`, JSON.stringify({ guard: 'missing-order-id', toastText, aborted: true }, null, 2))
+  const failedEarly = results.filter((r) => !r.ok).length
+  console.log(`结果：${results.length - failedEarly}/${results.length} 通过（已中止）`)
+  ws.close()
+  process.exit(1)
+}
 
 // 我的订单里能看到"这一笔"（按订单号精确匹配，不拿第一行凑数）
 await goto('#/app/orders', 1800)
@@ -232,16 +243,23 @@ for (let i = 0; i < 16; i++) {
   if (drawerText.includes(orderId) && drawerText.length > 30) break
 }
 const drawerFlat = drawerText.replace(/\\s+/g, ' ')
-check(
-  '抽屉打开的是同一张订单，且数量/单价快照/合计一致',
+const drawerOk =
   openedDrawer === 'ok' &&
-    drawerText.includes(orderId) &&
-    /数量\s*2/.test(drawerFlat) &&
-    /单价快照\s*60\s*分/.test(drawerFlat) &&
-    /合计积分\s*120\s*分/.test(drawerFlat),
-  drawerFlat.slice(0, 160),
-)
+  drawerText.includes(orderId) &&
+  /数量\s*2/.test(drawerFlat) &&
+  /单价快照\s*60\s*分/.test(drawerFlat) &&
+  /合计积分\s*120\s*分/.test(drawerFlat)
+check('抽屉打开的是同一张订单，且数量/单价快照/合计一致', drawerOk, drawerFlat.slice(0, 160))
 await shot('07-admin-order-drawer-real.png')
+if (!drawerOk) {
+  // 抽屉不是本次这一单（或关键字段不符）就绝不点发放，避免发错单仍被判通过。
+  console.log('  ⛔ 抽屉身份/关键字段校验未通过，停止后续取证（不点发放）')
+  writeFileSync(`${OUT}/guard.json`, JSON.stringify({ guard: 'drawer-mismatch', orderId, openedDrawer, drawerText }, null, 2))
+  const failedEarly = results.filter((r) => !r.ok).length
+  console.log(`结果：${results.length - failedEarly}/${results.length} 通过（已中止）`)
+  ws.close()
+  process.exit(1)
+}
 
 const clickFulfill = await evaluate(`__t.click('确认发放', '.drawer.on')`)
 await sleep(700)

@@ -28,6 +28,7 @@ chrome --headless=new --remote-debugging-port=9451 \
        "http://127.0.0.1:5199/#/login"
 node tools/capture-acceptance.mjs 9451 http://127.0.0.1:5199 docs/evidence/acceptance-20261205   # 13 项
 node tools/capture-failure.mjs   9451 docs/evidence/acceptance-20261205                            # 6 项
+node tools/verify-guard.mjs      9451 http://127.0.0.1:5199                                        # 7 项（守护：解析不到本次订单号必须停手）
 ```
 
 ## A. 商城兑换确认（P07/P08）
@@ -68,6 +69,24 @@ node tools/capture-failure.mjs   9451 docs/evidence/acceptance-20261205         
 ### 同时修掉的一个真实问题
 
 第一次采集时页面把代理的原始响应透传成 `proxy failed: fetch failed` —— 后端/网关返回 5xx 且响应体带 `message` 时，旧逻辑只要 `message` 非空就原样展示，用户会看到开发者字符串。已在 `src/api/http.ts` 改成按**状态码**判断：502/503/504（或 5xx 且 `code === -1`）→「服务暂时不可用，请稍后重试」；其余 5xx 且无 message →「服务器开小差了（码），请稍后重试」；原始信息只留 `console.error`。改完 mock 回归 **144/144** 通过，单文件包 322.91 kB / gzip 108.13 kB。
+
+## D. 守护：拿不到本次订单号就停手（`tools/verify-guard.mjs`，7/7）
+
+取证脚本不再有"从整页正文兜底取订单号"的分支——那可能取到历史订单号，而 `includes('')` 又会匹配任意行。现在：
+
+- 订单号**只来自本次兑换成功的 toast**，正则 `/(RO\d{12,})/`；
+- 取不到（或格式不对）→ 立刻打印 `⛔ 未能从本次兑换结果解析订单号，停止后续取证`、写 `guard/guard.json`、**以退出码 1 结束**，不点任何发放按钮；
+- 抽屉校验不通过（订单号不一致 / 数量 / 单价快照 / 合计不符）→ 同样写 `guard.json` 并中止，**不会**继续点「确认发放」。
+
+守护验证脚本先造一张"旧的待发放订单"（模拟库里已有历史单），再用故障注入 `FORCE_NO_TOAST=1` 跑取证脚本，结果：
+
+| 断言 | 实测 |
+| --- | --- |
+| 订单号不可解析时脚本以非零码退出 | `exit=1`，日志含「停止后续取证」 |
+| 退出原因记为缺少本次订单号 | `guard.json` = `{"guard":"missing-order-id","toastText":"","aborted":true}` |
+| 没有点过发放 | 日志中未出现「已发放」 |
+| 旧订单仍是待发放 | `GET /orders/<旧单号>` → `CREATED` |
+| 管理端列表里这张旧单仍是「待发放」 | `found=true status=CREATED` |
 
 ## 未覆盖（如实说明）
 
