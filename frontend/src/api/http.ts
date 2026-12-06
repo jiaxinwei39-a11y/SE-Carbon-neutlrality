@@ -95,7 +95,22 @@ http.interceptors.response.use(
       throw new ApiError('网络连接失败，请检查网络后重试', -1, 0)
     }
     const body = err.response?.data as Partial<ApiResult<unknown>> | undefined
-    throw new ApiError(body?.message || err.message || '请求失败', body?.code ?? -1, status)
+    const rawMessage = typeof body?.message === 'string' ? body.message.trim() : ''
+    // 网关/代理类错误一律不透传原始信息：
+    //   - 502/503/504 是网关自己产生的，响应体可能带 "proxy failed: connect ECONNREFUSED ..." 这种开发者字符串
+    //   - code === -1 是我们自己的代理适配层打的标记（后端根本没被调用到）
+    const isGatewayError = status === 502 || status === 503 || status === 504 || (status >= 500 && body?.code === -1)
+    if (isGatewayError) {
+      // eslint-disable-next-line no-console
+      console.error('[http] 网关/代理错误', status, body ?? err.message)
+      throw new ApiError('服务暂时不可用，请稍后重试', body?.code ?? -1, status)
+    }
+    if (!rawMessage && status >= 500) {
+      // eslint-disable-next-line no-console
+      console.error('[http] 服务端错误', status, body ?? err.message)
+      throw new ApiError(`服务器开小差了（${status}），请稍后重试`, body?.code ?? -1, status)
+    }
+    throw new ApiError(rawMessage || err.message || '请求失败', body?.code ?? -1, status)
   },
 )
 
