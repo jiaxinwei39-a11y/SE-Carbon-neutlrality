@@ -87,6 +87,25 @@ reason:   新版本生效，结束旧区间（变更原因：P10 验收：把步
 - Mock 链路 `node e2e.mjs` → **147/147**（新增 3 条：原因必填拦截、原因写入审计可查、列表读回原因）。
 - 真后端管理端回归 `scripts/smoke-admin.mjs` → **31/31**（所有规则用例已补 `reason`，原 `40907` / `40909` / `40011` 分支仍命中，原始输出见 `smoke-admin-regression.txt`）。
 
+### 3.5 独立 QA 脚本复核（`gts-backend/scripts/qa/independent_qa.py`，`qa-tc17.txt`）
+
+`independent_qa.py` 是李金平（#14）的独立验收脚本，不在前端仓库里，本轮一并把它的两处规则调用补上 `reason`：
+`L933`（QA-TC17.2 追溯拒绝）与 `L941`（QA-TC17.3 未来版本）。
+
+在补丁后的后端上按脚本同样口径复核（`node tools/qa-tc17-check.mjs`）：
+
+| 用例 | 期望 | 实测 |
+| --- | --- | --- |
+| 不传 `reason`（旧脚本的行为） | 400 / 40000 | ✅ `请填写变更原因（会写入审计日志，供事后追溯）` |
+| QA-TC17.2 过去时间 + reason | 409 / 40909 | ✅ `规则不能追溯生效：生效时间必须不早于当前时间` |
+| QA-TC17.3 未来版本 + reason | 200 / code 0 | ✅ `ruleId=R-20261206154047044-199-BUS` |
+| 旧行程 `TR202611080001` 快照 | ratio 10 / `R-2026-11` | ✅ `ratio=10 ver=R-2026-11 modeFactor=0.05` |
+| 列表读回本次原因 | 含 `QA-TC17.3` 文本 | ✅ |
+
+**契约调用方顺查**（`/admin/rules` 的 POST 处）：`frontend/scripts/smoke-admin.mjs`（7 处，已补）、
+`frontend/e2e.mjs`（5 处，已补）、`gts-backend/scripts/qa/independent_qa.py`（2 处，本轮补）；
+其余命中均为 `GET /admin/rules` 或文档示例，无需改动。
+
 ## 四、覆盖与边界
 
 - 覆盖：必填校验（前端 + 服务端各一层）、长度上限、发布成功、原因落 `t_carbon_rule.change_reason`、
