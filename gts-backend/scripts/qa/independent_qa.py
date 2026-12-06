@@ -711,6 +711,11 @@ class Harness:
             f"HTTP{st3} code={code_of((st3,js3))} msg={(js3 or {}).get('message')}",
             [code_of((st3, js3)) == 40000])
 
+        # 发布前先确定本次会被收口的旧规则（BUS 当前开放区间），只核对这一条的 UPDATE 日志，
+        # 避免用"任意规则最新一条 UPDATE"误判通过。
+        old_rows = sql("SELECT rule_id FROM t_carbon_rule WHERE mode='BUS' AND effective_to IS NULL "
+                       "ORDER BY effective_from DESC LIMIT 1")
+        old_rule_id = old_rows[0][0] if old_rows else None
         reason = "QA 复测：P10 变更原因落库校验"
         st4, js4 = http("POST", "/admin/rules",
                         dict(base, effectiveFrom=now_local_str(900, ms=False), reason=reason), token=adm)
@@ -718,16 +723,31 @@ class Harness:
         rid = d4.get("ruleId")
         audit_create = sql("SELECT reason FROM t_audit_log WHERE biz_type='CARBON_RULE' "
                            f"AND biz_id='{rid}' AND action='CREATE' ORDER BY id DESC LIMIT 1") if rid else []
-        audit_update = sql("SELECT reason FROM t_audit_log WHERE biz_type='CARBON_RULE' "
-                           "AND action='UPDATE' ORDER BY id DESC LIMIT 1")
+        audit_update = sql("SELECT biz_id, reason FROM t_audit_log WHERE biz_type='CARBON_RULE' "
+                           f"AND biz_id='{old_rule_id}' AND action='UPDATE' ORDER BY id DESC LIMIT 1") if old_rule_id else []
         cr = audit_create[0][0] if audit_create else None
-        ur = audit_update[0][0] if audit_update else None
+        ub = audit_update[0][0] if audit_update else None
+        ur = audit_update[0][1] if audit_update else None
         rec("QA-TC24.4", "TC-24", "组件/基本路径", "基本路径", "填写原因发布成功并写入审计",
-            "admin", f'POST /admin/rules reason="{reason}"',
-            "code=0 返回 ruleId；CREATE 审计 reason=填写内容；旧规则收口 UPDATE 的 reason 含“变更原因”",
-            f"code={code_of((st4,js4))} ruleId={rid} create_reason={cr} update_reason={ur}",
-            [code_of((st4, js4)) == 0, bool(rid), cr == reason, bool(ur) and "变更原因" in ur],
-            evidence={"ruleId": rid, "create_reason": cr, "update_reason": ur})
+            f"admin；发布前 BUS 开放规则={old_rule_id}", f'POST /admin/rules reason="{reason}"',
+            "code=0 返回 ruleId；CREATE 审计 reason=填写内容；被收口旧规则（同一 biz_id）的 UPDATE reason 含本次完整原因",
+            f"code={code_of((st4,js4))} new={rid} old={old_rule_id} update_biz={ub} create_reason={cr} update_reason={ur}",
+            [code_of((st4, js4)) == 0, bool(rid), cr == reason,
+             old_rule_id is not None, ub == old_rule_id,
+             bool(ur) and reason in ur and ur.startswith("新版本生效，结束旧区间")],
+            evidence={"new_rule": rid, "closed_rule": old_rule_id, "create_reason": cr,
+                      "update_reason": ur, "reason_submitted": reason})
+
+        # 发布后可读回：规则列表里按 ruleId 找到该规则，changeReason 必须等于填写值
+        st6, js6 = http("GET", "/admin/rules", token=adm)
+        rules = (js6 or {}).get("data") or []
+        hit = next((r for r in rules if r.get("ruleId") == rid), None)
+        rec("QA-TC24.6", "TC-24", "功能/等价类", "等价类", "发布后规则列表可读回变更原因",
+            "admin", "GET /admin/rules 按 ruleId 查找", "changeReason 等于本次填写值",
+            f"found={bool(hit)} changeReason={(hit or {}).get('changeReason')}",
+            [code_of((st6, js6)) == 0, hit is not None,
+             (hit or {}).get("changeReason") == reason],
+            evidence={"ruleId": rid, "changeReason": (hit or {}).get("changeReason")})
 
         st5, js5 = http("POST", "/admin/rules",
                         dict(base, effectiveFrom="2026-11-01T00:00:00",

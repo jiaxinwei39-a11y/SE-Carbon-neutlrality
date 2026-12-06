@@ -5,7 +5,7 @@
     "python": "3.12.14",
     "java": "openjdk version \"25.0.1\" 2025-10-21",
     "mysql": "VERSION()\r\n8.0.45",
-    "git_sha": "2fb4c7394539e30d410f69820ce184022cd82999",
+    "git_sha": "969fbdb063400f09cd95e1c478b67e38b0631766",
     "repo": "C:\\Users\\LENOVO\\Documents\\GitHub\\SE-Carbon-neutlrality",
     "tools": {
       "mysql": "D:\\MySQL\\MySQL Server 8.0\\bin\\mysql.exe",
@@ -13,7 +13,7 @@
       "git": null
     },
     "jar_sha256": "5e7872d2b3a8195b58bdf8f0b9c2e5e1bad9779fcfadc246ee3c89c4029685d0",
-    "run_at": "2026-12-06T17:14:52",
+    "run_at": "2026-12-06T17:57:49",
     "dbs": {
       "main": "gts_qa",
       "iso": "gts_qa_iso"
@@ -133,7 +133,7 @@
       "path_id": "",
       "title": "里程精度>3位小数",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 12.3456, \"startTime\": \"2026-12-06T17:12:36.000\", \"endTime\": \"2026-12-06T17:13:36.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796548476962-284\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 12.3456, \"startTime\": \"2026-12-06T17:55:34.000\", \"endTime\": \"2026-12-06T17:56:34.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796551054317-124\"}",
       "expected": "code=40010",
       "actual": "HTTP400 code=40010",
       "verdict": "PASS",
@@ -147,7 +147,7 @@
       "path_id": "",
       "title": "里程=0",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 0, \"startTime\": \"2026-12-06T17:12:36.000\", \"endTime\": \"2026-12-06T17:13:36.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796548476975-284\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 0, \"startTime\": \"2026-12-06T17:55:34.000\", \"endTime\": \"2026-12-06T17:56:34.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796551054352-124\"}",
       "expected": "code=40010",
       "actual": "HTTP400 code=40010",
       "verdict": "PASS",
@@ -161,7 +161,7 @@
       "path_id": "",
       "title": "非法方式",
       "precondition": "U002",
-      "input": "{\"mode\": \"PLANE\", \"distanceKm\": 5, \"startTime\": \"2026-12-06T17:12:36.000\", \"endTime\": \"2026-12-06T17:13:36.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796548476989-284\"}",
+      "input": "{\"mode\": \"PLANE\", \"distanceKm\": 5, \"startTime\": \"2026-12-06T17:55:34.000\", \"endTime\": \"2026-12-06T17:56:34.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796551054356-124\"}",
       "expected": "code=40000",
       "actual": "HTTP400 code=40000",
       "verdict": "PASS",
@@ -175,7 +175,7 @@
       "path_id": "",
       "title": "起点为空",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-06T17:12:36.000\", \"endTime\": \"2026-12-06T17:13:36.000\", \"startPlace\": \" \", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796548477005-284\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-06T17:55:34.000\", \"endTime\": \"2026-12-06T17:56:34.000\", \"startPlace\": \" \", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796551054370-124\"}",
       "expected": "code=40000",
       "actual": "HTTP400 code=40000",
       "verdict": "PASS",
@@ -189,7 +189,7 @@
       "path_id": "",
       "title": "结束早于开始",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-06T17:13:36.000\", \"endTime\": \"2026-12-06T17:12:36.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796548477012-284\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-06T17:56:34.000\", \"endTime\": \"2026-12-06T17:55:34.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796551054389-124\"}",
       "expected": "code=40011",
       "actual": "HTTP400 code=40011",
       "verdict": "PASS",
@@ -203,7 +203,7 @@
       "path_id": "",
       "title": "结束在未来",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-06T17:12:36.000\", \"endTime\": \"2026-12-06T17:16:36.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796548477016-284\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 5, \"startTime\": \"2026-12-06T17:55:34.000\", \"endTime\": \"2026-12-06T17:59:34.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796551054393-124\"}",
       "expected": "code=40011",
       "actual": "HTTP400 code=40011",
       "verdict": "PASS",
@@ -217,7 +217,7 @@
       "path_id": "",
       "title": "里程超上限200.001(精度合法)",
       "precondition": "U002",
-      "input": "{\"mode\": \"BUS\", \"distanceKm\": 200.001, \"startTime\": \"2026-12-06T17:12:36.000\", \"endTime\": \"2026-12-06T17:13:36.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796548477037-284\"}",
+      "input": "{\"mode\": \"BUS\", \"distanceKm\": 200.001, \"startTime\": \"2026-12-06T17:55:34.000\", \"endTime\": \"2026-12-06T17:56:34.000\", \"startPlace\": \"A\", \"endPlace\": \"B\", \"clientTripId\": \"qa-tc04-1796551054416-124\"}",
       "expected": "code=40010",
       "actual": "HTTP400 code=40010",
       "verdict": "PASS",
@@ -306,9 +306,9 @@
       "path_id": "",
       "title": "同键同输入重放返回原结果",
       "precondition": "U002",
-      "input": "同 clientTripId 两次相同 BUS 10km（start=2026-12-06T17:10:38.000 end=2026-12-06T17:12:38.000）",
+      "input": "同 clientTripId 两次相同 BUS 10km（start=2026-12-06T17:53:35.000 end=2026-12-06T17:55:35.000）",
       "expected": "两次 code=0 且 tripId 相同、只落 1 条、只加一次分",
-      "actual": "tid1=TR202612061714385798205 tid2=TR202612061714385798205 行程增量=1 流水增量=1",
+      "actual": "tid1=TR202612061757359757295 tid2=TR202612061757359757295 行程增量=1 流水增量=1",
       "verdict": "PASS",
       "evidence": {}
     },
@@ -369,7 +369,7 @@
       "precondition": "U002/U003",
       "input": "两用户用同一 clientTripId 各报一次",
       "expected": "都成功且 tripId 不同",
-      "actual": "tid2=TR202612061714395452521 tid3=TR202612061714395553587",
+      "actual": "tid2=TR202612061757368828697 tid3=TR202612061757369095555",
       "verdict": "PASS",
       "evidence": {}
     },
@@ -381,7 +381,7 @@
       "path_id": "",
       "title": "读他人行程返回404不泄露",
       "precondition": "U003 无权限",
-      "input": "GET /trips/TR202612061714395452521",
+      "input": "GET /trips/TR202612061757368828697",
       "expected": "40401",
       "actual": "HTTP404 code=40401",
       "verdict": "PASS",
@@ -397,7 +397,7 @@
       "precondition": "U001 余额42；商品20分库存2",
       "input": "兑换 1 件",
       "expected": "code=0, 余额-20, 库存-1, 订单CREATED",
-      "actual": "HTTP200 order=RO202612061714400373927 status=CREATED stock=1",
+      "actual": "HTTP200 order=RO202612061757374021793 status=CREATED stock=1",
       "verdict": "PASS",
       "evidence": {
         "before": {
@@ -428,7 +428,7 @@
       "path_id": "",
       "title": "本人可查订单详情",
       "precondition": "U001",
-      "input": "GET /orders/RO202612061714400373927",
+      "input": "GET /orders/RO202612061757374021793",
       "expected": "code=0 orderId 一致",
       "actual": "HTTP200",
       "verdict": "PASS",
@@ -442,7 +442,7 @@
       "path_id": "",
       "title": "他人订单按不存在处理",
       "precondition": "U002",
-      "input": "GET /orders/RO202612061714400373927",
+      "input": "GET /orders/RO202612061757374021793",
       "expected": "40403",
       "actual": "HTTP404 code=40403",
       "verdict": "PASS",
@@ -533,7 +533,7 @@
       "precondition": "U001",
       "input": "同 Idempotency-Key 两次兑换 1 件",
       "expected": "两次 code=0 同 orderId、只扣一次分",
-      "actual": "oid1=RO202612061714424047067 oid2=RO202612061714424047067 余额增量=-20",
+      "actual": "oid1=RO202612061757397964700 oid2=RO202612061757397964700 余额增量=-20",
       "verdict": "PASS",
       "evidence": {
         "before": {
@@ -750,15 +750,34 @@
       "method": "基本路径",
       "path_id": "",
       "title": "填写原因发布成功并写入审计",
-      "precondition": "admin",
+      "precondition": "admin；发布前 BUS 开放规则=R-2026-11-BUS",
       "input": "POST /admin/rules reason=\"QA 复测：P10 变更原因落库校验\"",
-      "expected": "code=0 返回 ruleId；CREATE 审计 reason=填写内容；旧规则收口 UPDATE 的 reason 含“变更原因”",
-      "actual": "code=0 ruleId=R-20261206171444279-681-BUS create_reason=QA 复测：P10 变更原因落库校验 update_reason=新版本生效，结束旧区间（变更原因：QA 复测：P10 变更原因落库校验）",
+      "expected": "code=0 返回 ruleId；CREATE 审计 reason=填写内容；被收口旧规则（同一 biz_id）的 UPDATE reason 含本次完整原因",
+      "actual": "code=0 new=R-20261206175741673-745-BUS old=R-2026-11-BUS update_biz=R-2026-11-BUS create_reason=QA 复测：P10 变更原因落库校验 update_reason=新版本生效，结束旧区间（变更原因：QA 复测：P10 变更原因落库校验）",
       "verdict": "PASS",
       "evidence": {
-        "ruleId": "R-20261206171444279-681-BUS",
+        "new_rule": "R-20261206175741673-745-BUS",
+        "closed_rule": "R-2026-11-BUS",
         "create_reason": "QA 复测：P10 变更原因落库校验",
-        "update_reason": "新版本生效，结束旧区间（变更原因：QA 复测：P10 变更原因落库校验）"
+        "update_reason": "新版本生效，结束旧区间（变更原因：QA 复测：P10 变更原因落库校验）",
+        "reason_submitted": "QA 复测：P10 变更原因落库校验"
+      }
+    },
+    {
+      "id": "QA-TC24.6",
+      "tc": "TC-24",
+      "group": "功能/等价类",
+      "method": "等价类",
+      "path_id": "",
+      "title": "发布后规则列表可读回变更原因",
+      "precondition": "admin",
+      "input": "GET /admin/rules 按 ruleId 查找",
+      "expected": "changeReason 等于本次填写值",
+      "actual": "found=True changeReason=QA 复测：P10 变更原因落库校验",
+      "verdict": "PASS",
+      "evidence": {
+        "ruleId": "R-20261206175741673-745-BUS",
+        "changeReason": "QA 复测：P10 变更原因落库校验"
       }
     },
     {
@@ -866,10 +885,6 @@
           "40901",
           "40901",
           "40901",
-          "40901",
-          "40901",
-          "40901",
-          "40901",
           "0",
           "40901",
           "40901",
@@ -878,10 +893,14 @@
           "0",
           "40901",
           "40901",
+          "40901",
+          "40901",
+          "40901",
+          "40901",
+          "40901",
+          "40901",
+          "40901",
           "0",
-          "40901",
-          "40901",
-          "40901",
           "40901"
         ]
       }
@@ -927,13 +946,13 @@
           "40030",
           "40030",
           "40030",
+          "40030",
+          "40030",
+          "40030",
+          "40030",
+          "40030",
+          "40030",
           "0",
-          "40030",
-          "40030",
-          "40030",
-          "40030",
-          "40030",
-          "40030",
           "40030",
           "40030",
           "40030",
@@ -1031,15 +1050,15 @@
       "precondition": "订单 CREATED",
       "input": "1 线程履约 + 1 线程取消同时",
       "expected": "一个0一个40903，终态与冲正一致",
-      "actual": "codes=['40903', '0'] status=CANCELLED reverse=1",
+      "actual": "codes=['0', '40903'] status=FULFILLED reverse=0",
       "verdict": "PASS",
       "evidence": {
         "codes": [
-          "40903",
-          "0"
+          "0",
+          "40903"
         ],
-        "status": "CANCELLED",
-        "reverse": 1
+        "status": "FULFILLED",
+        "reverse": 0
       }
     },
     {
@@ -1058,20 +1077,20 @@
         "before": {
           "u1_balance": 2,
           "u2_balance": 411,
-          "u3_balance": 2,
+          "u3_balance": 1,
           "trips": 13,
-          "ledger": 26,
+          "ledger": 25,
           "orders": 11,
-          "reverse": 4
+          "reverse": 3
         },
         "after": {
           "u1_balance": 2,
           "u2_balance": 411,
-          "u3_balance": 2,
+          "u3_balance": 1,
           "trips": 13,
-          "ledger": 26,
+          "ledger": 25,
           "orders": 11,
-          "reverse": 4
+          "reverse": 3
         }
       }
     },
@@ -1091,20 +1110,20 @@
         "before": {
           "u1_balance": 2,
           "u2_balance": 411,
-          "u3_balance": 2,
+          "u3_balance": 1,
           "trips": 13,
-          "ledger": 26,
+          "ledger": 25,
           "orders": 11,
-          "reverse": 4
+          "reverse": 3
         },
         "after": {
           "u1_balance": 2,
           "u2_balance": 411,
-          "u3_balance": 2,
+          "u3_balance": 1,
           "trips": 13,
-          "ledger": 26,
+          "ledger": 25,
           "orders": 11,
-          "reverse": 4
+          "reverse": 3
         }
       }
     },
@@ -1300,7 +1319,7 @@
       "precondition": "新增 BUS 规则 ratio20（未来生效）",
       "input": "查旧行程快照",
       "expected": "旧快照仍 ratio10、ver=R-2026-11",
-      "actual": "新rule=R-20261206171451848-496-BUS 旧快照ratio=10.0",
+      "actual": "新rule=R-20261206175749366-848-BUS 旧快照ratio=10.0",
       "verdict": "PASS",
       "evidence": {}
     },

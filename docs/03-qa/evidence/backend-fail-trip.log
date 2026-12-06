@@ -8,22 +8,22 @@
 
  :: Spring Boot ::                (v4.1.2)
 
-2026-12-06T17:14:27.473+08:00  INFO 19904 --- [gts-backend] [           main] com.gts.GtsApplication                   : Starting GtsApplication v1.0.0 using Java 25.0.1 with PID 19904 (C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar started by LENOVO in C:\Users\LENOVO\Documents\deepseek-harness\default-workspace)
-2026-12-06T17:14:27.475+08:00 DEBUG 19904 --- [gts-backend] [           main] com.gts.GtsApplication                   : Running with Spring Boot v4.1.2, Spring v7.0.10
-2026-12-06T17:14:27.476+08:00  INFO 19904 --- [gts-backend] [           main] com.gts.GtsApplication                   : No active profile set, falling back to 1 default profile: "default"
-2026-12-06T17:14:28.276+08:00  INFO 19904 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 18081 (http)
-2026-12-06T17:14:28.287+08:00  INFO 19904 --- [gts-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
-2026-12-06T17:14:28.287+08:00  INFO 19904 --- [gts-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
-2026-12-06T17:14:28.320+08:00  INFO 19904 --- [gts-backend] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 805 ms
-2026-12-06T17:14:28.767+08:00  INFO 19904 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 18081 (http) with context path '/api'
-2026-12-06T17:14:28.778+08:00  INFO 19904 --- [gts-backend] [           main] com.gts.GtsApplication                   : Started GtsApplication in 1.598 seconds (process running for 1.944)
-2026-12-06T17:14:28.889+08:00  INFO 19904 --- [gts-backend] [io-18081-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/api]    : Initializing Spring DispatcherServlet 'dispatcherServlet'
-2026-12-06T17:14:28.890+08:00  INFO 19904 --- [gts-backend] [io-18081-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
-2026-12-06T17:14:28.891+08:00  INFO 19904 --- [gts-backend] [io-18081-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
-2026-12-06T17:14:29.001+08:00  INFO 19904 --- [gts-backend] [io-18081-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
-2026-12-06T17:14:29.111+08:00  INFO 19904 --- [gts-backend] [io-18081-exec-1] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@26c7b5c3
-2026-12-06T17:14:29.113+08:00  INFO 19904 --- [gts-backend] [io-18081-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
-2026-12-06T17:14:49.463+08:00 ERROR 19904 --- [gts-backend] [io-18081-exec-2] com.gts.common.GlobalExceptionHandler    : 未处理异常
+2026-12-06T17:57:24.848+08:00  INFO 14584 --- [gts-backend] [           main] com.gts.GtsApplication                   : Starting GtsApplication v1.0.0 using Java 25.0.1 with PID 14584 (C:\Users\LENOVO\Documents\GitHub\SE-Carbon-neutlrality\gts-backend\target\gts-backend-1.0.0.jar started by LENOVO in C:\Users\LENOVO\Documents\deepseek-harness\default-workspace)
+2026-12-06T17:57:24.850+08:00 DEBUG 14584 --- [gts-backend] [           main] com.gts.GtsApplication                   : Running with Spring Boot v4.1.2, Spring v7.0.10
+2026-12-06T17:57:24.851+08:00  INFO 14584 --- [gts-backend] [           main] com.gts.GtsApplication                   : No active profile set, falling back to 1 default profile: "default"
+2026-12-06T17:57:25.632+08:00  INFO 14584 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 18081 (http)
+2026-12-06T17:57:25.644+08:00  INFO 14584 --- [gts-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-06T17:57:25.644+08:00  INFO 14584 --- [gts-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-06T17:57:25.676+08:00  INFO 14584 --- [gts-backend] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 787 ms
+2026-12-06T17:57:26.085+08:00  INFO 14584 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 18081 (http) with context path '/api'
+2026-12-06T17:57:26.099+08:00  INFO 14584 --- [gts-backend] [           main] com.gts.GtsApplication                   : Started GtsApplication in 1.536 seconds (process running for 1.874)
+2026-12-06T17:57:26.263+08:00  INFO 14584 --- [gts-backend] [io-18081-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/api]    : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-06T17:57:26.264+08:00  INFO 14584 --- [gts-backend] [io-18081-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-06T17:57:26.264+08:00  INFO 14584 --- [gts-backend] [io-18081-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+2026-12-06T17:57:26.363+08:00  INFO 14584 --- [gts-backend] [io-18081-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-06T17:57:26.468+08:00  INFO 14584 --- [gts-backend] [io-18081-exec-1] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@a0d1dda
+2026-12-06T17:57:26.469+08:00  INFO 14584 --- [gts-backend] [io-18081-exec-1] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-06T17:57:46.901+08:00 ERROR 14584 --- [gts-backend] [io-18081-exec-2] com.gts.common.GlobalExceptionHandler    : 未处理异常
 
 java.lang.IllegalStateException: 测试注入：行程写入后故意失败（TC-13）
 	at com.gts.trip.TripService.createInTx(TripService.java:149) ~[!/:1.0.0]
