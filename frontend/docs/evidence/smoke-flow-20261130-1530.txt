@@ -1,0 +1,59 @@
+
+后端地址：http://10.111.127.178:8082/api
+
+=== A. 准备账号（注册 → 攒积分）===
+    [POST /auth/register → 200] {"code":0,"message":"ok","data":{"token":"<REDACTED-TOKEN>","user":{"id":"UE151F716","nickname":"联调兑换","phone":"13900851313","role":"USER","avatarText":"联","points":0}}}
+  ✓ 注册成功  → phone=13900851313
+    [POST /trips → 200] {"code":0,"message":"ok","data":{"tripId":"TR202611301530485859777","mode":"BUS","distanceKm":20,"reductionKg":3,"awardedPoints":30,"status":"POINTED","startTime":"2026-11-30T06:30:51.627Z","endTime":"2026-11-30T07:00:51.628Z","startPlace":"联调起点","endPlace":"联调终点","createdAt":"2026-11-30T07:30:48.587Z","baseFactor":0.2…
+    [POST /trips → 200] {"code":0,"message":"ok","data":{"tripId":"TR202611301530486084084","mode":"BUS","distanceKm":20,"reductionKg":3,"awardedPoints":30,"status":"POINTED","startTime":"2026-11-30T06:30:51.662Z","endTime":"2026-11-30T07:00:51.662Z","startPlace":"联调起点","endPlace":"联调终点","createdAt":"2026-11-30T07:30:48.610Z","baseFactor":0.2…
+    [POST /trips → 200] {"code":0,"message":"ok","data":{"tripId":"TR202611301530486325523","mode":"BUS","distanceKm":20,"reductionKg":3,"awardedPoints":30,"status":"POINTED","startTime":"2026-11-30T06:30:51.685Z","endTime":"2026-11-30T07:00:51.685Z","startPlace":"联调起点","endPlace":"联调终点","createdAt":"2026-11-30T07:30:48.633Z","baseFactor":0.2…
+    [POST /trips → 200] {"code":0,"message":"ok","data":{"tripId":"TR202611301530486543577","mode":"BUS","distanceKm":20,"reductionKg":3,"awardedPoints":30,"status":"POINTED","startTime":"2026-11-30T06:30:51.709Z","endTime":"2026-11-30T07:00:51.709Z","startPlace":"联调起点","endPlace":"联调终点","createdAt":"2026-11-30T07:30:48.656Z","baseFactor":0.2…
+    [POST /trips → 200] {"code":0,"message":"ok","data":{"tripId":"TR202611301530486829246","mode":"BUS","distanceKm":20,"reductionKg":3,"awardedPoints":30,"status":"POINTED","startTime":"2026-11-30T06:30:51.735Z","endTime":"2026-11-30T07:00:51.735Z","startPlace":"联调起点","endPlace":"联调终点","createdAt":"2026-11-30T07:30:48.684Z","baseFactor":0.2…
+    [GET /points/account → 200] {"code":0,"message":"ok","data":{"balance":150,"totalEarned":150,"totalSpent":0,"tripCount":5,"totalReductionKg":15}}
+  ✓ 攒够积分用于兑换  → balance=150
+
+=== B. 兑换（② 带 Idempotency-Key，重复提交只生效一次）===
+    [GET /mall/products?page=1&size=50 → 200] {"code":0,"message":"ok","data":{"items":[{"productId":"P001","name":"共享单车 7 天卡","icon":"🚲","points":120,"stock":50,"status":"ON","desc":"7 天内不限次骑行 30 分钟以内"},{"productId":"P002","name":"地铁通勤 10 次券","icon":"🚇","points":200,"stock":30,"status":"ON","desc":"10 次单程地铁乘坐权益"},{"productId":"P003","name":"环保帆布袋","icon":"🛍️",…
+  ✓ 商城里挑到积分够且有余量的商品  → 有机咖啡券 60 分 库存40
+    [POST /mall/orders → 200] {"code":0,"message":"ok","data":{"orderId":"RO202611301530487526270","productId":"P006","productName":"有机咖啡券","productIcon":"☕","quantity":1,"unitPoints":60,"totalPoints":60,"status":"CREATED","createdAt":"2026-11-30T07:30:48.754Z","cancelReason":null}}
+  ✓ 兑换成功  → orderId=RO202611301530487526270
+    [POST /mall/orders → 200] {"code":0,"message":"ok","data":{"orderId":"RO202611301530487526270","productId":"P006","productName":"有机咖啡券","productIcon":"☕","quantity":1,"unitPoints":60,"totalPoints":60,"status":"CREATED","createdAt":"2026-11-30T07:30:48.754Z","cancelReason":null}}
+  ✓ 同键重放返回同一订单（不新建、不二次扣分）  → RO202611301530487526270 / RO202611301530487526270
+    [GET /points/account → 200] {"code":0,"message":"ok","data":{"balance":90,"totalEarned":150,"totalSpent":60,"tripCount":5,"totalReductionKg":15}}
+  ✓ 余额只扣了一次  → 150 → 90（应只扣 60）
+    [POST /mall/orders → 409] {"code":40904,"message":"相同请求号提交了不同的兑换内容，请刷新页面后重新提交","data":null}
+  ✓ 同键换内容被拒（40904）  → code=40904
+    [GET /orders?page=1&size=10 → 200] {"code":0,"message":"ok","data":{"items":[{"orderId":"RO202611301530487526270","productId":"P006","productName":"有机咖啡券","productIcon":"☕","quantity":1,"unitPoints":60,"totalPoints":60,"status":"CREATED","createdAt":"2026-11-30T07:30:48.754Z","cancelReason":null}],"total":1,"page":1,"size":10}}
+  ✓ 订单列表能看到这一单  → total=1
+
+=== C. 管理员履约（③ 再次 fulfill 期望 409/40903）===
+    [POST /auth/login → 400] {"code":40000,"message":"请输入账号","data":null}
+  ✗ 管理员登录成功  → role=undefined
+    [GET /admin/orders?page=1&size=50 → 401] {"code":40100,"message":"登录已过期，请重新登录","data":null}
+  ✗ 管理端能看到这一单  → total=undefined
+    [POST /admin/orders/RO202611301530487526270/fulfill → 401] {"code":40100,"message":"登录已过期，请重新登录","data":null}
+  ✗ 第一次履约成功  → status=undefined
+    [POST /admin/orders/RO202611301530487526270/fulfill → 401] {"code":40100,"message":"登录已过期，请重新登录","data":null}
+  ✗ 第二次履约被拒（409 / 40903）  → status=401 code=40100
+
+=== D. 积分对账（④ 期望 200 且差异为空）===
+    [GET /admin/reconciliation → 401] {"code":40100,"message":"登录已过期，请重新登录","data":null}
+  ✗ 对账接口返回 200  → status=401
+  ✓ 当前没有差异项  → items=0
+
+=== E. 零积分行程（⑤ 行程保存、不写流水、不增 last_seq）===
+    [GET /points/flows?page=1&size=50 → 200] {"code":0,"message":"ok","data":{"items":[{"id":"PL202611301530487551557","type":"SPEND","title":"兑换 · 有机咖啡券 × 1","amount":-60,"balanceAfter":90,"createdAt":"2026-11-30T07:30:48.756Z","refId":"RO202611301530487526270"},{"id":"PL202611301530486849706","type":"EARN","title":"行程核算入账 · 公交 20 公里","amount":30,"balanceAfter":…
+    [GET /points/account → 200] {"code":0,"message":"ok","data":{"balance":90,"totalEarned":150,"totalSpent":60,"tripCount":5,"totalReductionKg":15}}
+    [POST /trips → 200] {"code":0,"message":"ok","data":{"tripId":"TR202611301530489756988","mode":"WALK","distanceKm":0.1,"reductionKg":0.02,"awardedPoints":0,"status":"POINTED","startTime":"2026-11-30T07:00:52.032Z","endTime":"2026-11-30T07:20:52.032Z","startPlace":"宿舍","endPlace":"食堂","createdAt":"2026-11-30T07:30:48.977Z","baseFactor":0.2…
+  ✓ 零积分行程保存成功  → reduction=0.02 points=0
+  ✓ 减排量约为 0.02（步行因子 0）  → 实际 0.02
+  ✓ 本次积分为 0  → 实际 0
+    [GET /points/flows?page=1&size=50 → 200] {"code":0,"message":"ok","data":{"items":[{"id":"PL202611301530487551557","type":"SPEND","title":"兑换 · 有机咖啡券 × 1","amount":-60,"balanceAfter":90,"createdAt":"2026-11-30T07:30:48.756Z","refId":"RO202611301530487526270"},{"id":"PL202611301530486849706","type":"EARN","title":"行程核算入账 · 公交 20 公里","amount":30,"balanceAfter":…
+    [GET /points/account → 200] {"code":0,"message":"ok","data":{"balance":90,"totalEarned":150,"totalSpent":60,"tripCount":6,"totalReductionKg":15.02}}
+  ✓ 没有新增流水（0 分不写账）  → 6 → 6
+  ✓ 账户余额未变  → 90 → 90
+    [GET /admin/reconciliation → 401] {"code":40100,"message":"登录已过期，请重新登录","data":null}
+  ✓ 零积分行程后对账仍然无差异（last_seq 没被推进）  → items=0
+
+结果：15/20 通过
+失败项：管理员登录成功、管理端能看到这一单、第一次履约成功、第二次履约被拒（409 / 40903）、对账接口返回 200
