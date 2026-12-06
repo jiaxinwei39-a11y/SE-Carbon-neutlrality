@@ -845,8 +845,15 @@ await wait(500)
 const ruleModalOpen = await ev(`!!document.querySelector('.modal.on')`)
 check('有「新增规则版本」入口且能打开表单', openRuleForm === 'OK' && ruleModalOpen === true, String(openRuleForm))
 
+// 变更原因必填（规格 #13）：不填就点保存，必须被拦在本地、不发请求
+await ev(`__t.click('保存新版本', '.modal.on')`)
+await wait(400)
+const reasonErr = await ev(`document.querySelector('.modal.on .err-msg')?.innerText.trim() || ''`)
+check('变更原因未填被拦截', /变更原因/.test(String(reasonErr)), String(reasonErr))
+
 // 规则不可追溯：过去日期必须被后端拒绝（40909），页面要原样展示后端理由
 await ev(`__t.fill('#rule-from', '${pastStr}')`)
+await ev(`__t.fill('#rule-reason', 'e2e：验证不可追溯场景')`)
 await ev(`__t.click('保存新版本', '.modal.on')`)
 await wait(900)
 const pastErr = await ev(`document.querySelector('.modal.on .err-msg')?.innerText.trim() || ''`)
@@ -859,6 +866,7 @@ check(
 // 今天生效的新版本：保存成功，同方式旧版本自动归档
 await ev(`__t.fill('#rule-from', '${futureStr}')`)
 await ev(`__t.fill('#rule-mode-factor', '0.048')`)
+await ev(`__t.fill('#rule-reason', 'e2e：按产品口径校准公交方式因子')`)
 await ev(`__t.click('保存新版本', '.modal.on')`)
 await wait(1400)
 const ruleToast = await ev(`__t.toast()`)
@@ -881,6 +889,20 @@ check(
   !!rulesAfter?.bus && Math.abs(Number(rulesAfter.bus.modeFactor) - 0.048) < 1e-9,
   JSON.stringify(rulesAfter?.bus && { ruleId: rulesAfter.bus.ruleId, modeFactor: rulesAfter.bus.modeFactor }),
 )
+// 变更原因必须留痕（规格 #13）：审计日志里能查到这次发布的原因
+const auditLog = await ev(
+  `__carbonDebug.call({url:'/_debug/audit'}).then(list => list.map(x => ({ objectId: x.objectId, reason: x.reason })))`,
+)
+check(
+  '规则发布原因写入审计日志（可查）',
+  Array.isArray(auditLog) &&
+    auditLog.some(
+      (x) =>
+        String(x.objectId) === String(rulesAfter?.bus?.ruleId) &&
+        String(x.reason).includes('产品口径校准公交'),
+    ),
+  JSON.stringify(auditLog).slice(0, 200),
+)
 // 页面刷新是异步的（提交成功 → toast → load()），轮询等新行出现，避免偶发假红
 let ruleRowSeen = false
 for (let i = 0; i < 12 && !ruleRowSeen; i++) {
@@ -891,10 +913,25 @@ for (let i = 0; i < 12 && !ruleRowSeen; i++) {
 }
 check('规则表里能看到新版本编号', ruleRowSeen, String(rulesAfter?.bus?.ruleId))
 
+// 发布后必须能在规则列表里读回真实原因（评审 P2：不能只落审计表）
+const reasonFromApi = await ev(
+  `__carbonDebug.call({url:'/admin/rules'}).then(rs => (rs.find(r => r.ruleId === '${rulesAfter?.bus?.ruleId}') || {}).changeReason || '')`,
+)
+const reasonInDom = await ev(
+  `Array.from(document.querySelectorAll('.reason-cell')).map(x => (x.innerText || '').trim()).join('|')`,
+)
+check(
+  '规则列表能读回本次变更原因（发布后可查看）',
+  String(reasonFromApi).includes('产品口径校准公交') && String(reasonInDom).includes('产品口径校准公交'),
+  `api=${String(reasonFromApi).slice(0, 40)} dom=${String(reasonInDom).slice(0, 60)}`,
+)
+
+
 // 同方式同一天再来一条：区间重叠必须报 40907
 await ev(`__t.click('新增规则版本')`)
 await wait(600)
 await ev(`__t.fill('#rule-from', '${futureStr}')`)
+await ev(`__t.fill('#rule-reason', 'e2e：验证区间重叠被拒')`)
 await ev(`__t.click('保存新版本', '.modal.on')`)
 await wait(900)
 const dupErr = await ev(`document.querySelector('.modal.on .err-msg')?.innerText.trim() || ''`)
@@ -912,7 +949,7 @@ const soonStr = isoSec(new Date(Date.now() + 2 * 1000))
 const laterStr = isoSec(new Date(Date.now() + 10 * 60 * 1000))
 
 const subwayRule = await ev(
-  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.04, pointsRatio:20, effectiveFrom:'${soonStr}'}})
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.04, pointsRatio:20, effectiveFrom:'${soonStr}', reason:'e2e：新规则参与核算'}})
      .then(r => ({ruleId:r.ruleId, version:r.version, from:r.effectiveFrom})).catch(e => 'ERR:' + (e.code||e.message))`,
 )
 check('能新增一条 2 秒后生效的地铁规则', !!subwayRule && subwayRule !== 'null' && !String(subwayRule).startsWith('ERR'), JSON.stringify(subwayRule))
@@ -947,7 +984,7 @@ check(
 
 // 再造一条 10 分钟后生效的版本：它不能影响“现在”的行程，也不能改动旧行程的快照
 const laterRule = await ev(
-  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:30, effectiveFrom:'${laterStr}'}})
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:30, effectiveFrom:'${laterStr}', reason:'e2e：未来版本不影响当前'}})
      .then(r => r.ruleId).catch(e => 'ERR:' + (e.code||e.message))`,
 )
 check('能新增一条 10 分钟后生效的地铁规则（未来版本）', typeof laterRule === 'string' && !String(laterRule).startsWith('ERR'), String(laterRule))
@@ -981,13 +1018,13 @@ check(
 console.log('\n=== 18. 规则区间重叠：跨日期也要拒绝（评审 P2）===')
 
 const farRule = await ev(
-  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:25, effectiveFrom:'2026-12-30T09:00:00'}})
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:25, effectiveFrom:'2026-12-30T09:00:00', reason:'e2e：跨日期区间 A'}})
      .then(r => r.ruleId).catch(e => 'ERR:' + (e.code||e.message))`,
 )
 check('先建 12-30 起的开放区间版本', typeof farRule === 'string' && !String(farRule).startsWith('ERR'), String(farRule))
 
 const coverErr = await ev(
-  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:25, effectiveFrom:'2026-12-10T09:00:00'}})
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'SUBWAY', baseFactor:0.2, modeFactor:0.03, pointsRatio:25, effectiveFrom:'2026-12-10T09:00:00', reason:'e2e：跨日期区间 B'}})
      .then(() => 'NO_ERROR').catch(e => 'ERR:' + (e.code||e.message))`,
 )
 check('再建 12-10 起（会覆盖未来版本）被拒（40907）', String(coverErr) === 'ERR:40907', String(coverErr))
@@ -1041,7 +1078,7 @@ console.log('\n=== 19. 积分取整：略低于整数不得进分，恰为整数
 await login('admin', '123456', true)
 const edgeSoon = isoSec(new Date(Date.now() + 2 * 1000))
 const bikeEdgeRule = await ev(
-  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'BIKE', baseFactor:1.1, modeFactor:0.098999, pointsRatio:1, effectiveFrom:'${edgeSoon}'}})
+  `__carbonDebug.call({url:'/admin/rules', method:'POST', body:{mode:'BIKE', baseFactor:1.1, modeFactor:0.098999, pointsRatio:1, effectiveFrom:'${edgeSoon}', reason:'e2e：定点取整边界'}})
      .then(r => r.ruleId).catch(e => 'ERR:' + (e.code||e.message))`,
 )
 check('能新增边界用例的骑行规则（ratio=1）', typeof bikeEdgeRule === 'string' && !String(bikeEdgeRule).startsWith('ERR'), String(bikeEdgeRule))

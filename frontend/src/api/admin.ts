@@ -128,6 +128,12 @@ export interface CreateRulePayload {
    * 且必须严格晚于服务端当前时间，否则 40909（规则不可追溯）。
    */
   effectiveFrom: string
+  /**
+   * 变更原因（必填，≤100 字）。规格 #13 要求"规则发布必须能查到为什么改"，
+   * 后端落到 t_audit_log.reason；AdminDto.RuleCreateRequest 需同步补该字段
+   * （当前 064302e 上还没有，后端忽略未知字段，前端先行接入不报错）。
+   */
+  reason: string
   // 注意：后端 RuleCreateRequest 只有 mode/baseFactor/modeFactor/pointsRatio/effectiveFrom/effectiveTo，
   // 没有 version；版本号由服务端生成，前端不要传自定义版本（传了也会被忽略，别把它当契约）。
 }

@@ -117,7 +117,8 @@ const beforeTotal = before.length
 const future = iso(Date.now() + 10 * 60 * 1000)
 const rule = await call('POST', '/admin/rules', {
   token: admin.token,
-  body: { mode: 'WALK', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: future },
+  body: { mode: 'WALK', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: future,
+    reason: 'smoke：新增步行规则版本（主用例）' },
 })
 check('新增规则版本成功', rule.status === 200 && rule.json?.code === 0, `ruleId=${rule.json?.data?.ruleId} from=${rule.json?.data?.effectiveFrom}`)
 
@@ -131,19 +132,22 @@ check(
 
 const dup = await call('POST', '/admin/rules', {
   token: admin.token,
-  body: { mode: 'WALK', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: future },
+  body: { mode: 'WALK', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: future,
+    reason: 'smoke：新增步行规则版本（主用例）' },
 })
 check('同方式同一时刻再来一条 → 40907', dup.status === 409 && dup.json?.code === 40907, `code=${dup.json?.code} status=${dup.status}`)
 
 const past = await call('POST', '/admin/rules', {
   token: admin.token,
-  body: { mode: 'BUS', baseFactor: 0.2, modeFactor: 0.05, pointsRatio: 10, effectiveFrom: iso(Date.now() - 60 * 60 * 1000) },
+  body: { mode: 'BUS', baseFactor: 0.2, modeFactor: 0.05, pointsRatio: 10, effectiveFrom: iso(Date.now() - 60 * 60 * 1000),
+    reason: 'smoke：验证不可追溯生效（期望 40909）' },
 })
 check('生效时间早于当前 → 40909（不可追溯）', past.status === 409 && past.json?.code === 40909, `code=${past.json?.code} status=${past.status}`)
 
 const badDate = await call('POST', '/admin/rules', {
   token: admin.token,
-  body: { mode: 'BIKE', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: '2026-12-01' },
+  body: { mode: 'BIKE', baseFactor: 0.2, modeFactor: 0, pointsRatio: 10, effectiveFrom: '2026-12-01',
+    reason: 'smoke：验证时间格式（期望 40011）' },
 })
 check('纯日期（无时刻）被拒绝 → 40011', badDate.status === 400, `code=${badDate.json?.code} message=${String(badDate.json?.message || '').slice(0, 40)}`)
 
@@ -152,7 +156,8 @@ check('纯日期（无时刻）被拒绝 → 40011', badDate.status === 400, `co
 // 10km 地铁按 base 0.2 / mode 0.04 / ratio 20 → 1.6kg / 32 分（旧规则是 0.03/10 → 17 分）
 const soon = await call('POST', '/admin/rules', {
   token: admin.token,
-  body: { mode: 'SUBWAY', baseFactor: 0.2, modeFactor: 0.04, pointsRatio: 20, effectiveFrom: iso(Date.now() + 2000) },
+  body: { mode: 'SUBWAY', baseFactor: 0.2, modeFactor: 0.04, pointsRatio: 20, effectiveFrom: iso(Date.now() + 2000),
+    reason: 'smoke：新版本参与核算（0.04/20）' },
 })
 check('新增 2 秒后生效的地铁规则', soon.status === 200 && soon.json?.code === 0, `ruleId=${soon.json?.data?.ruleId} from=${soon.json?.data?.effectiveFrom}`)
 await new Promise((r) => setTimeout(r, 3200))
@@ -187,13 +192,15 @@ check(
 /* ---------------- 2.6 跨日期区间重叠（评审 P2） ---------------- */
 const far = await call('POST', '/admin/rules', {
   token: admin.token,
-  body: { mode: 'SUBWAY', baseFactor: 0.2, modeFactor: 0.03, pointsRatio: 25, effectiveFrom: '2026-12-30T09:00:00' },
+  body: { mode: 'SUBWAY', baseFactor: 0.2, modeFactor: 0.03, pointsRatio: 25, effectiveFrom: '2026-12-30T09:00:00',
+    reason: 'smoke：建 12-30 起的开放区间版本' },
 })
 check('先建 12-30 起的开放区间版本', far.status === 200 && far.json?.code === 0, `code=${far.json?.code} ruleId=${far.json?.data?.ruleId}`)
 
 const cover = await call('POST', '/admin/rules', {
   token: admin.token,
-  body: { mode: 'SUBWAY', baseFactor: 0.2, modeFactor: 0.03, pointsRatio: 25, effectiveFrom: '2026-12-10T09:00:00' },
+  body: { mode: 'SUBWAY', baseFactor: 0.2, modeFactor: 0.03, pointsRatio: 25, effectiveFrom: '2026-12-10T09:00:00',
+    reason: 'smoke：验证覆盖未来版本（期望 40907）' },
 })
 check(
   '再建 12-10 起（会覆盖未来版本）被拒 → 40907',

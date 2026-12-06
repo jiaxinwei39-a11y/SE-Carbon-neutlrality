@@ -35,7 +35,8 @@ public class AdminRepository {
             LocalDateTime effectiveFrom,
             LocalDateTime effectiveTo,
             String version,
-            String status) {
+            String status,
+            String changeReason) {
     }
 
     private static final RowMapper<AdminProductRow> PRODUCT_ROW = (rs, i) -> new AdminProductRow(
@@ -47,7 +48,7 @@ public class AdminRepository {
             rs.getBigDecimal("base_factor"), rs.getBigDecimal("mode_factor"), rs.getBigDecimal("points_ratio"),
             rs.getObject("effective_from", LocalDateTime.class),
             rs.getObject("effective_to", LocalDateTime.class),
-            rs.getString("version"), rs.getString("status"));
+            rs.getString("version"), rs.getString("status"), rs.getString("change_reason"));
 
     private final JdbcTemplate jdbc;
 
@@ -222,7 +223,7 @@ public class AdminRepository {
     public List<RuleRow> listRules() {
         return jdbc.query("""
                 SELECT id, rule_id, mode, base_factor, mode_factor, points_ratio,
-                       effective_from, effective_to, version, status
+                       effective_from, effective_to, version, status, change_reason
                 FROM t_carbon_rule ORDER BY mode, effective_from
                 """, RULE_ROW);
     }
@@ -230,7 +231,7 @@ public class AdminRepository {
     public List<RuleRow> listRulesByMode(String mode) {
         return jdbc.query("""
                 SELECT id, rule_id, mode, base_factor, mode_factor, points_ratio,
-                       effective_from, effective_to, version, status
+                       effective_from, effective_to, version, status, change_reason
                 FROM t_carbon_rule WHERE mode = ? ORDER BY effective_from
                 """, RULE_ROW, mode);
     }
@@ -239,7 +240,7 @@ public class AdminRepository {
     public List<RuleRow> listRulesByModeForUpdate(String mode) {
         return jdbc.query("""
                 SELECT id, rule_id, mode, base_factor, mode_factor, points_ratio,
-                       effective_from, effective_to, version, status
+                       effective_from, effective_to, version, status, change_reason
                 FROM t_carbon_rule WHERE mode = ? ORDER BY effective_from FOR UPDATE
                 """, RULE_ROW, mode);
     }
@@ -263,11 +264,13 @@ public class AdminRepository {
     }
 
     public void insertRule(String ruleId, String mode, BigDecimal baseFactor, BigDecimal modeFactor,
-                           BigDecimal pointsRatio, LocalDateTime from, LocalDateTime to, String version) {
+                           BigDecimal pointsRatio, LocalDateTime from, LocalDateTime to, String version,
+                           String changeReason) {
         jdbc.update("""
                 INSERT INTO t_carbon_rule (rule_id, mode, base_factor, mode_factor, points_ratio,
                                            effective_from, effective_to, version, status, change_reason)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', '运营管理员新增规则版本')
-                """, ruleId, mode, baseFactor, modeFactor, pointsRatio, from, to, version);
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)
+                """, ruleId, mode, baseFactor, modeFactor, pointsRatio, from, to, version,
+                (changeReason == null || changeReason.isBlank()) ? null : changeReason.trim());
     }
 }

@@ -81,7 +81,10 @@ public final class AdminDto {
             @NotNull(message = "请填写方式排放因子") BigDecimal modeFactor,
             @NotNull(message = "请填写积分系数") BigDecimal pointsRatio,
             @NotBlank(message = "请填写生效时间") String effectiveFrom,
-            String effectiveTo) {
+            String effectiveTo,
+            // 变更原因（规格 #13 / P10）：规则影响所有后续核算，发布必须留下"为什么改"，
+            // 落到 t_audit_log.reason。必填、最长 100 字，由 RuleService 校验（给中文提示）。
+            String reason) {
     }
 
     /** 与前端 CarbonRule 一致 */
@@ -93,7 +96,8 @@ public final class AdminDto {
             BigDecimal modeFactor,
             BigDecimal pointsRatio,
             String effectiveFrom,
-            String status) {
+            String status,
+            String changeReason) {
     }
 
     /** 对账差异项。objectType 取值 TRIP / ORDER / ACCOUNT */

@@ -970,14 +970,16 @@ class Harness:
         # 追溯拒绝
         st2, js2 = http("POST", "/admin/rules", {"mode": "BUS", "baseFactor": 0.2,
                         "modeFactor": 0.05, "pointsRatio": 20,
-                        "effectiveFrom": "2026-11-01T00:00:00"}, token=adm)
+                        "effectiveFrom": "2026-11-01T00:00:00",
+                        "reason": "QA-TC17.2：验证规则禁止追溯生效"}, token=adm)
         rec("QA-TC17.2", "TC-17", "组件/基本路径", "基本路径", "规则禁止追溯生效",
             "admin", "POST /admin/rules effectiveFrom=昨天", "40909", f"HTTP{st2} code={code_of((st2,js2))}",
             [code_of((st2, js2)) == 40909])
         # 未来切换 + 旧行程快照不变
         fut = now_local_str(300, ms=False)
         st3, js3 = http("POST", "/admin/rules", {"mode": "BUS", "baseFactor": 0.2,
-                        "modeFactor": 0.05, "pointsRatio": 20, "effectiveFrom": fut}, token=adm)
+                        "modeFactor": 0.05, "pointsRatio": 20, "effectiveFrom": fut,
+                        "reason": "QA-TC17.3：新增未来生效版本验证旧快照不变"}, token=adm)
         d3 = (js3 or {}).get("data") or {}
         st4, js4 = http("GET", "/trips/TR202611080001", token=t)
         d4 = (js4 or {}).get("data") or {}
