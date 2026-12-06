@@ -1,0 +1,45 @@
+﻿{
+    "scenario":  "TC-09 指定商品（20 分/库存 2）同单兑换→取消冲正",
+    "commit":  "9af529dbb0b365b13d6431f6a8c3686a6f72daa2",
+    "db":  "gts_qa",
+    "run_at":  "2026-12-06T13:27:36.6441641+08:00",
+    "orderId":  "RO202612061327357108264",
+    "redeem_code":  0,
+    "cancel_first_code":  0,
+    "cancel_repeat_code":  0,
+    "final_status":  "CANCELLED",
+    "ledger_for_order":  [
+                             "SPEND -20 RO202612061327357108264",
+                             "REVERSE 20 RO202612061327357108264"
+                         ],
+    "snapshots":  [
+                      {
+                          "step":  "T0 初始（seed + QA-TC09 夹具）",
+                          "balance":  "43",
+                          "stock":  "2",
+                          "orders":  "0",
+                          "reverse":  "0"
+                      },
+                      {
+                          "step":  "T1 兑换 1 件后",
+                          "balance":  "23",
+                          "stock":  "1",
+                          "orders":  "1",
+                          "reverse":  "0"
+                      },
+                      {
+                          "step":  "T2 取消该单后",
+                          "balance":  "43",
+                          "stock":  "2",
+                          "orders":  "1",
+                          "reverse":  "1"
+                      },
+                      {
+                          "step":  "T3 重复取消后",
+                          "balance":  "43",
+                          "stock":  "2",
+                          "orders":  "1",
+                          "reverse":  "1"
+                      }
+                  ]
+}
