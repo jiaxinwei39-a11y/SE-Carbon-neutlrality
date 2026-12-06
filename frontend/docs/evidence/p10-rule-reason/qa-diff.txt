@@ -1,0 +1,12 @@
+main lines 1207 / branch lines 1209
+deleted 2 / added 4
+
+--- deleted ---
+973:                         "effectiveFrom": "2026-11-01T00:00:00"}, token=adm)
+980:                         "modeFactor": 0.05, "pointsRatio": 20, "effectiveFrom": fut}, token=adm)
+
+--- added ---
+973:                         "effectiveFrom": "2026-11-01T00:00:00",
+974:                         "reason": "QA-TC17.2：验证规则禁止追溯生效"}, token=adm)
+981:                         "modeFactor": 0.05, "pointsRatio": 20, "effectiveFrom": fut,
+982:                         "reason": "QA-TC17.3：新增未来生效版本验证旧快照不变"}, token=adm)

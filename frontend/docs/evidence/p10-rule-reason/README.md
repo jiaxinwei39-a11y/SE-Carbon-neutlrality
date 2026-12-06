@@ -110,8 +110,20 @@ reason:   新版本生效，结束旧区间（变更原因：P10 验收：把步
 
 上一轮提交的 `independent_qa.py` 取自较早快照，误把 main 上已合入的三处改进回退了。本轮改为：
 **以 `main` 的当前版本为基线**（`sha bba1b22`，1207 行 / 63,953 字节），只插入两行 `reason`，
-其余字节保持不变。机器校验：把插入的两行删掉后与 main **逐字节一致**（`byte-identical after revert: true`），
-diff 为 `+2 −0`。
+其余保持不变。行级 diff 见 `qa-diff.txt`：**删除 2 行、新增 4 行，全部落在 TC17.2 / TC17.3 两个
+`POST /admin/rules` 的请求体里**（把原来一行收尾拆成"参数行 + reason 行 + 收尾"），
+其余 1205 行逐行相同，没有删除任何既有用例或其运行入口。
+
+```diff
+--- main
++++ branch
+-                        "effectiveFrom": "2026-11-01T00:00:00"}, token=adm)
++                        "effectiveFrom": "2026-11-01T00:00:00",
++                        "reason": "QA-TC17.2：验证规则禁止追溯生效"}, token=adm)
+-                        "modeFactor": 0.05, "pointsRatio": 20, "effectiveFrom": fut}, token=adm)
++                        "modeFactor": 0.05, "pointsRatio": 20, "effectiveFrom": fut,
++                        "reason": "QA-TC17.3：新增未来生效版本验证旧快照不变"}, token=adm)
+```
 
 被回退、现已恢复并实测的三处（`node tools/qa-affected-a.mjs` / `qa-affected-b.mjs`）：
 
