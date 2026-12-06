@@ -1,43 +1,48 @@
-// 归档证据脱敏：历史会话令牌 / Authorization 头 → 占位符；保留状态码、业务码与用例结果
-// 复审要求：不同模式使用"明确的替换模板"（不共用可变参数回调），并用虚构样本自检 + 幂等自检。
+// 归档证据脱敏：历史会话令牌 / Authorization 头 / 口令 → 占位符；保留状态码、业务码与用例结果
+// 复审要求：不同模式使用"明确的替换模板"；JSON 字符串值必须吃掉转义序列（\" \\ 等），
+// 否则会在转义引号处提前结束、留下后缀并破坏 JSON。两类口令规则都要纳入自检（精确输出 + 二次运行）。
 import { readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = 'docs/evidence'
-const PLACEHOLDER = '<REDACTED-TOKEN>'
+const TOKEN = '<REDACTED-TOKEN>'
+const PASSWORD = '<REDACTED-PASSWORD>'
+
+// JSON 字符串字面量（不含外层引号）：普通字符 或 反斜杠转义对，至少 1 个字符
+const JSON_STR = String.raw`(?:[^"\\]|\\.)+`
 
 // 每条规则自带"怎么替换"，避免回调参数随捕获组个数变化而出错
 const RULES = [
   {
     name: 'json-token-field',
-    re: /("token"\s*:\s*")(?!<REDACTED-TOKEN>)[^"]{8,}(")/g,
-    replace: (m, open, close) => `${open}${PLACEHOLDER}${close}`,
+    re: new RegExp(String.raw`("token"\s*:\s*")(?!${TOKEN})${JSON_STR}(")`, 'g'),
+    replace: (m, open, close) => `${open}${TOKEN}${close}`,
+  },
+  {
+    name: 'json-password-field',
+    re: new RegExp(String.raw`("password"\s*:\s*")(?!${PASSWORD})${JSON_STR}(")`, 'g'),
+    replace: (m, open, close) => `${open}${PASSWORD}${close}`,
   },
   {
     name: 'bearer-header',
     re: /(Bearer\s+)[A-Za-z0-9_\-.=]{10,}/gi,
-    replace: (m, prefix) => `${prefix}${PLACEHOLDER}`,
+    replace: (m, prefix) => `${prefix}${TOKEN}`,
   },
   {
     name: 'authorization-header',
     re: /(Authorization['"]?\s*[:=]\s*['"]?)[A-Za-z0-9_\-.=]{10,}/gi,
-    replace: (m, prefix) => `${prefix}${PLACEHOLDER}`,
-  },
-  {
-    name: 'json-password-field',
-    re: /("password"\s*:\s*")[^"]*(")/g,
-    replace: (m, open, close) => `${open}<REDACTED-PASSWORD>${close}`,
+    replace: (m, prefix) => `${prefix}${TOKEN}`,
   },
   {
     name: 'account-line-password',
     // 形如「本次使用的账号：13900882289 / abc123456（订单 ...）」
     re: /(账号[：:]\s*[0-9]{6,}\s*\/\s*)[A-Za-z0-9@#$%^&*!._-]{6,}/g,
-    replace: (m, prefix) => `${prefix}<REDACTED-PASSWORD>`,
+    replace: (m, prefix) => `${prefix}${PASSWORD}`,
   },
   {
     name: 'jwt-literal',
     re: /eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}/g,
-    replace: () => PLACEHOLDER,
+    replace: () => TOKEN,
   },
 ]
 
@@ -53,12 +58,46 @@ const sanitize = (text) => {
   return { text: out, hits }
 }
 
-// 完全虚构的样本（不含任何真实凭据）
+// 完全虚构的样本（不含任何真实凭据）；expect 是精确期望输出
 const SAMPLES = [
-  { name: 'json-token-field', input: '{"code":0,"data":{"token":"FAKE-TOKEN-AAAA1111","user":{"id":"U001"}}}' },
-  { name: 'bearer-header', input: 'Authorization: Bearer FAKEBEARERAAAA1111\nnext line' },
-  { name: 'authorization-header', input: 'authorization=FAKEAUTHAAAA1111 rest' },
-  { name: 'jwt-literal', input: 'jwt=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.FAKEsignature123 tail' },
+  {
+    name: 'json-token-field',
+    input: '{"code":0,"data":{"token":"FAKE-TOKEN-AAAA1111","user":{"id":"U001"}}}',
+    expect: '{"code":0,"data":{"token":"<REDACTED-TOKEN>","user":{"id":"U001"}}}',
+    json: true,
+  },
+  {
+    name: 'json-password-field (plain)',
+    input: '{"phone":"13900000000","password":"FAKEpass123"}',
+    expect: '{"phone":"13900000000","password":"<REDACTED-PASSWORD>"}',
+    json: true,
+  },
+  {
+    name: 'json-password-field (escaped quotes + backslash)',
+    input: '{"password":"pa\\"ss\\\\word123","note":"tail"}',
+    expect: '{"password":"<REDACTED-PASSWORD>","note":"tail"}',
+    json: true,
+  },
+  {
+    name: 'account-line-password',
+    input: '本次使用的账号：13900882289 / abc123456（订单 RO202612061313007405446）',
+    expect: '本次使用的账号：13900882289 / <REDACTED-PASSWORD>（订单 RO202612061313007405446）',
+  },
+  {
+    name: 'bearer-header',
+    input: 'Authorization: Bearer FAKEBEARERAAAA1111\nnext line',
+    expect: 'Authorization: Bearer <REDACTED-TOKEN>\nnext line',
+  },
+  {
+    name: 'authorization-header',
+    input: 'authorization=FAKEAUTHAAAA1111 rest',
+    expect: 'authorization=<REDACTED-TOKEN> rest',
+  },
+  {
+    name: 'jwt-literal',
+    input: 'jwt=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.FAKEsignature123 tail',
+    expect: 'jwt=<REDACTED-TOKEN> tail',
+  },
 ]
 
 const selfTest = () => {
@@ -66,19 +105,29 @@ const selfTest = () => {
   for (const s of SAMPLES) {
     const once = sanitize(s.input)
     const twice = sanitize(once.text)
-    const okOnce = once.text.includes(PLACEHOLDER) && !/FAKE[A-Z0-9-]{6,}/i.test(once.text)
-    const okIdem = twice.text === once.text && twice.hits === 0
-    const noLeak = !/FAKE[A-Z0-9-]{6,}/i.test(once.text)
-    console.log(`${okOnce && okIdem && noLeak ? '✓' : '✗'} ${s.name}: hits=${once.hits} idempotent=${okIdem} noLeak=${noLeak}`)
-    console.log(`   in : ${s.input}`)
-    console.log(`   out: ${once.text}`)
-    if (!(okOnce && okIdem && noLeak)) failed++
+    const exact = once.text === s.expect
+    const idem = twice.text === once.text && twice.hits === 0
+    const noSecret = !/FAKE[A-Za-z0-9-]{4,}/.test(once.text) && !/abc123456/.test(once.text)
+    let jsonOk = true
+    if (s.json) {
+      try {
+        JSON.parse(once.text)
+      } catch {
+        jsonOk = false
+      }
+    }
+    const ok = exact && idem && noSecret && jsonOk
+    if (!ok) failed++
+    console.log(`${ok ? '✓' : '✗'} ${s.name}: exact=${exact} idempotent=${idem} noSecret=${noSecret} json=${s.json ? jsonOk : 'n/a'}`)
+    console.log(`   in    : ${s.input}`)
+    console.log(`   out   : ${once.text}`)
+    if (!exact) console.log(`   expect: ${s.expect}`)
   }
   if (failed) {
     console.error(`self-test failed: ${failed}`)
     process.exit(1)
   }
-  console.log('self-test passed (4/4, idempotent)')
+  console.log(`self-test passed (${SAMPLES.length}/${SAMPLES.length}, exact + idempotent)`)
 }
 
 if (process.argv.includes('--self-test')) {
@@ -108,7 +157,7 @@ for (const file of walk(ROOT)) {
     console.log(`redacted ${file} (${hits})`)
   }
   const again = sanitize(after)
-  if (again.text !== after) {
+  if (again.text !== after || again.hits !== 0) {
     console.error(`NOT IDEMPOTENT: ${file}`)
     process.exit(1)
   }
