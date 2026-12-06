@@ -1,0 +1,33 @@
+mysql_version
+8.0.28
+version
+V1
+V2
+V3
+V4
+id	user_id	phone	nickname
+5	U4FEB9259	13933979835	验收矩阵
+id	user_id	client_trip_id	mode	distance_km	reduction_kg	awarded_points	base_factor	mode_factor	points_ratio	rule_version
+4	5	mtx-trip-1796533979835	BUS	10.000000000	1.500000000	15	0.200000000	0.050000000	10.000000000	R-2026-11
+5	5	mtx-trip-1796533979835-fill-0	BUS	20.000000000	3.000000000	30	0.200000000	0.050000000	10.000000000	R-2026-11
+6	5	mtx-trip-1796533979835-fill-1	BUS	20.000000000	3.000000000	30	0.200000000	0.050000000	10.000000000	R-2026-11
+7	5	mtx-trip-1796533979835-fill-2	BUS	20.000000000	3.000000000	30	0.200000000	0.050000000	10.000000000	R-2026-11
+8	5	mtx-trip-1796533979835-fill-3	BUS	20.000000000	3.000000000	30	0.200000000	0.050000000	10.000000000	R-2026-11
+user_id	balance	total_earned	total_spent	trip_count	total_reduction_kg	last_seq
+5	135	135	0	5	13.500000000	7
+id	user_id	account_seq	type	amount	balance_after	ref_type	ref_id
+4	5	1	EARN	15	15	TRIP	TR202612061313004931114
+5	5	2	EARN	30	45	TRIP	TR202612061313006222812
+6	5	3	EARN	30	75	TRIP	TR202612061313006371557
+7	5	4	EARN	30	105	TRIP	TR202612061313006533552
+8	5	5	EARN	30	135	TRIP	TR202612061313006723535
+9	5	6	SPEND	-60	75	ORDER	RO202612061313007405446
+10	5	7	REVERSE	60	135	ORDER	RO202612061313007405446
+id	order_id	user_id	product_name	quantity	unit_points	total_points	status	cancel_reason	request_id
+1	RO202612061313007405446	5	有机咖啡券	1	60	60	CANCELLED	验收矩阵：取消并返还	mtx-order-1796533979835
+dup_client_trip_id_groups
+0
+dup_request_id_groups
+0
+ledger_break
+0

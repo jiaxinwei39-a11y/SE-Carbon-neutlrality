@@ -1,0 +1,141 @@
+{
+  "generatedAt": "2026-12-06T05:12:59.834Z",
+  "baseUrl": "http://127.0.0.1:8082/api",
+  "user": {
+    "id": "U4FEB9259",
+    "phone": "13933979835"
+  },
+  "tripId": "TR202612061313004931114",
+  "orderId": "RO202612061313007405446",
+  "passed": 18,
+  "total": 18,
+  "durationMs": 1014,
+  "rows": [
+    {
+      "step": "会话：未带 token 访问",
+      "input": "GET /auth/me",
+      "expected": "401 + 40100",
+      "actual": "401 + 40100",
+      "ok": true
+    },
+    {
+      "step": "注册",
+      "input": "POST /auth/register phone=13933979835",
+      "expected": "200 + code 0 + token/user",
+      "actual": "200 + 0",
+      "ok": true
+    },
+    {
+      "step": "登录（注册密码）",
+      "input": "POST /auth/login account=13933979835",
+      "expected": "200 + code 0",
+      "actual": "200 + 0",
+      "ok": true
+    },
+    {
+      "step": "上报行程（幂等键）",
+      "input": "POST /trips 10km 公交 + Idempotency-Key",
+      "expected": "200 + 减排 1.5kg + 15 分 + 服务端 tripId",
+      "actual": "200 1.5kg/15分 TR202612061313004931114",
+      "ok": true
+    },
+    {
+      "step": "同键同输入重放",
+      "input": "再次 POST /trips（同 key 同 body）",
+      "expected": "返回同一 tripId",
+      "actual": "200 TR202612061313004931114",
+      "ok": true
+    },
+    {
+      "step": "同键异输入拒绝",
+      "input": "同 key + 里程改成 11km",
+      "expected": "409 + 40904",
+      "actual": "409 + 40904",
+      "ok": true
+    },
+    {
+      "step": "核算详情（规则快照）",
+      "input": "GET /trips/TR202612061313004931114",
+      "expected": "base 0.2 / mode 0.05 / ratio 10 + ruleVersion",
+      "actual": "base=0.2 mode=0.05 ratio=10 rule=R-2026-11",
+      "ok": true
+    },
+    {
+      "step": "账户余额",
+      "input": "GET /points/account",
+      "expected": "balance 15",
+      "actual": "balance=15",
+      "ok": true
+    },
+    {
+      "step": "流水与行程关联",
+      "input": "GET /points/flows",
+      "expected": "1 条 EARN + refId=tripId + 金额 15",
+      "actual": "total=1 type=EARN amount=15",
+      "ok": true
+    },
+    {
+      "step": "跨用户隔离",
+      "input": "B 账号读 A 的行程",
+      "expected": "404 + 40401",
+      "actual": "404 + 40401",
+      "ok": true
+    },
+    {
+      "step": "会话失效",
+      "input": "伪造 token 访问账户",
+      "expected": "401 + 40100",
+      "actual": "401 + 40100",
+      "ok": true
+    },
+    {
+      "step": "积分累计",
+      "input": "再加 4×20km 公交",
+      "expected": "balance 135",
+      "actual": "balance=135",
+      "ok": true
+    },
+    {
+      "step": "兑换",
+      "input": "POST /mall/orders 有机咖啡券 60 分",
+      "expected": "200 + 订单号",
+      "actual": "200 RO202612061313007405446",
+      "ok": true
+    },
+    {
+      "step": "兑换同键重放只扣一次",
+      "input": "同 key 同 body 再兑换",
+      "expected": "同一订单号 + 余额只扣一次",
+      "actual": "order=RO202612061313007405446 balance=75",
+      "ok": true
+    },
+    {
+      "step": "兑换同键异输入拒绝",
+      "input": "同 key + 数量改 2",
+      "expected": "409 + 40904",
+      "actual": "409 + 40904",
+      "ok": true
+    },
+    {
+      "step": "管理员取消返还",
+      "input": "POST /admin/orders/{id}/cancel",
+      "expected": "CANCELLED + 余额回到 135",
+      "actual": "CANCELLED balance=135",
+      "ok": true
+    },
+    {
+      "step": "重复取消不二次返还",
+      "input": "同订单再取消一次",
+      "expected": "返回原单 + 余额仍 135",
+      "actual": "CANCELLED balance=135",
+      "ok": true
+    },
+    {
+      "step": "用户无权取消",
+      "input": "普通用户调管理员取消接口",
+      "expected": "403 + 40301",
+      "actual": "403 + 40301",
+      "ok": true
+    }
+  ]
+}
