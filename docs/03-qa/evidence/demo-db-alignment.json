@@ -1,0 +1,19 @@
+﻿{
+    "action":  "演示库 gts 按当前 schema+seed 重建",
+    "run_at":  "2026-12-06T13:27:47.9364082+08:00",
+    "before":  {
+                   "subway_factor":  "0.040000000",
+                   "u001_balance":  "42",
+                   "trips":  "3",
+                   "orders":  "0",
+                   "subway_trip":  "1.280000000/12"
+               },
+    "after":  {
+                  "subway_factor":  "0.030000000",
+                  "u001_balance":  "43",
+                  "trips":  "3",
+                  "orders":  "0",
+                  "subway_trip":  "1.360000000/13",
+                  "version":  "V1,V2,V3,V4"
+              }
+}
