@@ -127,7 +127,8 @@ public class RuleService {
 
         String ruleId = "R-" + LocalDateTime.now(TimeUtil.ZONE).format(TS) + "-"
                 + java.util.concurrent.ThreadLocalRandom.current().nextInt(100, 1000) + "-" + mode;
-        admin.insertRule(ruleId, mode, req.baseFactor(), req.modeFactor(), req.pointsRatio(), from, to, ruleId);
+        admin.insertRule(ruleId, mode, req.baseFactor(), req.modeFactor(), req.pointsRatio(), from, to, ruleId,
+                reason);
 
         audit.record("CARBON_RULE", ruleId, "CREATE", null,
                 "{\"mode\":\"" + mode + "\",\"from\":\"" + from + "\"}", operator.id(), reason);
@@ -151,6 +152,6 @@ public class RuleService {
         // 规则列表页面直接原样渲染这个字段，返回 ISO 时间会显示成 2026-11-01T08:00:00.000Z
         return new AdminDto.CarbonRuleVo(
                 r.ruleId(), r.version(), r.mode(), r.baseFactor(), r.modeFactor(), r.pointsRatio(),
-                r.effectiveFrom().toLocalDate().toString(), r.status());
+                r.effectiveFrom().toLocalDate().toString(), r.status(), r.changeReason());
     }
 }

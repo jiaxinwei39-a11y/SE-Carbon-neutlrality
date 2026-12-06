@@ -67,7 +67,21 @@ check('带变更原因可发布（200/code 0）', created.status === 200 && crea
 const ruleId = created.json?.data?.ruleId
 check('返回服务端生成的 ruleId', !!ruleId, String(ruleId))
 
-// 5) 审计留痕由 SQL 侧核对（t_audit_log.reason），这里只把 ruleId 打出来给下一步用
+// 5) 发布后重新打开规则列表，必须能读回真实原因（评审 P2：不能只落审计表）
+const list = await call('/admin/rules', { token })
+const listRows = Array.isArray(list.json?.data) ? list.json.data : (list.json?.data?.items ?? [])
+const readBack = listRows.find((r) => r.ruleId === ruleId)
+check(
+  '规则列表返回本次填写的变更原因',
+  !!readBack && String(readBack.changeReason || '').includes('P10 验收：把步行方式因子调到 0.01'),
+  `changeReason=${String(readBack?.changeReason || '').slice(0, 40)}`,
+)
+
+// 历史规则允许没有原因：老数据 changeReason 为空/null 不算失败，只打印出来
+const legacy = listRows.find((r) => r.ruleId && !String(r.changeReason || '').trim())
+console.log(`    历史规则无原因（允许）: ${legacy ? legacy.ruleId : '（本次库里都有原因）'}`)
+
+// 6) 审计留痕由 SQL 侧核对（t_audit_log.reason），这里把 ruleId 打出来给下一步用
 console.log(`RULE_ID=${ruleId}`)
 console.log(`REASON=${reason}`)
 

@@ -96,7 +96,8 @@ public final class AdminDto {
             BigDecimal modeFactor,
             BigDecimal pointsRatio,
             String effectiveFrom,
-            String status) {
+            String status,
+            String changeReason) {
     }
 
     /** 对账差异项。objectType 取值 TRIP / ORDER / ACCOUNT */

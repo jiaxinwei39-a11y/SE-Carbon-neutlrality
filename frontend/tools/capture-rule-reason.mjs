@@ -64,6 +64,9 @@ const goto = async (hash) => {
 }
 
 // 以管理员登录（真后端）
+// 注意：CDP 初始目标可能是 about:blank，必须先导航到应用页，否则清存储后的 reload 会停在空白页。
+await send('Page.navigate', { url: `${APP}/#/login` })
+await sleep(4000)
 await ev(`(() => { localStorage.clear(); sessionStorage.clear(); location.hash = '#/login'; location.reload(); return 'ok' })()`)
 await sleep(6000)
 await ev(`(() => {
@@ -145,6 +148,22 @@ await sleep(2200)
 const saved = await ev(`(() => { const toast = document.querySelector('.toast.on')?.innerText || ''; return { toast, modalOpen: !!document.querySelector('.modal.on') } })()`)
 check('保存成功并关闭弹窗', /已新增规则版本/.test(saved.toast) && saved.modalOpen === false, saved.toast)
 await shot('02-rule-created-real.png')
+
+// 发布后重新查看列表：必须能在页面上读回刚填的原因（评审 P2）
+await sleep(1200)
+const listState = await ev(`(() => {
+  const rows = Array.from(document.querySelectorAll('table tbody tr'))
+  const cells = Array.from(document.querySelectorAll('.reason-cell'))
+  const texts = cells.map((c) => (c.innerText || '').trim())
+  const fromRow = rows.map((tr) => (tr.innerText || '')).find((t) => t.includes('P10 验收：步行方式因子保持 0.01'))
+  return { cellCount: cells.length, texts, matchedRow: !!fromRow, rowText: (fromRow || '').slice(0, 120) }
+})()`)
+check(
+  '规则列表页能读回刚填的变更原因',
+  listState.cellCount > 0 && listState.texts.some((x) => x.includes('P10 验收：步行方式因子保持 0.01')),
+  `cells=${listState.cellCount} sample=${JSON.stringify(listState.texts.slice(0, 3))}`,
+)
+await shot('03-rule-list-reason-real.png')
 
 const summary = { app: APP, at: new Date().toISOString(), checks }
 writeFileSync(join(OUT, 'summary.json'), JSON.stringify(summary, null, 2))

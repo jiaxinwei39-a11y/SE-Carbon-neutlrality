@@ -26,11 +26,18 @@
 
 **后端**
 
-- `AdminDto.RuleCreateRequest` 增 `String reason`。
+- `AdminDto.RuleCreateRequest` 增 `String reason`；`AdminDto.CarbonRuleVo` 增 `String changeReason`（把原因返回给页面）。
 - `RuleService.create()`：`reason` 去空白后为空 → `PARAM_INVALID 400/40000`「请填写变更原因（会写入审计日志，供事后追溯）」；
   按 `codePointCount > 100` 拒绝。
 - `RuleService.createInTx()`：审计从硬编码「新增规则版本」改为**记录用户填写的原因**；
   收口旧版本那条 `UPDATE` 的 reason 追加「变更原因：…」，使区间收口也有据可查。
+- `AdminRepository.insertRule()` 增 `changeReason` 参数，写 `t_carbon_rule.change_reason`（原来硬编码「运营管理员新增规则版本」）；
+  `RuleRow`/`RULE_ROW`/三处 `SELECT` 都补 `change_reason`，`RuleService.toVo` 一并返回。
+
+**前端（第二轮补充：发布后可查看）**
+
+- `src/views/admin/RulesView.vue`：生效版本表与历史版本表都新增「变更原因」列（`.reason-cell`，超长省略、`title` 显示全文，空值显示 `—`）。
+- `src/styles/components.css`：`.reason-cell { max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }`。
 
 ## 三、实测结果
 
@@ -42,7 +49,8 @@
 | 缺 `reason` | 400 / 40000，消息含「变更原因」 | ✅ `请填写变更原因（会写入审计日志，供事后追溯）` |
 | `reason` 全空白 | 400 | ✅ |
 | `reason` 101 字 | 400，提示 100 字上限 | ✅ |
-| 带 `reason` 发布 | 200 / code 0，返回服务端生成的 `ruleId` | ✅ `R-20261206144114059-599-WALK` |
+| 带 `reason` 发布 | 200 / code 0，返回服务端生成的 `ruleId` | ✅ `R-20261206152635157-844-BUS` |
+| 发布后列表读回原因 | `GET /admin/rules` 中该 `ruleId` 的 `changeReason` 含提交文本 | ✅ `changeReason=P10 验收：把步行方式因子调到 0.01（…）` |
 
 ### 3.2 数据库留痕（`db-audit.txt`）
 
@@ -58,7 +66,7 @@ reason:   新版本生效，结束旧区间（变更原因：P10 验收：把步
 即：新版本发布记 `CREATE`，旧版本收口记 `UPDATE`，两条都带同一条变更原因，可与 `t_carbon_rule` 的
 `effective_to` 相互印证。
 
-### 3.3 页面层（`tools/capture-rule-reason.mjs`，6/6 通过）
+### 3.3 页面层（`tools/capture-rule-reason.mjs`，7/7 通过）
 
 | 断言 | 实测 |
 | --- | --- |
@@ -66,29 +74,44 @@ reason:   新版本生效，结束旧区间（变更原因：P10 验收：把步
 | 「新增规则版本」入口可点开 | ✅ |
 | 表单有「变更原因」必填输入 | `label=变更原因*`、`hint=必填，写入审计日志（t_audit_log.reason）…`、`maxlength=100` |
 | 未填原因时被拦截且弹窗不关闭 | `err=请填写变更原因（会写入审计日志，供事后追溯）` |
-| 填写原因后保存成功 | `已新增规则版本 R-20261206144101786-366-BUS，旧版本自动归档` |
+| 填写原因后保存成功 | `已新增规则版本 R-20261206152635157-844-BUS，旧版本自动归档` |
+| **发布后再看列表能读回原因** | `.reason-cell` 共 9 个，首条即本次填写文本 |
 
-截图：`01-rule-reason-required-real.png`（必填校验）、`02-rule-created-real.png`（发布成功 + 生效区间收口）。
+截图：`01-rule-reason-required-real.png`（必填校验）、`02-rule-created-real.png`（发布成功 + 生效区间收口）、
+`03-rule-list-reason-real.png`（列表「变更原因」列读回刚填的原因）。
 
 ### 3.4 回归
 
 - `npm run typecheck` 通过。
-- `npm run build:single` → `324.06 kB / gzip 108.56 kB`。
-- Mock 链路 `node e2e.mjs` → **146/146**（新增 2 条：原因必填拦截、原因写入审计可查）。
+- `npm run build:single` → `324.46 kB / gzip 108.65 kB`。
+- Mock 链路 `node e2e.mjs` → **147/147**（新增 3 条：原因必填拦截、原因写入审计可查、列表读回原因）。
+- 真后端管理端回归 `scripts/smoke-admin.mjs` → **31/31**（所有规则用例已补 `reason`，原 `40907` / `40909` / `40011` 分支仍命中，原始输出见 `smoke-admin-regression.txt`）。
 
 ## 四、覆盖与边界
 
-- 覆盖：必填校验（前端 + 服务端各一层）、长度上限、发布成功、审计 `CREATE` 与区间收口 `UPDATE` 两条留痕、页面交互与截图。
-- 边界：本机隔离环境，非公网部署；未做规则审计的**查询页面**（当前证据是数据库直查）；
+- 覆盖：必填校验（前端 + 服务端各一层）、长度上限、发布成功、原因落 `t_carbon_rule.change_reason`、
+  发布后在规则列表**读回原因**（同一 `ruleId`，页面与接口各验一次）、审计 `CREATE` 与区间收口 `UPDATE` 两条留痕、页面交互与截图。
+- 历史数据：本次改动前的旧规则 `change_reason` 仍是历史固定文案（如「课程模拟初版参数」「运营管理员新增规则版本」），
+  按验收口径**允许历史规则没有原因**，不做回填。
+- 边界：本机隔离环境，非公网部署；未做规则审计的**查询页面**（当前证据是数据库直查 + 规则列表读回）；
   用户启停、商品图片上传仍按既有范围属 P1。
 
 ## 五、复现
 
 ```bash
 # 1) 起依赖（MySQL → 后端 → 同源代理）
-node scripts/smoke-rule-reason.mjs http://127.0.0.1:8082/api
-mysql -h127.0.0.1 -P3306 -uroot gts -e "SELECT biz_type, biz_id, action, reason FROM t_audit_log ORDER BY id DESC LIMIT 3\G"
+node tools/preview-api.mjs 5203 http://127.0.0.1:8082
 
-# 2) 页面截图（需先起无头 Chrome）
-node tools/capture-rule-reason.mjs 9461 http://127.0.0.1:5201 docs/evidence/p10-rule-reason
+# 2) 接口层（7 项，含列表读回原因）
+node scripts/smoke-rule-reason.mjs http://127.0.0.1:8082/api
+
+# 3) 管理端回归（31 项，验证补 reason 后 40907/40909/40011 仍命中）
+node scripts/smoke-admin.mjs http://127.0.0.1:8082/api
+
+# 4) 数据库留痕
+mysql -h127.0.0.1 -P3306 -uroot gts -e "SELECT rule_id, mode, status, change_reason FROM t_carbon_rule ORDER BY id DESC LIMIT 5\G"
+mysql -h127.0.0.1 -P3306 -uroot gts -e "SELECT biz_type, biz_id, action, reason FROM t_audit_log ORDER BY id DESC LIMIT 4\G"
+
+# 5) 页面截图（需先起无头 Chrome）
+node tools/capture-rule-reason.mjs 9463 http://127.0.0.1:5203 docs/evidence/p10-rule-reason
 ```

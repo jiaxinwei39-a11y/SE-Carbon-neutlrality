@@ -189,6 +189,7 @@ onMounted(load)
                 <th class="r">方式因子</th>
                 <th class="r">积分比例</th>
                 <th>生效区间</th>
+                <th>变更原因</th>
                 <th>状态</th>
               </tr>
             </thead>
@@ -201,6 +202,9 @@ onMounted(load)
                 <td class="r num">{{ fmtKg9(r.modeFactor) }}</td>
                 <td class="r num">{{ r.pointsRatio }} 分/kg</td>
                 <td class="hint">{{ ruleTime(r.effectiveFrom) }} 起 · 长期有效</td>
+                <td class="hint reason-cell" :title="r.changeReason || ''" data-check="rule-reason">
+                  {{ r.changeReason || '—' }}
+                </td>
                 <td><AppTag tone="green">生效中</AppTag></td>
               </tr>
             </tbody>
@@ -219,6 +223,7 @@ onMounted(load)
                 <th class="r">基准因子</th>
                 <th class="r">方式因子</th>
                 <th>生效区间</th>
+                <th>变更原因</th>
                 <th>状态</th>
               </tr>
             </thead>
@@ -230,6 +235,9 @@ onMounted(load)
                 <td class="r num">{{ fmtKg9(r.baseFactor) }}</td>
                 <td class="r num">{{ fmtKg9(r.modeFactor) }}</td>
                 <td class="hint">{{ ruleTime(r.effectiveFrom) }} 起 → {{ closedAt(r) }}</td>
+                <td class="hint reason-cell" :title="r.changeReason || ''" data-check="rule-reason">
+                  {{ r.changeReason || '—' }}
+                </td>
                 <td><AppTag tone="gray">已归档</AppTag></td>
               </tr>
             </tbody>

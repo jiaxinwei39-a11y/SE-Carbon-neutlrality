@@ -913,6 +913,20 @@ for (let i = 0; i < 12 && !ruleRowSeen; i++) {
 }
 check('规则表里能看到新版本编号', ruleRowSeen, String(rulesAfter?.bus?.ruleId))
 
+// 发布后必须能在规则列表里读回真实原因（评审 P2：不能只落审计表）
+const reasonFromApi = await ev(
+  `__carbonDebug.call({url:'/admin/rules'}).then(rs => (rs.find(r => r.ruleId === '${rulesAfter?.bus?.ruleId}') || {}).changeReason || '')`,
+)
+const reasonInDom = await ev(
+  `Array.from(document.querySelectorAll('.reason-cell')).map(x => (x.innerText || '').trim()).join('|')`,
+)
+check(
+  '规则列表能读回本次变更原因（发布后可查看）',
+  String(reasonFromApi).includes('产品口径校准公交') && String(reasonInDom).includes('产品口径校准公交'),
+  `api=${String(reasonFromApi).slice(0, 40)} dom=${String(reasonInDom).slice(0, 60)}`,
+)
+
+
 // 同方式同一天再来一条：区间重叠必须报 40907
 await ev(`__t.click('新增规则版本')`)
 await wait(600)

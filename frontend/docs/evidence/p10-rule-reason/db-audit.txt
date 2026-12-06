@@ -1,18 +1,60 @@
-*************************** 1. row ***************************
-  biz_type: CARBON_RULE
-    biz_id: R-20261206144114059-599-WALK
-    action: CREATE
-    reason: P10 验收：把步行方式因子调到 0.01（mxbh3jnl）
-created_at: 2026-12-06 14:41:14.060
+﻿*************************** 1. row ***************************
+      rule_id: R-20261206152635157-844-BUS
+         mode: BUS
+       status: ACTIVE
+change_reason: P10 验收：步行方式因子保持 0.01，演示变更原因会写入审计日志（t_audit_log.reason）
 *************************** 2. row ***************************
-  biz_type: CARBON_RULE
-    biz_id: R-20261206143803451-761-WALK
-    action: UPDATE
-    reason: 新版本生效，结束旧区间（变更原因：P10 验收：把步行方式因子调到 0.01（mxbh3jnl））
-created_at: 2026-12-06 14:41:14.059
+      rule_id: R-20261206152456750-171-SUBWAY
+         mode: SUBWAY
+       status: ACTIVE
+change_reason: smoke：建 12-30 起的开放区间版本
 *************************** 3. row ***************************
-  biz_type: CARBON_RULE
-    biz_id: R-20261206144101786-366-BUS
-    action: CREATE
-    reason: P10 验收：步行方式因子保持 0.01，演示变更原因会写入审计日志（t_audit_log.reason）
-created_at: 2026-12-06 14:41:01.787
+      rule_id: R-20261206152453461-550-SUBWAY
+         mode: SUBWAY
+       status: ARCHIVED
+change_reason: smoke：新版本参与核算（0.04/20）
+*************************** 4. row ***************************
+      rule_id: R-20261206152453427-719-WALK
+         mode: WALK
+       status: ACTIVE
+change_reason: smoke：新增步行规则版本（主用例）
+*************************** 5. row ***************************
+      rule_id: R-20261206152453079-242-WALK
+         mode: WALK
+       status: ARCHIVED
+change_reason: P10 验收：把步行方式因子调到 0.01（mxbinohz）
+*************************** 6. row ***************************
+      rule_id: R-2026-11-WALK
+         mode: WALK
+       status: ARCHIVED
+change_reason: 课程模拟初版参数
+*************************** 7. row ***************************
+      rule_id: R-2026-11-BIKE
+         mode: BIKE
+       status: ACTIVE
+change_reason: 课程模拟初版参数
+*************************** 8. row ***************************
+      rule_id: R-2026-11-SUBWAY
+         mode: SUBWAY
+       status: ARCHIVED
+change_reason: 课程模拟参数：地铁 0.03（2026-11-17 产品确认）
+*************************** 1. row ***************************
+biz_type: CARBON_RULE
+  biz_id: R-20261206152635157-844-BUS
+  action: CREATE
+  reason: P10 验收：步行方式因子保持 0.01，演示变更原因会写入审计日志（t_audit_log.reason）
+*************************** 2. row ***************************
+biz_type: CARBON_RULE
+  biz_id: R-2026-11-BUS
+  action: UPDATE
+  reason: 新版本生效，结束旧区间（变更原因：P10 验收：步行方式因子保持 0.01，演示变更原因会写入审计日志（t_audit_log.reason））
+*************************** 3. row ***************************
+biz_type: PRODUCT_STOCK
+  biz_id: P202612061524567165
+  action: UPDATE
+  reason: 商品部分更新
+*************************** 4. row ***************************
+biz_type: PRODUCT_STOCK
+  biz_id: P202612061524567165
+  action: UPDATE
+  reason: 商品部分更新
