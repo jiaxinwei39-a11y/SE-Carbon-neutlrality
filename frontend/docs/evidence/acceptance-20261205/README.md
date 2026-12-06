@@ -73,6 +73,8 @@ node tools/verify-guard.mjs      9451 http://127.0.0.1:5199                     
 
 `failure-summary.json` 里存了每一项断言的 `ok` 与实测细节。
 
+> 注：`13-failure-network-reset.png` 与 `14-failure-timeout.png` 的画面**完全一样**（两者都是 `status === 0`，前端文案相同，像素级一致是正常的）。区别只在触发耗时：断网 403ms、超时 15130ms，由脚本的时间断言与 `failure-summary.json` 记录，不能只看图。
+
 ### 同时修掉的一个真实问题
 
 第一次采集时页面把代理的原始响应透传成 `proxy failed: fetch failed` —— 后端/网关返回 5xx 且响应体带 `message` 时，旧逻辑只要 `message` 非空就原样展示，用户会看到开发者字符串。已在 `src/api/http.ts` 改成按**状态码**判断：502/503/504（或 5xx 且 `code === -1`）→「服务暂时不可用，请稍后重试」；其余 5xx 且无 message →「服务器开小差了（码），请稍后重试」；原始信息只留 `console.error`。改完 mock 回归 **144/144** 通过，单文件包 322.91 kB / gzip 108.13 kB。
