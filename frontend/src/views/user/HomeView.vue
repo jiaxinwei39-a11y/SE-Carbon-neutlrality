@@ -112,11 +112,13 @@ function retry() {
         <AppCard title="积分怎么算">
           <div class="factor-grid" style="grid-template-columns: 1fr">
             <div class="factor-row"><span>基准排放因子</span><b class="num">0.200000000</b></div>
-            <div class="factor-row"><span>公交 / 地铁</span><b class="num">0.05 / 0.04</b></div>
+            <div class="factor-row"><span>公交 / 地铁</span><b class="num">0.05 / 0.03</b></div>
             <div class="factor-row"><span>骑行 / 步行</span><b class="num">0</b></div>
             <div class="factor-row"><span>积分比例</span><b class="num">10 分 / kg</b></div>
           </div>
-          <p class="hint" style="margin-top: 12px">减排量 = 里程 ×（基准因子 − 方式因子），积分取整规则由服务端执行。</p>
+          <p class="hint" style="margin-top: 12px">
+            减排量 = 里程 ×（基准因子 − 方式因子），积分取整规则由服务端执行；地铁因子 0.03 为 2026-11-17 产品确认口径。
+          </p>
         </AppCard>
       </div>
     </div>
