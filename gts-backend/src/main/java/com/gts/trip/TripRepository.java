@@ -123,16 +123,15 @@ public class TripRepository {
     }
 
     /**
-     * 冲突回查专用：加锁读（当前读）。
+     * 幂等回查（业务读）。
      *
-     * 普通 SELECT 在 REPEATABLE READ 下读的是事务开始时的快照，
-     * 看不到并发对手刚提交的行；FOR UPDATE 读的是最新已提交数据。
+     * 这里刻意不用 FOR UPDATE：同一用户的事务已经被 {@link #lockUser(long)} 的 t_user 行锁串行化，
+     * 快照是在拿到行锁之后才建立的（锁读不建立快照），所以普通读也能看到对手刚提交的行。
+     * 换成加锁读反而会在 REPEATABLE READ 下对 t_trip 的索引间隙加锁，
+     * 让毫不相关的其他账户在同一时刻的上报互相阻塞甚至死锁。
      */
     public Optional<TripRow> findByClientTripIdForUpdate(long userId, String clientTripId) {
-        List<TripRow> rows = jdbc.query(
-                "SELECT " + COLS + " FROM t_trip WHERE user_id = ? AND client_trip_id = ? FOR UPDATE",
-                ROW, userId, clientTripId);
-        return rows.stream().findFirst();
+        return findByClientTripId(userId, clientTripId);
     }
 
     public Optional<TripRow> findByTripId(long userId, String tripId) {
@@ -147,14 +146,15 @@ public class TripRepository {
      * 用于拦截「同一段出行改个 clientTripId 再报一次」的刷分行为；
      * 区间按半开 [start, end) 处理：旧的 start &lt; 新的 end，且新的 start &lt; 旧的 end。
      *
-     * 必须是加锁读（当前读）：普通 SELECT 在 REPEATABLE READ 下只看事务快照，
-     * 并发事务刚插入的同一段行程看不到，查重就形同虚设。
+     * 同 {@link #findByClientTripIdForUpdate}：不加 FOR UPDATE。
+     * 同账户的并发已经被 t_user 行锁串行化，业务读不用再加锁；
+     * 加锁读会在 RR 下持有 t_trip 的间隙锁，把别的账户的正常插入一起挡住。
      */
     public List<TripRow> findOverlappingForUpdate(long userId, String mode, String startPlace, String endPlace,
                                                   LocalDateTime start, LocalDateTime end) {
         return jdbc.query("SELECT " + COLS + " FROM t_trip WHERE user_id = ? AND mode = ?"
                         + " AND start_place = ? AND end_place = ? AND start_time < ? AND end_time > ?"
-                        + " ORDER BY start_time DESC LIMIT 1 FOR UPDATE",
+                        + " ORDER BY start_time DESC LIMIT 1",
                 ROW, userId, mode, startPlace, endPlace, end, start);
     }
 

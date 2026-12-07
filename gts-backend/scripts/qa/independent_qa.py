@@ -576,6 +576,38 @@ class Harness:
              after4["u2_balance"] - before4["u2_balance"] == 0],
             evidence={"before": before4, "after": after4})
 
+        # 31.5 跨账户并发：两个不同账户同时上报完全相同的路段与时间窗。
+        # 行锁只锁各自的 t_user 行，二者不该互相阻塞；若查重用了 FOR UPDATE，
+        # RR 下的索引间隙锁会让这两个本来无关的事务互相等待甚至死锁。
+        # 同一轮跑 3 次（每次换起终点，避免同账户自己撞 40911），任一轮失败即判失败。
+        rounds_ok = []
+        before5 = snapshot()
+        for r in range(3):
+            cstart, cend = now_local_str(-3600), now_local_str(-120)
+            tag = uniq(f"qa-tc31e{r}")
+
+            def cross(i, tag=tag, cstart=cstart, cend=cend):
+                tok = self.tok["u1"] if i == 0 else self.tok["u2"]
+                return post_trip(tok, "BUS", 10, f"{tag}-u{i}", start=cstart, end=cend,
+                                 start_place=f"CROSS-START-{tag}", end_place=f"CROSS-END-{tag}")
+
+            res = run_parallel(2, cross)
+            codes = [str((x[1] or {}).get("code")) for x in res]
+            rounds_ok.append(codes.count("0") == 2)
+        after5 = snapshot()
+        rec("QA-TC31.5", "TC-31", "并发/防刷分", "并发屏障", "跨账户并发上报互不阻塞且各自只入账一次",
+            "U001 与 U002 两个不同账户", "3 轮：两账户同时上报同方式同起终点同时间窗（各自 clientTripId）",
+            "每轮两个都 code=0；行程+6、流水+6、两账户各 +45 分",
+            f"rounds={rounds_ok} trips+{after5['trips']-before5['trips']} "
+            f"ledger+{after5['ledger']-before5['ledger']} "
+            f"u1+{after5['u1_balance']-before5['u1_balance']} u2+{after5['u2_balance']-before5['u2_balance']}",
+            [all(rounds_ok),
+             after5["trips"] - before5["trips"] == 6,
+             after5["ledger"] - before5["ledger"] == 6,
+             after5["u1_balance"] - before5["u1_balance"] == 45,
+             after5["u2_balance"] - before5["u2_balance"] == 45],
+            evidence={"rounds": rounds_ok, "before": before5, "after": after5})
+
     def tc08_isolation(self):
         t2 = self.tok["u2"]
         t3 = self.tok["u3"]
@@ -1263,6 +1295,12 @@ def env_info():
         pass
     if not git_sha:
         git_sha = _git_sha_from_files()
+    # 快照目录不是 git 仓库时 git_sha 会是 None；允许用环境变量显式声明被测版本，
+    # 再配一个按文件内容算出的补丁指纹，评审就能把归档对到具体代码。
+    patch_sha = _patch_sha256()
+    source_sha = os.environ.get("GTS_SOURCE_SHA") or git_sha or f"patch-{patch_sha[:12]}"
+    source_ref = os.environ.get("GTS_SOURCE_REF")
+    source_base = os.environ.get("GTS_SOURCE_BASE")
     rc, jv_out, jv_err = run([JAVA, "-version"])
     mysql_ver = raw_exec("SELECT VERSION()").strip()
     return {
@@ -1272,6 +1310,12 @@ def env_info():
         "java": (jv_err or jv_out or "").splitlines()[0] if (jv_err or jv_out) else None,
         "mysql": mysql_ver,
         "git_sha": git_sha,
+        "source": {
+            "sha": source_sha,
+            "ref": source_ref,
+            "base": source_base,
+            "patch_sha256": patch_sha,
+        },
         "repo": REPO,
         "tools": {"mysql": MYSQL, "java": JAVA, "git": GIT},
         "jar_sha256": _file_sha256(JAR) if os.path.isfile(JAR) else None,
@@ -1280,6 +1324,30 @@ def env_info():
         "ports": {"main": PORT_MAIN, "fail_trip": PORT_FAIL_TRIP,
                   "fail_redeem": PORT_FAIL_REDEEM, "iso": PORT_ISO},
     }
+
+
+def _patch_sha256():
+    """被测补丁指纹：本 PR 改动文件按 路径+内容 排序后取 SHA256。
+
+    快照目录不是 git 仓库时 git_sha 为 None，光靠 jar 的 sha256 也不方便对照源码；
+    这个指纹 + base 提交 + jar_sha256 足以复现"这组日志跑的是哪份代码"。
+    """
+    import hashlib
+    files = [
+        "gts-backend/src/main/java/com/gts/common/Api.java",
+        "gts-backend/src/main/java/com/gts/trip/TripRepository.java",
+        "gts-backend/src/main/java/com/gts/trip/TripService.java",
+        "gts-backend/scripts/qa/independent_qa.py",
+    ]
+    h = hashlib.sha256()
+    for rel in sorted(files):
+        path = os.path.join(REPO, rel)
+        if not os.path.isfile(path):
+            continue
+        h.update(rel.encode("utf-8"))
+        with open(path, "rb") as f:
+            h.update(hashlib.sha256(f.read()).digest())
+    return h.hexdigest()
 
 
 def _file_sha256(path):
