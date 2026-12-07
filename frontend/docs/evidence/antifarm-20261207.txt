@@ -1,0 +1,60 @@
+防刷分加固 · 回归证据（2026-12-07，复审 P2 收窄锁范围后重跑）
+================================================================
+
+被测版本（便于复核这组日志对应哪份代码）
+  - 基线：main e7a664f1（2026-12-07）
+  - 被测补丁：PR #58 fix/trip-anti-farm
+  - 补丁指纹 patch_sha256：fb2d8ac00599…（= 对 Api.java / TripRepository.java / TripService.java /
+    independent_qa.py 四个文件"路径 + 内容"排序后取 SHA256，脚本自动写入归档 JSON 的 environment.source）
+  - 构建产物 gts-backend-1.0.0.jar sha256：ebdee7286070…（25,605,403 字节）
+  - 归档 JSON 里 git_sha 为空是正常的：本机是源码快照目录（不是 git 仓库），
+    所以用 source.sha = patch-fb2d8ac00599 + base + jar_sha256 三者共同标识版本。
+
+环境
+  - 后端：本地隔离 Spring Boot（main 源码 + 本 PR 补丁），端口 18080~18083
+  - 数据库：MySQL 8.0.28，库 gts_qa / gts_qa_iso，结构 V4（db/schema.sql + db/seed.sql）
+  - 前端：VITE_DATA_SOURCE=mock 打包 dist-app/index.html（325.39 kB / gzip 109.00 kB）+ 无头 Chrome 9501
+  - 岗位：前端（Yeal-cline）
+
+一、独立 QA 全套
+  命令：python gts-backend/scripts/qa/independent_qa.py
+  结果：PASS=70 FAIL=0 未执行=2（P1 未实现项：统计/资料修改、用户启停）总计=72
+  基线：以 main 版脚本为基线改造（1253 → 1407 行），未删除 main 上任何既有用例
+        （TC-05 的 Decimal 因子推导、TC-14.2 按注入前余额推导、TC-23 小数数量都保留）。
+
+  TC-31 防刷分 + 并发（5 条全 PASS）：
+    [PASS] QA-TC31.1 短时行程速度合理时放行（BUS 5km / 240s = 75km/h）→ 7 分
+    [PASS] QA-TC31.2 超过合理速度被拒绝且不落库（5km / 230s = 78.3km/h）→ 40910
+    [PASS] QA-TC31.3 同账户并发同路段只入账一次
+           6 线程同用户 / 同方式 / 同起终点 / 同时间窗（各自不同 clientTripId）
+           → 恰好 1 个 code=0，其余 5 个 40911；行程 +1、流水 +1、余额 +15
+    [PASS] QA-TC31.4 历史行程重试回放原结果不被速度校验拦
+           夹具落一条「2 分钟 10 公里」历史行程（300km/h）→ 同键同输入重放
+           → 200 返回原 tripId，行程/流水/余额均不变（不是 40910）
+    [PASS] QA-TC31.5 跨账户并发上报互不阻塞且各自只入账一次
+           U001 与 U002 同时上报同方式 / 同起终点 / 同时间窗，跑 3 轮
+           → rounds=[True, True, True]；行程 +6、流水 +6、U001 +45 分、U002 +45 分
+
+二、前端 Mock 回归（e2e.mjs）
+  结果：151/151 通过，全程无未捕获异常
+  关键：同一时段同一路线重复上报 40911 / 步行 20 公里 1 分钟 40910 / 未来时间 40011 / 合规行程正常发 30 分
+
+三、真实后端脚本回归（对 8082，同一份 jar）
+  scripts/smoke-api.mjs      → 31/31
+  scripts/smoke-flow.mjs     → 20/20
+  scripts/smoke-admin.mjs    → 31/31
+  tools/verify-antifarm.mjs  → 6/6（40911 / 40910 / 40011 / 合规 30 分）
+
+四、并发与锁范围的实现要点（对应复审 P1 + P2）
+  1. 同账户串行化：事务内 SELECT id FROM t_user WHERE id = ? FOR UPDATE，只锁这一行用户记录。
+  2. 业务读不加锁：幂等回查与同路段查重都是普通快照读。
+     理由：同账户已被 t_user 行锁串行化，快照是在拿到行锁之后才建立的（锁读不建立快照），
+     所以普通读也能看到对手刚提交的行；若改成 FOR UPDATE，REPEATABLE READ 下会对 t_trip
+     的索引间隙加锁，让毫不相关的其它账户在同一时刻的上报互相阻塞甚至死锁。
+  3. 唯一键 (user_id, client_trip_id) 仍作最后兜底，DuplicateKeyException 走幂等回放。
+  4. 顺序：锁用户 → 幂等回放 → 速度校验 → 同路段查重 → 取规则 → 插入 → 记账。
+  5. 速度口径：Mock 与后端一致按秒 max(seconds, 60) / 3600，上限 = 方式基准速度 × 1.3。
+
+五、边界
+  - 每日上报配额、同账号多设备限流属 P1，未实现
+  - 本轮跑在本机隔离 MySQL/Spring Boot 上，不等于公网部署验收

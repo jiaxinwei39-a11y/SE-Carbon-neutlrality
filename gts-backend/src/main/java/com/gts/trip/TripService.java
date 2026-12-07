@@ -43,6 +43,11 @@ public class TripService {
 
     private static final Set<String> MODES = Set.of("BUS", "SUBWAY", "BIKE", "WALK");
     private static final BigDecimal MAX_KM = new BigDecimal("200");
+
+    /** 各出行方式的合理上限速度（km/h），用于拦截「步行 20km / 1 分钟」这类不可能的上报 */
+    private static final java.util.Map<String, Double> SPEED_LIMIT = java.util.Map.of(
+            "BUS", 60.0, "SUBWAY", 120.0, "BIKE", 30.0, "WALK", 8.0);
+
     private static final DateTimeFormatter TRIP_ID_TS = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
 
     private final TripRepository trips;
@@ -120,10 +125,40 @@ public class TripService {
         String endPlace = req.endPlace().trim();
         String clientTripId = req.clientTripId().trim();
 
-        // 幂等：命中已有记录时，输入完全一致才放行原结果
-        Optional<TripRepository.TripRow> existing = trips.findByClientTripId(user.id(), clientTripId);
+        // 串行化：锁住本用户行，之后的「幂等回查 → 速度校验 → 同路段查重 → 插入」都在同一把锁下。
+        // 为什么必须锁：唯一键只有 (user_id, client_trip_id)，挡不住「换 clientTripId 的同一段路」；
+        // 两个并发事务都能通过普通快照读的查重，然后各插一条，就是双发积分。
+        // 锁的粒度只有这一行用户记录：不同账户的事务互不等待，也不会产生 t_trip 上的间隙锁。
+        trips.lockUser(user.id());
+
+        // 幂等回放必须在所有"新增校验"之前：旧行程重试时，即使它按今天的规则算会超速，
+        // 也应该拿回原来那条结果，而不是被新校验判 40910 —— 否则等于改规则改写历史。
+        // 这里的读是普通快照读：同账户已被上面的行锁串行化，快照在拿到锁之后才建立，能看到对手刚提交的行；
+        // 用加锁读反而会在 RR 下持有索引间隙锁，把其他账户的插入一起挡住。
+        Optional<TripRepository.TripRow> existing =
+                trips.findByClientTripIdForUpdate(user.id(), clientTripId);
         if (existing.isPresent()) {
             return replayOrConflict(existing.get(), mode, distance, start, end, startPlace, endPlace);
+        }
+
+        // 速度合理性：里程 / 时长 不得超过该方式合理上限速度的 1.3 倍。
+        // 没有这条时，「步行 20 公里、耗时 1 分钟」也能发分，换个 clientTripId 就能无限刷分。
+        long seconds = java.time.Duration.between(start, end).getSeconds();
+        double hours = Math.max(seconds, 60) / 3600.0;
+        double speed = distance.doubleValue() / hours;
+        double speedLimit = SPEED_LIMIT.getOrDefault(mode, 8.0) * 1.3;
+        if (speed > speedLimit) {
+            throw new Api.BizException(Api.Codes.TRIP_SPEED_INVALID, 409,
+                    String.format("行程时长与里程不匹配：%s 平均 %.1f 公里/小时，超过该方式合理上限 %.0f 公里/小时",
+                            mode, speed, SPEED_LIMIT.getOrDefault(mode, 8.0)));
+        }
+
+        // 同路线同时段重复：幂等键只挡「同一次意图」，挡不住「改个 id 再来一次」，
+        // 所以按业务语义再查一遍：同一用户 + 同方式 + 同起终点 + 时间区间重叠 → 拒绝。
+        // 同样用普通读（不加 FOR UPDATE）：本账户已被行锁串行化，不需要再向 t_trip 要间隙锁。
+        if (!trips.findOverlappingForUpdate(user.id(), mode, startPlace, endPlace, start, end).isEmpty()) {
+            throw new Api.BizException(Api.Codes.TRIP_DUPLICATE, 409,
+                    "该时段已有相同行程，不能重复上报同一段出行");
         }
 
         // 测试屏障：让并发请求都完成"前置查重"之后再插入，从而必然撞唯一键

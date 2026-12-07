@@ -212,9 +212,14 @@ def uniq(prefix):
 
 
 def post_trip(token, mode, km, client_trip_id, start=None, end=None, key=None,
-              port=PORT_MAIN, start_place="测试起点", end_place="测试终点"):
+              port=PORT_MAIN, start_place=None, end_place=None):
+    # 58 分钟窗口：既满足"结束不晚于当前时间"，又不会因为短时高速被速度校验拦下。
     end = end or now_local_str(-120)
-    start = start or now_local_str(-240)
+    start = start or now_local_str(-3600)
+    # 起终点默认带用例后缀：不同用例即便同方式同时间窗，也不会互相触发"同路段重复"。
+    tag = client_trip_id[-8:]
+    start_place = start_place or f"测试起点-{tag}"
+    end_place = end_place or f"测试终点-{tag}"
     return http("POST", "/trips", {
         "clientTripId": client_trip_id, "mode": mode, "distanceKm": km,
         "startTime": start, "endTime": end, "startPlace": start_place,
@@ -391,8 +396,9 @@ class Harness:
             rec(cid, "TC-04", "功能/等价类", "等价类", title, "U002", json.dumps(body, ensure_ascii=False),
                 f"code={exp}", f"HTTP{st} code={code_of((st,js))}", [code_of((st, js)) == exp])
         # 上限边界 200km 应被接受（BUS 200km：减排 30kg、积分 300）
+        # 时间窗给足 24 小时，避免 200km 在短时窗内被判超速（速度校验先于里程语义之外的一切）
         cid = uniq("qa-tc04")
-        st, js = post_trip(t, "BUS", 200, cid)
+        st, js = post_trip(t, "BUS", 200, cid, start=now_local_str(-24 * 3600), end=now_local_str(-3600))
         d = (js or {}).get("data") or {}
         rec("QA-TC04.8", "TC-04", "功能/等价类", "等价类", "里程上限边界200km接受",
             "U002", "BUS 200km", "code=0 且 points=300", f"HTTP{st} pts={d.get('awardedPoints')}",
@@ -447,7 +453,7 @@ class Harness:
         cid = uniq("qa-tc07")
         # 重放要求"同键同输入"：起止时间必须固定复用，不能每次调用重新取当前时间，
         # 否则两次请求跨秒就会变成"同键异输入"，导致用例偶发失败。
-        start, end = now_local_str(-240), now_local_str(-120)
+        start, end = now_local_str(-3600), now_local_str(-120)
         st1, js1 = post_trip(t, "BUS", 10, cid, start=start, end=end)
         tid1 = ((js1 or {}).get("data") or {}).get("tripId")
         st2, js2 = post_trip(t, "BUS", 10, cid, start=start, end=end)
@@ -467,7 +473,7 @@ class Harness:
             [code_of((st3, js3)) == 40904])
         # 并发同键（所有线程复用同一组起止时间）
         cidc = uniq("qa-tc07c")
-        cstart, cend = now_local_str(-240), now_local_str(-120)
+        cstart, cend = now_local_str(-3600), now_local_str(-120)
         res = run_parallel(8, lambda i: post_trip(t, "BUS", 10, cidc, start=cstart, end=cend, key=cidc))
         codes = sorted(str((r[1] or {}).get("code")) for r in res)
         tids = {((r[1] or {}).get("data") or {}).get("tripId") for r in res}
@@ -481,6 +487,126 @@ class Harness:
              after["trips"] - mid["trips"] == 1, after["ledger"] - mid["ledger"] == 1,
              after["u2_balance"] - mid["u2_balance"] == 15],
             evidence={"before": mid, "after": after})
+
+    # ------------------------------------------------------------------ #
+    # TC-31 防刷分：短时速度边界 / 并发同路段 / 历史行程幂等回放
+    # ------------------------------------------------------------------ #
+    def tc31_antifarm(self):
+        t = self.tok["u2"]
+
+        # 31.1 短时但速度合理：5km / 240s = 75 km/h ≤ 78 km/h（公交上限），应放行。
+        start, end = now_local_str(-300), now_local_str(-60)
+        cid1 = uniq("qa-tc31a")
+        st1, js1 = post_trip(t, "BUS", 5, cid1, start=start, end=end)
+        d1 = (js1 or {}).get("data") or {}
+        rec("QA-TC31.1", "TC-31", "并发/防刷分", "边界值", "短时行程速度合理时放行",
+            "BUS 5km 用时 240s（75km/h）", f"start={start} end={end}",
+            "code=0 且正常发分（5km*0.15*10=7 分）",
+            f"HTTP{st1} code={code_of((st1, js1))} pts={d1.get('awardedPoints')}",
+            [code_of((st1, js1)) == 0, d1.get("awardedPoints") == 7])
+
+        # 31.2 同上里程但用时 230s = 78.3 km/h > 78 km/h → 40910，且不落库/不加分。
+        before = snapshot()
+        start2, end2 = now_local_str(-290), now_local_str(-60)
+        cid2 = uniq("qa-tc31b")
+        st2, js2 = post_trip(t, "BUS", 5, cid2, start=start2, end=end2)
+        after = snapshot()
+        rec("QA-TC31.2", "TC-31", "并发/防刷分", "边界值", "超过合理速度被拒绝且不落库",
+            "BUS 5km 用时 230s（78.3km/h）", f"start={start2} end={end2}",
+            "code=40910，行程/流水/余额均不变",
+            f"HTTP{st2} code={code_of((st2, js2))} trips+{after['trips']-before['trips']}",
+            [code_of((st2, js2)) == 40910,
+             after["trips"] - before["trips"] == 0,
+             after["ledger"] - before["ledger"] == 0,
+             after["u2_balance"] - before["u2_balance"] == 0],
+            evidence={"before": before, "after": after})
+
+        # 31.3 并发同路段：同一用户、同方式、同起终点、同时间窗，但每线程换一个 clientTripId。
+        # 幂等键挡不住这种"改个 id 再来一次"，必须靠事务内的业务查重串行化兜住。
+        before3 = snapshot()
+        base_place = uniq("qa-tc31c")
+        cstart, cend = now_local_str(-3600), now_local_str(-120)
+
+        def one(i):
+            cid = f"{base_place}-{i}"
+            return post_trip(t, "BUS", 10, cid, start=cstart, end=cend,
+                             key=cid, start_place="并发起点-X", end_place="并发终点-Y")
+
+        res = run_parallel(6, one)
+        codes = sorted(str((r[1] or {}).get("code")) for r in res)
+        after3 = snapshot()
+        rec("QA-TC31.3", "TC-31", "并发/防刷分", "并发屏障", "并发提交同一路段只入账一次",
+            "同一用户同方式同起终点同时间窗", "6 线程各自不同 clientTripId 同时上报 BUS 10km",
+            "恰好 1 个 code=0、其余 40911；行程+1、流水+1、余额+15",
+            f"codes={codes} trips+{after3['trips']-before3['trips']} ledger+{after3['ledger']-before3['ledger']}",
+            [codes.count("0") == 1, codes.count("40911") == 5,
+             after3["trips"] - before3["trips"] == 1,
+             after3["ledger"] - before3["ledger"] == 1,
+             after3["u2_balance"] - before3["u2_balance"] == 15],
+            evidence={"codes": codes, "before": before3, "after": after3})
+
+        # 31.4 历史行程重试：直接落一条"2 分钟 10 公里"的历史行程（按今天的规则会超速），
+        # 客户端带同样的 clientTripId 重试，必须回放原结果，不能被新加的速度校验拦成 40910。
+        legacy = uniq("qa-tc31d")
+        u2id = sql_int("SELECT id FROM t_user WHERE user_id='U002'")
+        # 夹具时间窗必须与下面重放请求完全一致，否则同键会被判"同键异输入"（40904），
+        # 那就测不到"回放绕过速度校验"这个分支了。
+        sql_exec(
+            "INSERT INTO t_trip (trip_id,user_id,client_trip_id,mode,distance_km,"
+            "start_time,end_time,start_place,end_place,base_factor,mode_factor,points_ratio,"
+            "reduction_kg,awarded_points,rule_version,status,created_at) "
+            "VALUES ('%s',%d,'%s','BUS',10,"
+            "'2026-01-01 00:00:00','2026-01-01 00:02:00','LEGACY-START','LEGACY-END',"
+            "0.2,0.05,10,1.5,15,'R-2026-11','POINTED','2026-01-01 00:02:00')"
+            % (uniq("TR-LEGACY"), u2id, legacy))
+        before4 = snapshot()
+        st4, js4 = post_trip(t, "BUS", 10, legacy,
+                             start="2026-01-01T00:00:00", end="2026-01-01T00:02:00",
+                             start_place="LEGACY-START", end_place="LEGACY-END")
+        after4 = snapshot()
+        rec("QA-TC31.4", "TC-31", "并发/防刷分", "历史", "旧行程重试回放原结果不被速度校验拦",
+            "夹具：库里已有 2 分钟 10 公里的历史行程（300km/h）",
+            "同 clientTripId 带原始时间窗重试",
+            "code=0 且返回原 tripId；行程/流水/余额均不变（不是 40910）",
+            f"HTTP{st4} code={code_of((st4, js4))} 行程+{after4['trips']-before4['trips']}",
+            [code_of((st4, js4)) == 0,
+             ((js4 or {}).get("data") or {}).get("tripId") is not None,
+             after4["trips"] - before4["trips"] == 0,
+             after4["ledger"] - before4["ledger"] == 0,
+             after4["u2_balance"] - before4["u2_balance"] == 0],
+            evidence={"before": before4, "after": after4})
+
+        # 31.5 跨账户并发：两个不同账户同时上报完全相同的路段与时间窗。
+        # 行锁只锁各自的 t_user 行，二者不该互相阻塞；若查重用了 FOR UPDATE，
+        # RR 下的索引间隙锁会让这两个本来无关的事务互相等待甚至死锁。
+        # 同一轮跑 3 次（每次换起终点，避免同账户自己撞 40911），任一轮失败即判失败。
+        rounds_ok = []
+        before5 = snapshot()
+        for r in range(3):
+            cstart, cend = now_local_str(-3600), now_local_str(-120)
+            tag = uniq(f"qa-tc31e{r}")
+
+            def cross(i, tag=tag, cstart=cstart, cend=cend):
+                tok = self.tok["u1"] if i == 0 else self.tok["u2"]
+                return post_trip(tok, "BUS", 10, f"{tag}-u{i}", start=cstart, end=cend,
+                                 start_place=f"CROSS-START-{tag}", end_place=f"CROSS-END-{tag}")
+
+            res = run_parallel(2, cross)
+            codes = [str((x[1] or {}).get("code")) for x in res]
+            rounds_ok.append(codes.count("0") == 2)
+        after5 = snapshot()
+        rec("QA-TC31.5", "TC-31", "并发/防刷分", "并发屏障", "跨账户并发上报互不阻塞且各自只入账一次",
+            "U001 与 U002 两个不同账户", "3 轮：两账户同时上报同方式同起终点同时间窗（各自 clientTripId）",
+            "每轮两个都 code=0；行程+6、流水+6、两账户各 +45 分",
+            f"rounds={rounds_ok} trips+{after5['trips']-before5['trips']} "
+            f"ledger+{after5['ledger']-before5['ledger']} "
+            f"u1+{after5['u1_balance']-before5['u1_balance']} u2+{after5['u2_balance']-before5['u2_balance']}",
+            [all(rounds_ok),
+             after5["trips"] - before5["trips"] == 6,
+             after5["ledger"] - before5["ledger"] == 6,
+             after5["u1_balance"] - before5["u1_balance"] == 45,
+             after5["u2_balance"] - before5["u2_balance"] == 45],
+            evidence={"rounds": rounds_ok, "before": before5, "after": after5})
 
     def tc08_isolation(self):
         t2 = self.tok["u2"]
@@ -1169,6 +1295,12 @@ def env_info():
         pass
     if not git_sha:
         git_sha = _git_sha_from_files()
+    # 快照目录不是 git 仓库时 git_sha 会是 None；允许用环境变量显式声明被测版本，
+    # 再配一个按文件内容算出的补丁指纹，评审就能把归档对到具体代码。
+    patch_sha = _patch_sha256()
+    source_sha = os.environ.get("GTS_SOURCE_SHA") or git_sha or f"patch-{patch_sha[:12]}"
+    source_ref = os.environ.get("GTS_SOURCE_REF")
+    source_base = os.environ.get("GTS_SOURCE_BASE")
     rc, jv_out, jv_err = run([JAVA, "-version"])
     mysql_ver = raw_exec("SELECT VERSION()").strip()
     return {
@@ -1178,6 +1310,12 @@ def env_info():
         "java": (jv_err or jv_out or "").splitlines()[0] if (jv_err or jv_out) else None,
         "mysql": mysql_ver,
         "git_sha": git_sha,
+        "source": {
+            "sha": source_sha,
+            "ref": source_ref,
+            "base": source_base,
+            "patch_sha256": patch_sha,
+        },
         "repo": REPO,
         "tools": {"mysql": MYSQL, "java": JAVA, "git": GIT},
         "jar_sha256": _file_sha256(JAR) if os.path.isfile(JAR) else None,
@@ -1186,6 +1324,30 @@ def env_info():
         "ports": {"main": PORT_MAIN, "fail_trip": PORT_FAIL_TRIP,
                   "fail_redeem": PORT_FAIL_REDEEM, "iso": PORT_ISO},
     }
+
+
+def _patch_sha256():
+    """被测补丁指纹：本 PR 改动文件按 路径+内容 排序后取 SHA256。
+
+    快照目录不是 git 仓库时 git_sha 为 None，光靠 jar 的 sha256 也不方便对照源码；
+    这个指纹 + base 提交 + jar_sha256 足以复现"这组日志跑的是哪份代码"。
+    """
+    import hashlib
+    files = [
+        "gts-backend/src/main/java/com/gts/common/Api.java",
+        "gts-backend/src/main/java/com/gts/trip/TripRepository.java",
+        "gts-backend/src/main/java/com/gts/trip/TripService.java",
+        "gts-backend/scripts/qa/independent_qa.py",
+    ]
+    h = hashlib.sha256()
+    for rel in sorted(files):
+        path = os.path.join(REPO, rel)
+        if not os.path.isfile(path):
+            continue
+        h.update(rel.encode("utf-8"))
+        with open(path, "rb") as f:
+            h.update(hashlib.sha256(f.read()).digest())
+    return h.hexdigest()
 
 
 def _file_sha256(path):
@@ -1243,7 +1405,7 @@ def main():
         h = Harness()
         for name in ["tc01_accounting", "tc02_zero_points", "tc03_factor_above_base",
                      "tc04_invalid_params", "tc05_rule_boundary", "tc06_no_rule",
-                     "tc07_idempotency", "tc08_isolation", "tc09_redeem", "tc10_no_partial",
+                     "tc07_idempotency", "tc31_antifarm", "tc08_isolation", "tc09_redeem", "tc10_no_partial",
                      "tc11_redeem_idempotency", "tc21_patch_decimal", "tc22_post_decimal", "tc23_quantity_decimal", "tc24_rule_reason", "tc15_cancel", "tc16_state_machine",
                      "tc12_stock_race", "tc12_balance_race", "tc12_idem_race",
                      "tc12_cancel_race", "tc12_fulfill_cancel_race",

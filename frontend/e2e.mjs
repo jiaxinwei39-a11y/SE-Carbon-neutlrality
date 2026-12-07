@@ -701,17 +701,21 @@ const asUser = async (token, expression) => {
 /** 攒积分：20km 公交 = 3.000000000kg → 30 分，8 次（240 分）够买最便宜的 200 分礼品（返回表达式字符串，由 asUser 执行） */
 const earnPointsExpr = (tag) => `(async () => {
     const now = Date.now();
+    const DAY = 86400000;
     const errs = [];
+    // 8 次分在 8 个不同日期（每次 20km / 30 分钟 = 40km/h）：
+    // 同一天同一段路会被「同路线同时段重复」和「速度合理性」拦下——这正是要防的刷分行为。
     for (let i = 0; i < 8; i++) {
       const key = 'TR-P1-${tag}-' + now + '-' + i;
+      const end = now - (i + 1) * DAY;
       try {
         await __carbonDebug.call({
           url: '/trips', method: 'POST',
           headers: { 'Idempotency-Key': key },
           body: {
             clientTripId: key, mode: 'BUS', distanceKm: 20,
-            startTime: new Date(now - 7200000 + i * 60000).toISOString(),
-            endTime: new Date(now - 3600000 + i * 60000).toISOString(),
+            startTime: new Date(end - 30 * 60000).toISOString(),
+            endTime: new Date(end).toISOString(),
             startPlace: 'P1 起点 ${tag}', endPlace: 'P1 终点 ${tag}',
           },
         });
@@ -1256,6 +1260,73 @@ check(
     Number(sameOrder.unitPoints) === Number(imgOrder?.unitPoints),
   `${JSON.stringify(imgOrder)} → ${JSON.stringify(sameOrder)}`,
 )
+
+console.log('\n=== 21. 刷分防护（同路线重复 / 速度不合理 / 未来时间） ===')
+
+await login('13800138000', '123456', true)
+
+// ① 同一段出行、换个 clientTripId 再报一次 —— 必须被拦（幂等键挡不住这种）
+const guardEnd = Date.now() - 3 * 86400000
+const dupeTrip = await ev(
+  `(async () => {
+     const mk = (key) => __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key': key}, body:{
+       clientTripId: key, mode: 'BUS', distanceKm: 20,
+       startTime: new Date(${guardEnd} - 30 * 60000).toISOString(),
+       endTime: new Date(${guardEnd}).toISOString(),
+       startPlace: '刷分用例起点', endPlace: '刷分用例终点',
+     }});
+     const first = await mk('guard-1-' + Date.now()).then(t => t.tripId).catch(e => 'ERR:' + (e.code||e.message));
+     const second = await mk('guard-2-' + Date.now()).then(t => t.tripId).catch(e => 'ERR:' + (e.code||e.message));
+     return { first, second };
+   })()`,
+)
+check(
+  '同一时段同一路线重复上报被拒绝（40911）',
+  typeof dupeTrip?.first === 'string' && !String(dupeTrip.first).startsWith('ERR') && String(dupeTrip.second) === 'ERR:40911',
+  JSON.stringify(dupeTrip),
+)
+
+// ② 步行 20 公里、耗时 1 分钟 —— 理化上不可能，必须被拦
+const fastWalk = await ev(
+  `(() => {
+     const end = Date.now() - 60000 * 30;
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'guard-speed-' + Date.now()}, body:{
+       clientTripId: 'guard-speed-' + Date.now(), mode: 'WALK', distanceKm: 20,
+       startTime: new Date(end - 60000).toISOString(),
+       endTime: new Date(end).toISOString(),
+       startPlace: '速度用例起点', endPlace: '速度用例终点',
+     }}).then(t => t.tripId).catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check('步行 20 公里只花 1 分钟被拒绝（40910）', String(fastWalk) === 'ERR:40910', String(fastWalk))
+
+// ③ 结束时间填到未来 —— 不能拿"还没发生"的行程换积分
+const futureTrip = await ev(
+  `(() => {
+     const start = Date.now() + 3600000;
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'guard-future-' + Date.now()}, body:{
+       clientTripId: 'guard-future-' + Date.now(), mode: 'BUS', distanceKm: 10,
+       startTime: new Date(start).toISOString(),
+       endTime: new Date(start + 30 * 60000).toISOString(),
+       startPlace: '未来用例起点', endPlace: '未来用例终点',
+     }}).then(t => t.tripId).catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check('结束时间晚于当前时间被拒绝（40011）', String(futureTrip) === 'ERR:40011', String(futureTrip))
+
+// ④ 合规行程仍然能过（防止防护写过头，把正常用户挡在门外）
+const normalTrip = await ev(
+  `(() => {
+     const end = Date.now() - 5 * 86400000;
+     return __carbonDebug.call({url:'/trips', method:'POST', headers:{'Idempotency-Key':'guard-ok-' + Date.now()}, body:{
+       clientTripId: 'guard-ok-' + Date.now(), mode: 'BUS', distanceKm: 20,
+       startTime: new Date(end - 30 * 60000).toISOString(),
+       endTime: new Date(end).toISOString(),
+       startPlace: '合规用例起点', endPlace: '合规用例终点',
+     }}).then(t => t.awardedPoints).catch(e => 'ERR:' + (e.code||e.message))
+   })()`,
+)
+check('合规行程（20km / 30 分钟 / 过去时间）仍正常发分', Number(normalTrip) === 30, String(normalTrip))
 
 console.log('\n=== 运行时报错 ===')
 check('全程无未捕获异常', runtimeErrors.length === 0, runtimeErrors.slice(0, 3).join(' | '))
