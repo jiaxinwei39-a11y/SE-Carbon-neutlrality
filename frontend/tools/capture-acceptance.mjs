@@ -124,14 +124,17 @@ check('普通用户登录进入首页', String(hashAfterUser).startsWith('#/app'
 const seededTrips = await evaluate(`(async () => {
   const iso = (min) => new Date(Date.now() - min * 60000).toISOString().slice(0, 19)
   const out = []
+  // 3 次 20km 公交分在 3 个不同日期、各 30 分钟（40km/h）：
+  // 同一天同一段路会被「同路线同时段重复」和「速度合理性」拦下。
   for (let i = 0; i < 3; i++) {
     const key = 'acc-' + Date.now() + '-' + i
+    const dayAgo = 1440 * (i + 1)
     const r = await window.__carbonDebug.call({
       url: '/trips',
       method: 'POST',
       headers: { 'Idempotency-Key': key },
       body: { clientTripId: key, mode: 'BUS', distanceKm: 20, startPlace: '津南校区', endPlace: '八里台校区',
-              startTime: iso(120 - i * 5), endTime: iso(110 - i * 5) },
+              startTime: iso(dayAgo + 30), endTime: iso(dayAgo) },
     })
     out.push(r?.awardedPoints ?? null)
   }

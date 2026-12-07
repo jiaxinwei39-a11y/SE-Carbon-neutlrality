@@ -86,6 +86,10 @@ public final class Api {
         public static final int PRODUCT_STOCK_INVALID = 40042;
         public static final int PRODUCT_STATUS_INVALID = 40043;
         public static final int ORDER_STATUS_INVALID = 40903;
+        /** 行程时长与里程不匹配（速度超出该出行方式的合理上限） */
+        public static final int TRIP_SPEED_INVALID = 40910;
+        /** 同一时段已有相同行程（同一段出行重复上报，防刷分） */
+        public static final int TRIP_DUPLICATE = 40911;
         public static final int RECONCILE_UNAVAILABLE = 50001;
         public static final int SERVER_ERROR = 50000;
 

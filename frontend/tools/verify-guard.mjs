@@ -50,10 +50,11 @@ const bal0 = Number(before.json?.data?.balance ?? NaN)
 
 for (let i = 0; i < 3; i++) {
   const key = `guard-topup-${Date.now()}-${i}`
+  const dayAgo = 1440 * (i + 1)
   await call('POST', '/trips', {
     token,
     headers: { 'Idempotency-Key': key },
-    body: { clientTripId: key, mode: 'BUS', distanceKm: 20, startPlace: '津南校区', endPlace: '八里台校区', startTime: iso(120 - i * 5), endTime: iso(110 - i * 5) },
+    body: { clientTripId: key, mode: 'BUS', distanceKm: 20, startPlace: '津南校区', endPlace: '八里台校区', startTime: iso(dayAgo + 30), endTime: iso(dayAgo) },
   })
 }
 const products = await call('GET', '/mall/products?size=50', { token })

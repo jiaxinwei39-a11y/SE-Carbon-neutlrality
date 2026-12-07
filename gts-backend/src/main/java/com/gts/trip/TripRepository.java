@@ -104,6 +104,17 @@ public class TripRepository {
         return rows.stream().findFirst();
     }
 
+    /**
+     * 把「同一用户的行程上报」串行化：在事务内先锁住该用户行（当前读），
+     * 之后的幂等回查、同路段查重、插入都在同一把锁下完成。
+     *
+     * 只靠 t_trip(user_id, client_trip_id) 唯一键挡不住「换 clientTripId 的同一段路」：
+     * 两个并发事务都能通过普通快照读的查重，然后各自插入一条，等于双发积分。
+     */
+    public void lockUser(long userId) {
+        jdbc.queryForObject("SELECT id FROM t_user WHERE id = ? FOR UPDATE", Long.class, userId);
+    }
+
     public Optional<TripRow> findByClientTripId(long userId, String clientTripId) {
         List<TripRow> rows = jdbc.query(
                 "SELECT " + COLS + " FROM t_trip WHERE user_id = ? AND client_trip_id = ?",
@@ -129,6 +140,22 @@ public class TripRepository {
                 "SELECT " + COLS + " FROM t_trip WHERE user_id = ? AND trip_id = ?",
                 ROW, userId, tripId);
         return rows.stream().findFirst();
+    }
+
+    /**
+     * 查同一用户、同方式、同起终点且时间区间重叠的行程。
+     * 用于拦截「同一段出行改个 clientTripId 再报一次」的刷分行为；
+     * 区间按半开 [start, end) 处理：旧的 start &lt; 新的 end，且新的 start &lt; 旧的 end。
+     *
+     * 必须是加锁读（当前读）：普通 SELECT 在 REPEATABLE READ 下只看事务快照，
+     * 并发事务刚插入的同一段行程看不到，查重就形同虚设。
+     */
+    public List<TripRow> findOverlappingForUpdate(long userId, String mode, String startPlace, String endPlace,
+                                                  LocalDateTime start, LocalDateTime end) {
+        return jdbc.query("SELECT " + COLS + " FROM t_trip WHERE user_id = ? AND mode = ?"
+                        + " AND start_place = ? AND end_place = ? AND start_time < ? AND end_time > ?"
+                        + " ORDER BY start_time DESC LIMIT 1 FOR UPDATE",
+                ROW, userId, mode, startPlace, endPlace, end, start);
     }
 
     public void insert(long userId, String tripId, String clientTripId, String mode, BigDecimal distanceKm,

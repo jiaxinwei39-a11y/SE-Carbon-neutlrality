@@ -54,8 +54,12 @@ if (!token) {
 }
 
 let balance = reg.data?.user?.points ?? 0
-// 20km 公交 = 30 分/次；攒够 5 次 = 150 分
+// 20km 公交 = 30 分/次；攒够 5 次 = 150 分。
+// 5 次分在 5 个不同日期、每次 30 分钟（40km/h）：同一天同一段路会被
+// 「同路线同时段重复」(40911) 与「速度合理性」(40910) 拦下 —— 这正是防刷分要做的。
+const DAY = 86400000
 for (let i = 0; i < 5; i++) {
+  const end = Date.now() - (i + 1) * DAY
   const r = await call('POST', '/trips', {
     token,
     headers: { 'Idempotency-Key': `flow-earn-${stamp}-${i}` },
@@ -65,8 +69,8 @@ for (let i = 0; i < 5; i++) {
       distanceKm: 20,
       startPlace: '联调起点',
       endPlace: '联调终点',
-      startTime: new Date(Date.now() - 3600_000).toISOString(),
-      endTime: new Date(Date.now() - 1800_000).toISOString(),
+      startTime: new Date(end - 1800_000).toISOString(),
+      endTime: new Date(end).toISOString(),
     },
   })
   if (r.code !== 0) check(`第 ${i + 1} 次上报成功`, false, JSON.stringify(r.message))

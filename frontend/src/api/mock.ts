@@ -30,6 +30,13 @@ const BASE_FACTOR = 0.2
 const MODE_FACTOR: Record<TripMode, number> = { BUS: 0.05, SUBWAY: 0.03, BIKE: 0, WALK: 0 }
 const POINTS_RATIO = 10
 
+/**
+ * 各出行方式的合理上限速度（公里/小时）。
+ * 用途：拦截"步行 20 公里、耗时 1 分钟"这类理化上不可能的上报——没有这条时，
+ * 用户换个 clientTripId 反复提交同一段路就能无限刷分。校验时乘 1.3 倍容差。
+ */
+const SPEED_LIMIT: Record<TripMode, number> = { BUS: 60, SUBWAY: 120, BIKE: 30, WALK: 8 }
+
 const daysAgo = (n: number, hour = 8, minute = 30) => {
   const d = new Date()
   d.setDate(d.getDate() - n)
@@ -910,6 +917,48 @@ async function handleRequest<T>(req: MockRequestInit): Promise<T> {
     }
     if (new Date(body.startTime) >= new Date(body.endTime)) {
       throw new ApiError('结束时间必须晚于开始时间', 40011, 400)
+    }
+    // 结束时间不能晚于当前时间：真实后端本来就有这条（TripService 的时间校验），
+    // Mock 之前漏了，导致前端能提交未来时段用来刷分。
+    if (new Date(body.endTime).getTime() > Date.now() + 60_000) {
+      throw new ApiError('结束时间不能晚于当前时间', 40011, 400)
+    }
+
+    // 速度合理性：里程 / 时长 不得超过该方式上限速度 × 1.3。
+    // 没有这条时，「步行 20 公里 / 1 分钟」照样发 40 分，是刷分的主路径之一。
+    // 单位必须与后端一致：**按秒算，最短按 60 秒兜底**（后端是 Math.max(seconds,60)/3600），
+    // 用整分钟会把 1.5 分钟这种"半分钟级"的行程算慢 33%，两端判定会不一致。
+    const startMs = new Date(body.startTime).getTime()
+    const endMs = new Date(body.endTime).getTime()
+    const seconds = (endMs - startMs) / 1000
+    const speed = distanceKm / (Math.max(seconds, 60) / 3600)
+    const speedLimit = SPEED_LIMIT[body.mode] * 1.3
+    if (!Number.isFinite(speed) || speed > speedLimit) {
+      throw new ApiError(
+        `行程时长与里程不匹配：${body.mode} 平均 ${speed.toFixed(1)} 公里/小时，超过该方式合理上限 ${SPEED_LIMIT[body.mode]} 公里/小时`,
+        40910,
+        409,
+      )
+    }
+
+    // 同路线同时段重复：同一用户、同方式、同起终点、时间区间重叠 → 视为同一段出行重复上报。
+    // 幂等键只挡"同一次意图"，挡不住"改个 id 再来一次"，所以必须按业务语义再查一遍。
+    const startPlace = String(body.startPlace ?? '').trim()
+    const endPlace = String(body.endPlace ?? '').trim()
+    const overlapped = trips.find(
+      (t) =>
+        t.mode === body.mode &&
+        String(t.startPlace ?? '').trim() === startPlace &&
+        String(t.endPlace ?? '').trim() === endPlace &&
+        new Date(t.startTime).getTime() < endMs &&
+        startMs < new Date(t.endTime).getTime(),
+    )
+    if (overlapped) {
+      throw new ApiError(
+        `该时段已有相同行程（${overlapped.tripId}），不能重复上报同一段出行`,
+        40911,
+        409,
+      )
     }
 
     // 核算走「规则表」而不是硬编码因子：按行程**结束时间**选版本，
