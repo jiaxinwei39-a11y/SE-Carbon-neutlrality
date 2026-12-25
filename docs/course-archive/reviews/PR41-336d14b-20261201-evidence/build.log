@@ -1,0 +1,15 @@
+
+> green-commute-points@0.1.0 build:single
+> vite build --mode single
+
+vite v6.4.6 building for single...
+transforming...
+✓ 176 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-x6hXTZhr.js
+[plugin vite:singlefile] Inlining: style-Dvoup0En.css
+computing gzip size...
+dist-app/index.html  319.76 kB │ gzip: 107.18 kB
+✓ built in 1.16s

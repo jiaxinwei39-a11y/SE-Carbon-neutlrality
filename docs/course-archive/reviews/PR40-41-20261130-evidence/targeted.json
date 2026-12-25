@@ -1,0 +1,135 @@
+{
+  "ruleApplied": {
+    "expected": {
+      "factor": 0.04,
+      "ratio": 20,
+      "reduction": 1.6,
+      "points": 32,
+      "version": "QA-RULE-LIVE"
+    },
+    "actual": {
+      "factor": 0.05,
+      "ratio": 10,
+      "reduction": 1.5000000000000002,
+      "points": 15,
+      "version": "R-2026-11"
+    },
+    "rule": {
+      "ruleId": "R-20261130-BUS",
+      "version": "QA-RULE-LIVE",
+      "mode": "BUS",
+      "baseFactor": 0.2,
+      "modeFactor": 0.04,
+      "pointsRatio": 20,
+      "effectiveFrom": "2026-11-30",
+      "status": "ACTIVE"
+    }
+  },
+  "futureInterval": {
+    "future": {
+      "ruleId": "R-20261230-SUBWAY",
+      "version": "QA-SUBWAY-FUTURE",
+      "mode": "SUBWAY",
+      "baseFactor": 0.2,
+      "modeFactor": 0.02,
+      "pointsRatio": 10,
+      "effectiveFrom": "2026-12-30",
+      "status": "ACTIVE"
+    },
+    "earlier": {
+      "accepted": true,
+      "result": {
+        "ruleId": "R-20261210-SUBWAY",
+        "version": "QA-SUBWAY-EARLIER",
+        "mode": "SUBWAY",
+        "baseFactor": 0.2,
+        "modeFactor": 0.025,
+        "pointsRatio": 10,
+        "effectiveFrom": "2026-12-10",
+        "status": "ACTIVE"
+      }
+    }
+  },
+  "rules": [
+    {
+      "ruleId": "R-20261210-SUBWAY",
+      "version": "QA-SUBWAY-EARLIER",
+      "mode": "SUBWAY",
+      "baseFactor": 0.2,
+      "modeFactor": 0.025,
+      "pointsRatio": 10,
+      "effectiveFrom": "2026-12-10",
+      "status": "ACTIVE"
+    },
+    {
+      "ruleId": "R-20261230-SUBWAY",
+      "version": "QA-SUBWAY-FUTURE",
+      "mode": "SUBWAY",
+      "baseFactor": 0.2,
+      "modeFactor": 0.02,
+      "pointsRatio": 10,
+      "effectiveFrom": "2026-12-30",
+      "status": "ARCHIVED"
+    },
+    {
+      "ruleId": "R-20261130-BUS",
+      "version": "QA-RULE-LIVE",
+      "mode": "BUS",
+      "baseFactor": 0.2,
+      "modeFactor": 0.04,
+      "pointsRatio": 20,
+      "effectiveFrom": "2026-11-30",
+      "status": "ACTIVE"
+    },
+    {
+      "ruleId": "R-2026-11-BUS",
+      "version": "R-2026-11",
+      "mode": "BUS",
+      "baseFactor": 0.2,
+      "modeFactor": 0.05,
+      "pointsRatio": 10,
+      "effectiveFrom": "2026-11-01",
+      "status": "ARCHIVED"
+    },
+    {
+      "ruleId": "DEMO-SUBWAY-01",
+      "version": "DEMO-2026-11",
+      "mode": "SUBWAY",
+      "baseFactor": 0.2,
+      "modeFactor": 0.03,
+      "pointsRatio": 10,
+      "effectiveFrom": "2026-11-17",
+      "status": "ARCHIVED"
+    },
+    {
+      "ruleId": "R-2026-11-BIKE",
+      "version": "R-2026-11",
+      "mode": "BIKE",
+      "baseFactor": 0.2,
+      "modeFactor": 0,
+      "pointsRatio": 10,
+      "effectiveFrom": "2026-11-01",
+      "status": "ACTIVE"
+    },
+    {
+      "ruleId": "R-2026-11-WALK",
+      "version": "R-2026-11",
+      "mode": "WALK",
+      "baseFactor": 0.2,
+      "modeFactor": 0,
+      "pointsRatio": 10,
+      "effectiveFrom": "2026-11-01",
+      "status": "ACTIVE"
+    },
+    {
+      "ruleId": "R-2026-09-BUS",
+      "version": "R-2026-09",
+      "mode": "BUS",
+      "baseFactor": 0.2,
+      "modeFactor": 0.06,
+      "pointsRatio": 10,
+      "effectiveFrom": "2026-09-01",
+      "status": "ARCHIVED"
+    }
+  ]
+}

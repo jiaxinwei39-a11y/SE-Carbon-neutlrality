@@ -1,0 +1,35 @@
+### TC-01 bus 10km -> 1.5kg 15 points ###
+[PASS] TC-01 BUS 10km | reduction=1.5 points=15
+### TC-02 0.333km -> 0 points, trip saved, no ledger ###
+[PASS] TC-02 0.333km zero points | points=0 flows 4->4
+### TC-03 actual factor > baseline -> reduction 0 ###
+[PASS] TC-03 modeFactor 0.3 > base 0.2 | reduction=0 points=0
+### TC-04 invalid inputs ###
+[PASS] TC-04 precision 4 decimals rejected | code=40010
+[PASS] TC-04 distance 0 rejected | code=40010
+[PASS] TC-04 bad mode rejected | code=40000
+[PASS] TC-04 empty startPlace rejected | code=40000
+[PASS] TC-04 end before start rejected | code=40011
+[PASS] TC-04 future end rejected | code=40011
+### TC-05 rule interval boundary (left closed, right open) ###
+[PASS] TC-05 end 1s before boundary -> old rule, ratio 10 | ver=R-2026-11 ratio=10 pts=15
+[PASS] TC-05 end exactly at new effectiveFrom -> new rule (left closed) | ver=R-2026-11-V2 ratio=20
+[PASS] TC-05 end after boundary -> new rule | ver=R-2026-11-V2 pts=30
+### TC-06 no rule for the time -> rejected ###
+[PASS] TC-06 no effective rule | code=40905
+### TC-07 retry / conflict / concurrent first submit ###
+[PASS] TC-07 same key same input -> same tripId | id=TR202611162214463134816
+[PASS] TC-07 same key different input -> 40904 | code=40904
+### TC-08 cross-user key isolation + trip isolation ###
+[PASS] TC-08 same clientTripId by two users both accepted | u1=TR202611162214468191990 u2=TR202611162214473646438
+[PASS] TC-08 other user read -> 40401 | code=40401
+### TC-17 old snapshot unchanged after rule change ###
+[PASS] TC-17 seed trip keeps ratio 10 / 18 points | ratio=10 pts=18 ver=R-2026-11
+### TC-18 auth ###
+[PASS] TC-18 no token -> 40100 | code=40100
+[PASS] TC-18 no token on account -> 40100 | code=40100
+### TC-20 account + own query ###
+[PASS] TC-20 balance == ledger sum | balance=162 ledgerSum=162
+[PASS] TC-20 tripCount == own trip count | tripCount=11 listTotal=11
+
+==== RESULT pass=22 fail=0 ====

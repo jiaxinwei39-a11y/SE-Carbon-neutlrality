@@ -1,0 +1,68 @@
+### 1 auth ###
+[PASS] POST /auth/login ok  expect=0 actual=0  msg=ok
+        token=<REDACTED>  user.points=42
+[PASS] POST /auth/login bad pwd  expect=40101 actual=40101  msg=账号或密码错误
+
+ code message        data
+ ---- -------        ----
+40101 账号或密码错误 
+[PASS] GET /auth/me  expect=0 actual=0  msg=ok
+        me=张小明 role=USER points=42
+### 2 points before ###
+[PASS] GET /points/account (before)  expect=0 actual=0  msg=ok
+        balance=42 earned=42 trips=3
+### 3 create trip + idempotency ###
+[PASS] POST /trips BUS 12.5km  expect=0 actual=0  msg=ok
+        tripId=TR202611162214230178977 reduction=1.875 points=18 place=和平路地铁站
+[PASS] POST /trips replay same key  expect=0 actual=0  msg=ok
+        same tripId -> idempotent OK
+[PASS] POST /trips same id diff payload  expect=40904 actual=40904  msg=相同行程号提交了不同内容，请刷新页面后重新提交
+40904 相同行程号提…  
+### 4 validation ###
+[PASS] POST /trips without Idempotency-Key  expect=40002 actual=40002  msg=缺少幂等键，请刷新页面重试
+40002 缺少幂等键，…  
+[PASS] POST /trips SUBWAY 8km  expect=0 actual=0  msg=ok
+    0 ok             @{t…
+[PASS] POST /trips 201km  expect=40010 actual=40010  msg=里程需大于 0 且不超过 200 公里
+40010 里程需大于 0 … 
+[PASS] POST /trips end before start  expect=40011 actual=40011  msg=结束时间必须晚于开始时间
+40011 结束时间必须…  
+[PASS] POST /trips bad mode  expect=40000 actual=40000  msg=不支持的出行方式：PLANE
+40000 不支持的出行…  
+### 5 zero-point trip (0.04km) ###
+[PASS] POST /trips 0.04km BUS (0 points)  expect=0 actual=0  msg=ok
+        reduction=0.006 points=0
+### 6 points after ###
+[PASS] GET /points/account (after)  expect=0 actual=0  msg=ok
+        balance=72 earned=72 trips=6
+        balance delta = 30 (should be 30 = 18 + 12 + 0)
+### 7 queries ###
+[PASS] GET /trips list  expect=0 actual=0  msg=ok
+    0 ok             @{i…
+[PASS] GET /trips filter BUS  expect=0 actual=0  msg=ok
+    0 ok             @{i…
+[PASS] GET /trips/{id}  expect=0 actual=0  msg=ok
+        detail has ruleVersion=R-2026-11 baseFactor=0.2
+[PASS] GET /points/flows  expect=0 actual=0  msg=ok
+        flows total=5 first=EARN/12
+### 8 security ###
+[PASS] GET /auth/me without token  expect=40100 actual=40100  msg=登录已过期，请重新登录
+40100 登录已过期，…  
+[PASS] login U002  expect=0 actual=0  msg=ok
+[PASS] GET other user trip  expect=40401 actual=40401  msg=该行程记录不存在或已被删除
+40401 该行程记录不…  
+### 9 register ###
+[PASS] POST /auth/register  expect=0 actual=0  msg=ok
+        new user id=U4EB35954 nickname=新用户
+[PASS] POST /auth/register dup phone  expect=40906 actual=40906  msg=该手机号已注册，请直接登录
+40906 该手机号已注…  
+[PASS] POST /auth/register bad phone  expect=40000 actual=40000  msg=手机号格式不正确
+40000 手机号格式不…  
+### 10 concurrency: 8 parallel posts, same clientTripId ###
+        codes = 0,0,0,0,0,0,0,0
+        distinct tripIds = 1 (should be 1)
+[PASS] GET /points/account (final)  expect=0 actual=0  msg=ok
+        balance=87 (expect 87 = +10km*0.15*10)
+
+==== RESULT: pass=27 fail=0 ====
+

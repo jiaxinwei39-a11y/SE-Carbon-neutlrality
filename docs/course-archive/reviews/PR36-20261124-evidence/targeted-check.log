@@ -1,0 +1,19 @@
+PASS different users receive different trip IDs ["T202611240021","T202611240022"]
+PASS different users receive different order IDs ["O202611240004","O202611240005"]
+PASS cancelling B leaves A order CREATED ""
+PASS cancelling B restores B balance only [10,30]
+PASS B has one linked reversal worth 20 ""
+PASS A has no reversal ""
+PASS cancellation restores one stock 1
+PASS repeated cancellation preserves balances ""
+PASS repeated cancellation keeps one reversal and one stock ""
+PASS fulfilling A does not alter B cancelled status ""
+PASS fulfillment does not refund or change stock ""
+PASS old snapshot without cursor still allocates new trip ID "T202611240023"
+PASS old snapshot without cursor still allocates new order ID "O202611240006"
+PASS global cursors persist to snapshot {"trip":23,"order":6}
+PASS refresh preserves unique trip allocation "T202611240024"
+PASS refresh preserves unique order allocation "O202611240007"
+PASS historical duplicate order IDs reject cancel and fulfill [50000,50000]
+PASS duplicate rejection changes no account/order/flow/inventory ""
+Targeted result 18/18

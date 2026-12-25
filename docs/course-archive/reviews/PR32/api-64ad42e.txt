@@ -1,0 +1,24 @@
+stub api on 8899
+  ✓ 页面以 api 模式启动（不是 mock）  → api
+
+=== A. 当前会话收到 401（真实 HTTP）===
+  ✓ 登录成功进入首页  → #/app
+  ✓ HTTP 401 后回到登录页  → #/login?redirect=/app/points
+  ✓ HTTP 401 后 token 已清空  → token 已清
+
+=== B. 迟到 401 不踢新会话（http）===
+  ✓ [http] 重新登录成功  → 张生阳
+  ✓ [http] 迟到 401 没有把人踢回登录页  → #/app/points
+  ✓ [http] 新 token 没被清掉
+  ✓ [http] 没有弹「登录已过期」
+
+=== B. 迟到 401 不踢新会话（biz）===
+  ✓ [biz] 重新登录成功  → 张生阳
+  ✓ [biz] 迟到 401 没有把人踢回登录页  → #/app/points
+  ✓ [biz] 新 token 没被清掉
+  ✓ [biz] 没有弹「登录已过期」
+
+=== 运行时报错 ===
+  ✓ 全程无未捕获异常
+
+结果：13/13 通过

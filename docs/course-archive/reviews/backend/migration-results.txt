@@ -1,0 +1,8 @@
+item	value
+ledger_rows	1
+seq_max_per_user_mismatch	0
+seq_gap_accounts	0
+balance	last_seq
+42	1
+amount	balance_after	account_seq
+42	42	1

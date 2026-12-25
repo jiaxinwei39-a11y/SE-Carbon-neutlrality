@@ -1,0 +1,12 @@
+2026-11-17T06:15:04.602593Z 0 [System] [MY-010116] [Server] <LOCAL_ROOT>/MySQL\MySQL Server 8.0\bin\mysqld.exe (mysqld 8.0.46) starting as process 2340
+2026-11-17T06:15:04.615462Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+2026-11-17T06:15:04.899630Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+2026-11-17T06:15:05.207633Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+2026-11-17T06:15:05.207767Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+2026-11-17T06:15:05.235290Z 0 [System] [MY-010931] [Server] <LOCAL_ROOT>/MySQL\MySQL Server 8.0\bin\mysqld.exe: ready for connections. Version: '8.0.46'  socket: ''  port: 13316  MySQL Community Server - GPL.
+2026-11-17T06:16:07.648592Z 14 [System] [MY-013172] [Server] Received SHUTDOWN from user root. Shutting down mysqld (Version: 8.0.46).
+2026-11-17T06:16:07.648943Z 0 [System] [MY-013105] [Server] <LOCAL_ROOT>/MySQL\MySQL Server 8.0\bin\mysqld.exe: Normal shutdown.
+2026-11-17T06:16:08.558168Z 0 [ERROR] [MY-012611] [InnoDB] Operating system error number 2 in a file operation.
+2026-11-17T06:16:08.558385Z 0 [ERROR] [MY-012646] [InnoDB] File .\#innodb_redo\#ib_redo5: 'rename' returned OS error 71.
+2026-11-17T06:16:08.558467Z 0 [ERROR] [MY-013905] [InnoDB] Failed to mark redo log file .\#innodb_redo\#ib_redo5 as unused (by renaming to .\#innodb_redo\#ib_redo5_tmp).
+2026-11-17T06:16:08.654677Z 0 [System] [MY-010910] [Server] <LOCAL_ROOT>/MySQL\MySQL Server 8.0\bin\mysqld.exe: Shutdown complete (mysqld 8.0.46)  MySQL Community Server - GPL.

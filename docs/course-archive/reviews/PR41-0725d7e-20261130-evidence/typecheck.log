@@ -1,0 +1,4 @@
+
+> green-commute-points@0.1.0 typecheck
+> vue-tsc --noEmit
+

@@ -1,0 +1,25 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+2026-11-17T08:58:36.819+08:00  INFO 23456 --- [gts-backend] [           main] com.gts.GtsApplication                   : Starting GtsApplication v1.0.0 using Java 25.0.1 with PID 23456 (<LOCAL_ROOT>/pr30-review\gts-backend\target\gts-backend-1.0.0.jar started by passer_by in <LOCAL_ROOT>/)
+2026-11-17T08:58:36.821+08:00 DEBUG 23456 --- [gts-backend] [           main] com.gts.GtsApplication                   : Running with Spring Boot v4.1.2, Spring v7.0.10
+2026-11-17T08:58:36.822+08:00  INFO 23456 --- [gts-backend] [           main] com.gts.GtsApplication                   : No active profile set, falling back to 1 default profile: "default"
+2026-11-17T08:58:37.653+08:00  INFO 23456 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 18082 (http)
+2026-11-17T08:58:37.665+08:00  INFO 23456 --- [gts-backend] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-17T08:58:37.665+08:00  INFO 23456 --- [gts-backend] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-11-17T08:58:37.691+08:00  INFO 23456 --- [gts-backend] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 824 ms
+2026-11-17T08:58:38.128+08:00  INFO 23456 --- [gts-backend] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 18082 (http) with context path '/api'
+2026-11-17T08:58:38.141+08:00  INFO 23456 --- [gts-backend] [           main] com.gts.GtsApplication                   : Started GtsApplication in 1.63 seconds (process running for 1.979)
+2026-11-17T08:58:55.137+08:00  INFO 23456 --- [gts-backend] [io-18082-exec-2] o.a.c.c.C.[Tomcat].[localhost].[/api]    : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-17T08:58:55.138+08:00  INFO 23456 --- [gts-backend] [io-18082-exec-2] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-17T08:58:55.139+08:00  INFO 23456 --- [gts-backend] [io-18082-exec-2] o.s.web.servlet.DispatcherServlet        : Completed initialization in 0 ms
+2026-11-17T08:58:55.219+08:00  INFO 23456 --- [gts-backend] [io-18082-exec-2] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-11-17T08:58:55.414+08:00  INFO 23456 --- [gts-backend] [io-18082-exec-2] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@1d1d6df7
+2026-11-17T08:58:55.417+08:00  INFO 23456 --- [gts-backend] [io-18082-exec-2] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.

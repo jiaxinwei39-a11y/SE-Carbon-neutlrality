@@ -1,0 +1,4 @@
+create {"http":200,"body":{"code":0,"message":"ok","data":{"productId":"P202611170935316171","name":"QA long icon","icon":"https://example.com/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png","points":1,"stock":2,"status":"ON","desc":null}}}
+redeem {"http":500,"body":{"code":50000,"message":"服务异常，请稍后重试","data":null}}
+fractional patch {"http":200,"body":{"code":0,"message":"ok","data":{"productId":"P001","name":"共享单车 7 天卡","icon":"🚲","points":1,"stock":2,"status":"ON","desc":"7 天内不限次骑行 30 分钟以内"}}}
+unknown path {"http":404,"body":{"code":40400,"message":"接口不存在","data":null}}
