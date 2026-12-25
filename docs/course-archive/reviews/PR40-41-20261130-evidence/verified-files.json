@@ -1,0 +1,378 @@
+{
+  "pr40": "b7764da725eae58e5a3a0a5c4ed95e6b285c2a55",
+  "pr41": "da58fd32e807dc7bf79b49212cc5a9f8e41723d0",
+  "files": [
+    {
+      "path": "frontend/.env.example",
+      "sha": "811116351244975679e16d4a7ee8c42254cb7d08"
+    },
+    {
+      "path": "frontend/.gitignore",
+      "sha": "da01032e717987d5bda5841a55318cebcf2394a3"
+    },
+    {
+      "path": "frontend/.npmrc",
+      "sha": "729b17e43d220dc5e4c96f3d44e1cd0de6dec3e5"
+    },
+    {
+      "path": "frontend/README.md",
+      "sha": "37de7be3cbb5173a6c255394aa3c2613184d29c5"
+    },
+    {
+      "path": "frontend/docs/api-contract.md",
+      "sha": "46a77a52c51708b7a932ec6a4907c8cfcefa071c"
+    },
+    {
+      "path": "frontend/docs/backend-change-note-20261115.md",
+      "sha": "dd0bbd7caa3b93d2813132f3ddc23f745454922e"
+    },
+    {
+      "path": "frontend/docs/database-design.md",
+      "sha": "3aa3899fd53102b8b65a59c49e81e99cd067327f"
+    },
+    {
+      "path": "frontend/docs/openapi.yaml",
+      "sha": "da8c9de283f81b72ddbe7f1c668a12aaef0e99af"
+    },
+    {
+      "path": "frontend/docs/scope-decisions.md",
+      "sha": "9ed2920e400546a1e4e189ca69adb04a4925eb0b"
+    },
+    {
+      "path": "frontend/docs/screenshots/01-home.png",
+      "sha": "67c3af1fa3007275481922bdcbaad235431bf4c6"
+    },
+    {
+      "path": "frontend/docs/screenshots/02-trips.png",
+      "sha": "dcc46c6e31dedc4cbca8b7dd23cf0a1b9fedc81e"
+    },
+    {
+      "path": "frontend/docs/screenshots/03-points.png",
+      "sha": "6b9678dde002dd60611de4a3d441e620bce2cb6e"
+    },
+    {
+      "path": "frontend/docs/screenshots/04-mall.png",
+      "sha": "4bbaae00ecfb9a65ddc89967f91dea552c1f771c"
+    },
+    {
+      "path": "frontend/docs/screenshots/05-admin-dashboard.png",
+      "sha": "ef3157d8a4177844196f1821cbceddf6bba9e285"
+    },
+    {
+      "path": "frontend/docs/screenshots/06-admin-recon.png",
+      "sha": "8f91ee76e4ea7dcb88eead9a8a0b069a7049d5fb"
+    },
+    {
+      "path": "frontend/docs/screenshots/07-admin-fulfill.png",
+      "sha": "d9032362cf163d74c025bcac3dca896cd21d8bc2"
+    },
+    {
+      "path": "frontend/docs/screenshots/08-admin-product-edit.png",
+      "sha": "1a2e17b3d73e33e5d429613a3ed23d794e51e896"
+    },
+    {
+      "path": "frontend/docs/screenshots/09-user-orders.png",
+      "sha": "544434b9d56d39f175df8f1173e833fcbf07ef42"
+    },
+    {
+      "path": "frontend/e2e-api401.mjs",
+      "sha": "1c59fdf6ff041a5a0b79e4dce78128fd6dd7932c"
+    },
+    {
+      "path": "frontend/e2e.mjs",
+      "sha": "487c084f97a8ea7c28e04cc2b7070bf99086961b"
+    },
+    {
+      "path": "frontend/electron/main.cjs",
+      "sha": "8fb05d0ccac8da782ca1442bdc6cb8f5075b5d44"
+    },
+    {
+      "path": "frontend/electron/preload.cjs",
+      "sha": "352c0ecf4732fd17bb1337527fcc1ed32158b929"
+    },
+    {
+      "path": "frontend/index.html",
+      "sha": "271af2e56dd1b0d945fdad5cdd3757df961d0b4c"
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "sha": "705b705c289957c184c4dc554fc25e6d8c0c5a88"
+    },
+    {
+      "path": "frontend/package.json",
+      "sha": "77a6f78b7eec70acb07a41f62d11e7dbf6d5c303"
+    },
+    {
+      "path": "frontend/scripts/activate.ps1",
+      "sha": "0982dadf3fe0b61fd08052aac04091dd1a700fb8"
+    },
+    {
+      "path": "frontend/scripts/smoke-api.mjs",
+      "sha": "adaa39a6e0fddce4f9fbc84b9e1d7a2c0d58dd6a"
+    },
+    {
+      "path": "frontend/shots.mjs",
+      "sha": "9e8a3c50164a1ecc38558bb3954f83debee7e048"
+    },
+    {
+      "path": "frontend/src/App.vue",
+      "sha": "6c646a54bcf151e505262ae604357930dd2b9642"
+    },
+    {
+      "path": "frontend/src/api/admin.ts",
+      "sha": "7775dca3a68f77a87d52c0306e7d4a329e8e2c47"
+    },
+    {
+      "path": "frontend/src/api/auth.ts",
+      "sha": "728f71b5bce26a23d57d231a077d6f54b1575791"
+    },
+    {
+      "path": "frontend/src/api/http.ts",
+      "sha": "fa067d6f93280cf00a30690d55f72a585385b2f5"
+    },
+    {
+      "path": "frontend/src/api/mall.ts",
+      "sha": "de232e9e3c0c62176d49f23243ba115396980b5c"
+    },
+    {
+      "path": "frontend/src/api/mock.ts",
+      "sha": "ce2c55a9cf6f1406e469f48b0a687c21ac2284a4"
+    },
+    {
+      "path": "frontend/src/api/orders.ts",
+      "sha": "10cb4dc12b053e551ae00f89f20d580d40b14e1b"
+    },
+    {
+      "path": "frontend/src/api/points.ts",
+      "sha": "cde0584a40176e999a4c43412971015abf25008d"
+    },
+    {
+      "path": "frontend/src/api/token.ts",
+      "sha": "1d50e4be5df0d3246574aa962e82e6b23a058949"
+    },
+    {
+      "path": "frontend/src/api/trips.ts",
+      "sha": "2447a8989f3b66cd9da81a82f315b92181616326"
+    },
+    {
+      "path": "frontend/src/components/AppButton.vue",
+      "sha": "f29537b2086d10f63e948f680e93f3c77d3ebf2b"
+    },
+    {
+      "path": "frontend/src/components/AppCard.vue",
+      "sha": "6fce42815e177b0fbd2d9df1a0d6236fc54e2e69"
+    },
+    {
+      "path": "frontend/src/components/AppDrawer.vue",
+      "sha": "47bce2e82a16b6ab1d52b9dbfe35cd5c7ad66cc2"
+    },
+    {
+      "path": "frontend/src/components/AppEmpty.vue",
+      "sha": "63aa252a1c0b863141904bbf8b0bd670c3d76a51"
+    },
+    {
+      "path": "frontend/src/components/AppInput.vue",
+      "sha": "9e68717f9175720c12c0154947f557775765ea2a"
+    },
+    {
+      "path": "frontend/src/components/AppModal.vue",
+      "sha": "a90559133dc8b5eed04be6e961a931762b4a1636"
+    },
+    {
+      "path": "frontend/src/components/AppPagination.vue",
+      "sha": "a9c605f23fbcced8f5ad27f952fa73d437616d24"
+    },
+    {
+      "path": "frontend/src/components/AppSelect.vue",
+      "sha": "2b0b05068825381e528abe0ea6f041b71b9cc253"
+    },
+    {
+      "path": "frontend/src/components/AppSkeleton.vue",
+      "sha": "c7f198bb09899795e82b9c78259bfc79af372c43"
+    },
+    {
+      "path": "frontend/src/components/AppTable.vue",
+      "sha": "e49297d0198749d5956abd01e5c688fd3c67a2f4"
+    },
+    {
+      "path": "frontend/src/components/AppTag.vue",
+      "sha": "b93a658d5e4741d05dbabc90e12549545bace90a"
+    },
+    {
+      "path": "frontend/src/components/AppToast.vue",
+      "sha": "a682a1abb5cec2c8543543f336d1c1bfa276399a"
+    },
+    {
+      "path": "frontend/src/components/StatCard.vue",
+      "sha": "73779f789a0345bc9e32d4ad27e2e0b6a55f457a"
+    },
+    {
+      "path": "frontend/src/components/TripForm.vue",
+      "sha": "63afbd4b341bd05b0b24b54d87859e22c30dc62f"
+    },
+    {
+      "path": "frontend/src/composables/useToast.ts",
+      "sha": "beddc8420009033889b383ffbfa5238b11736c3e"
+    },
+    {
+      "path": "frontend/src/env.d.ts",
+      "sha": "366a649681901ea2f8f03165c951f24fe4d2668e"
+    },
+    {
+      "path": "frontend/src/layouts/AdminLayout.vue",
+      "sha": "a9e3c6b7cfb0f2394cc6bc437dd7de1d48ab8d02"
+    },
+    {
+      "path": "frontend/src/layouts/UserLayout.vue",
+      "sha": "c610664b7ee74cefca4466f251d3f96c0560a711"
+    },
+    {
+      "path": "frontend/src/main.ts",
+      "sha": "ccf7b11566005fc61400ed9eca455abfc8acc8ec"
+    },
+    {
+      "path": "frontend/src/router/index.ts",
+      "sha": "d474613ea03c9bb563bff7e229780e25cdcb7ed6"
+    },
+    {
+      "path": "frontend/src/stores/user.ts",
+      "sha": "9d763554295212afe1866f40efb989a621d99ca2"
+    },
+    {
+      "path": "frontend/src/styles/base.css",
+      "sha": "aac841279f4918e973af4505c46a87bf94641e2d"
+    },
+    {
+      "path": "frontend/src/styles/components.css",
+      "sha": "f730a0e19906cb410ce90be954e2ac2fd89282ae"
+    },
+    {
+      "path": "frontend/src/styles/tokens.css",
+      "sha": "4f615d2aba48520d7085b6eacbae7ec75f67d2f4"
+    },
+    {
+      "path": "frontend/src/types/index.ts",
+      "sha": "2f7f1800df58519f445628b18da3dad5261e293e"
+    },
+    {
+      "path": "frontend/src/utils/constants.ts",
+      "sha": "7fee709786812991f0426506705e3aada1114b5e"
+    },
+    {
+      "path": "frontend/src/utils/format.ts",
+      "sha": "b9d66d8de679e280c3304d53078b139d99699f4d"
+    },
+    {
+      "path": "frontend/src/views/admin/AdminOrdersView.vue",
+      "sha": "2ee9235ea3c9454a462a7d68611eadce47564b3f"
+    },
+    {
+      "path": "frontend/src/views/admin/DashboardView.vue",
+      "sha": "4f74423560e1720768e05d497eea88a658aa2460"
+    },
+    {
+      "path": "frontend/src/views/admin/ProductsView.vue",
+      "sha": "94f4889ed909acb63ba54b469ad59c5e1a707906"
+    },
+    {
+      "path": "frontend/src/views/admin/ReconciliationView.vue",
+      "sha": "74751da5e92779684a87887d0b115bcc0aafc05f"
+    },
+    {
+      "path": "frontend/src/views/admin/RulesView.vue",
+      "sha": "170465dc7da6c179f412ea4c8a0592de8e49e1b4"
+    },
+    {
+      "path": "frontend/src/views/admin/UsersView.vue",
+      "sha": "9d1cc4cdb85315e171991d1362dd79c7ad999e1a"
+    },
+    {
+      "path": "frontend/src/views/auth/LoginView.vue",
+      "sha": "f9ae5f9c0100e4f6e92675231eebc367ad840b23"
+    },
+    {
+      "path": "frontend/src/views/auth/RegisterView.vue",
+      "sha": "7550b92e24938a3711fd706d618f2f859b5387fe"
+    },
+    {
+      "path": "frontend/src/views/state/ForbiddenView.vue",
+      "sha": "4b6e3891475faad10b8bbf9220051127c16b8759"
+    },
+    {
+      "path": "frontend/src/views/state/NotFoundView.vue",
+      "sha": "965f11396f2d6c2fa81c83118ed098a045e8620b"
+    },
+    {
+      "path": "frontend/src/views/user/HomeView.vue",
+      "sha": "e2221a790d6d315a14a611e1c71690f0c1ad756d"
+    },
+    {
+      "path": "frontend/src/views/user/MallView.vue",
+      "sha": "caa7bc7c39da1d319e6209e1a834c245d2268ef7"
+    },
+    {
+      "path": "frontend/src/views/user/OrdersView.vue",
+      "sha": "58641c057a64117755327f108f4c547d8c0489e2"
+    },
+    {
+      "path": "frontend/src/views/user/PointsView.vue",
+      "sha": "61c34bb71c39eec45f2a66888a52c088abfb9a89"
+    },
+    {
+      "path": "frontend/src/views/user/ProductView.vue",
+      "sha": "4cd227d091bd49a818016b54e22d24ae816c1409"
+    },
+    {
+      "path": "frontend/src/views/user/ProfileView.vue",
+      "sha": "5ccb4e523a2022cbc22727545b8b0a9fc09c483c"
+    },
+    {
+      "path": "frontend/src/views/user/TripDetailView.vue",
+      "sha": "1f22b80d73a744ead12366bfa30b2db7260960fd"
+    },
+    {
+      "path": "frontend/src/views/user/TripListView.vue",
+      "sha": "3c87cd94c923202c08d340fe7c265760908fa77b"
+    },
+    {
+      "path": "frontend/src/views/user/TripNewView.vue",
+      "sha": "4a0990e9f0d58e277474b80fcf206b578d2f2600"
+    },
+    {
+      "path": "frontend/tools/stub-api.mjs",
+      "sha": "b712850a0c24f9e68f7d648971cc5ca304ea400f"
+    },
+    {
+      "path": "frontend/tsconfig.json",
+      "sha": "621217be42a6f00cd10981f79259937199649827"
+    },
+    {
+      "path": "frontend/vite.config.ts",
+      "sha": "5998fa924a4e70ec8930874029e3521889f53e6d"
+    },
+    {
+      "path": "frontend/启动桌面版.bat",
+      "sha": "caeb1544d3c26d099edca79f546ea6667d47969e"
+    },
+    {
+      "path": "frontend/启动演示.bat",
+      "sha": "53e0f0481f7a425a5cc6a154d4dab57ab87328b2"
+    },
+    {
+      "path": "frontend/学习清单.md",
+      "sha": "cd3457e7d840de0d0289ad6efe477d7c544750d8"
+    },
+    {
+      "path": "docs/00-product/design-review-record.md",
+      "sha": "8a57932ba57db71c301c182b9b7e557a6a41414a"
+    },
+    {
+      "path": "docs/00-product/design-review.md",
+      "sha": "50acdd18ed924346bd71bbf10bc2e29fec470713"
+    },
+    {
+      "path": "docs/02-design/key-design.md",
+      "sha": "53ae0cadea00b628d540f9a2106c979a965cd899"
+    }
+  ]
+}

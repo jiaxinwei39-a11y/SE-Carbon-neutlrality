@@ -1,0 +1,10 @@
+import {spawn,execFileSync} from 'node:child_process';
+const exe='<LOCAL_ROOT>/MySQL/MySQL Server 8.0/bin/mysql.exe';const args=['--no-defaults','--host=127.0.0.1','--port=13316','--user=root','--default-character-set=utf8mb4','gts','-e'];
+const sql=s=>execFileSync(exe,[...args,s],{encoding:'utf8'});
+const call=async(path,body,token,key)=>{const r=await fetch('http://127.0.0.1:18082/api'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(key?{'Idempotency-Key':key}:{})},body:body?JSON.stringify(body):undefined});return r.json()};
+let t=(await call('/auth/login',{account:'00000000000',password:'<REDACTED>'})).data.token;let admin=(await call('/auth/login',{account:'admin',password:'<REDACTED>'})).data.token;
+sql("UPDATE t_product SET points=1,stock=1 WHERE product_id='P001';");
+const hold=spawn(exe,[...args,"BEGIN; SELECT * FROM t_point_account WHERE user_id=(SELECT id FROM t_user WHERE user_id='U001') FOR UPDATE; DO SLEEP(4); COMMIT;"],{windowsHide:true});await new Promise(r=>setTimeout(r,700));
+let race=await Promise.all([call('/mall/orders',{productId:'P001',quantity:1},t,'qa-same'),call('/mall/orders',{productId:'P001',quantity:1},t,'qa-same')]);console.log('SAME KEY LAST STOCK',JSON.stringify(race));
+let rule=await call('/admin/rules',{mode:'BUS',baseFactor:0.2,modeFactor:0.05,pointsRatio:99,effectiveFrom:'2026-11-01T00:00:00Z'},admin);console.log('BACKDATED RULE',JSON.stringify(rule));
+console.log(sql("SELECT rule_id,effective_from,effective_to,points_ratio FROM t_carbon_rule WHERE mode='BUS'; SELECT COUNT(*) orders FROM t_redemption_order;"));

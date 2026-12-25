@@ -1,0 +1,637 @@
+{
+  "head": "0725d7e9082ebcdf16a4f8eab6605aaee179a34a",
+  "files": [
+    {
+      "path": "frontend/.env.example",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "811116351244975679e16d4a7ee8c42254cb7d08",
+      "size": 1186,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/811116351244975679e16d4a7ee8c42254cb7d08"
+    },
+    {
+      "path": "frontend/.gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "da01032e717987d5bda5841a55318cebcf2394a3",
+      "size": 404,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/da01032e717987d5bda5841a55318cebcf2394a3"
+    },
+    {
+      "path": "frontend/.npmrc",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "729b17e43d220dc5e4c96f3d44e1cd0de6dec3e5",
+      "size": 63,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/729b17e43d220dc5e4c96f3d44e1cd0de6dec3e5"
+    },
+    {
+      "path": "frontend/e2e-api401.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1c59fdf6ff041a5a0b79e4dce78128fd6dd7932c",
+      "size": 5184,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/1c59fdf6ff041a5a0b79e4dce78128fd6dd7932c"
+    },
+    {
+      "path": "frontend/e2e.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b94bc92aeb1645de36b551ac0cad5fda24347073",
+      "size": 50688,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/b94bc92aeb1645de36b551ac0cad5fda24347073"
+    },
+    {
+      "path": "frontend/electron/main.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8fb05d0ccac8da782ca1442bdc6cb8f5075b5d44",
+      "size": 1485,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/8fb05d0ccac8da782ca1442bdc6cb8f5075b5d44"
+    },
+    {
+      "path": "frontend/electron/preload.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "352c0ecf4732fd17bb1337527fcc1ed32158b929",
+      "size": 346,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/352c0ecf4732fd17bb1337527fcc1ed32158b929"
+    },
+    {
+      "path": "frontend/index.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "271af2e56dd1b0d945fdad5cdd3757df961d0b4c",
+      "size": 325,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/271af2e56dd1b0d945fdad5cdd3757df961d0b4c"
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "705b705c289957c184c4dc554fc25e6d8c0c5a88",
+      "size": 98273,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/705b705c289957c184c4dc554fc25e6d8c0c5a88"
+    },
+    {
+      "path": "frontend/package.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8c6745b4676698f8a22d3b8bc2e89e5c68e084ba",
+      "size": 1195,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/8c6745b4676698f8a22d3b8bc2e89e5c68e084ba"
+    },
+    {
+      "path": "frontend/scripts/activate.ps1",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0982dadf3fe0b61fd08052aac04091dd1a700fb8",
+      "size": 1010,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/0982dadf3fe0b61fd08052aac04091dd1a700fb8"
+    },
+    {
+      "path": "frontend/scripts/smoke-admin.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aeb2e89400946f8ee97fde5f3e24bc77f50985c4",
+      "size": 10037,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/aeb2e89400946f8ee97fde5f3e24bc77f50985c4"
+    },
+    {
+      "path": "frontend/scripts/smoke-api.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "adaa39a6e0fddce4f9fbc84b9e1d7a2c0d58dd6a",
+      "size": 11773,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/adaa39a6e0fddce4f9fbc84b9e1d7a2c0d58dd6a"
+    },
+    {
+      "path": "frontend/scripts/smoke-flow.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a55ea196205da15385a9d4eb916bd518698b575d",
+      "size": 8557,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/a55ea196205da15385a9d4eb916bd518698b575d"
+    },
+    {
+      "path": "frontend/shots.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9e8a3c50164a1ecc38558bb3954f83debee7e048",
+      "size": 3130,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/9e8a3c50164a1ecc38558bb3954f83debee7e048"
+    },
+    {
+      "path": "frontend/src/App.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6c646a54bcf151e505262ae604357930dd2b9642",
+      "size": 227,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/6c646a54bcf151e505262ae604357930dd2b9642"
+    },
+    {
+      "path": "frontend/src/api/admin.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b61fd6cd85c292f9f70d4663a27e1e775a98d12c",
+      "size": 5250,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/b61fd6cd85c292f9f70d4663a27e1e775a98d12c"
+    },
+    {
+      "path": "frontend/src/api/auth.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "728f71b5bce26a23d57d231a077d6f54b1575791",
+      "size": 1363,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/728f71b5bce26a23d57d231a077d6f54b1575791"
+    },
+    {
+      "path": "frontend/src/api/http.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fa067d6f93280cf00a30690d55f72a585385b2f5",
+      "size": 6775,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/fa067d6f93280cf00a30690d55f72a585385b2f5"
+    },
+    {
+      "path": "frontend/src/api/mall.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "de232e9e3c0c62176d49f23243ba115396980b5c",
+      "size": 999,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/de232e9e3c0c62176d49f23243ba115396980b5c"
+    },
+    {
+      "path": "frontend/src/api/mock.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a6e4afd1e84acb75667435854c126f89552463b0",
+      "size": 53298,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/a6e4afd1e84acb75667435854c126f89552463b0"
+    },
+    {
+      "path": "frontend/src/api/orders.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "10cb4dc12b053e551ae00f89f20d580d40b14e1b",
+      "size": 605,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/10cb4dc12b053e551ae00f89f20d580d40b14e1b"
+    },
+    {
+      "path": "frontend/src/api/points.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cde0584a40176e999a4c43412971015abf25008d",
+      "size": 555,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/cde0584a40176e999a4c43412971015abf25008d"
+    },
+    {
+      "path": "frontend/src/api/token.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1d50e4be5df0d3246574aa962e82e6b23a058949",
+      "size": 920,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/1d50e4be5df0d3246574aa962e82e6b23a058949"
+    },
+    {
+      "path": "frontend/src/api/trips.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2447a8989f3b66cd9da81a82f315b92181616326",
+      "size": 1250,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/2447a8989f3b66cd9da81a82f315b92181616326"
+    },
+    {
+      "path": "frontend/src/components/AppButton.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f29537b2086d10f63e948f680e93f3c77d3ebf2b",
+      "size": 1014,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/f29537b2086d10f63e948f680e93f3c77d3ebf2b"
+    },
+    {
+      "path": "frontend/src/components/AppCard.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6fce42815e177b0fbd2d9df1a0d6236fc54e2e69",
+      "size": 443,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/6fce42815e177b0fbd2d9df1a0d6236fc54e2e69"
+    },
+    {
+      "path": "frontend/src/components/AppDrawer.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "47bce2e82a16b6ab1d52b9dbfe35cd5c7ad66cc2",
+      "size": 1743,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/47bce2e82a16b6ab1d52b9dbfe35cd5c7ad66cc2"
+    },
+    {
+      "path": "frontend/src/components/AppEmpty.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "63aa252a1c0b863141904bbf8b0bd670c3d76a51",
+      "size": 918,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/63aa252a1c0b863141904bbf8b0bd670c3d76a51"
+    },
+    {
+      "path": "frontend/src/components/AppInput.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9e68717f9175720c12c0154947f557775765ea2a",
+      "size": 1272,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/9e68717f9175720c12c0154947f557775765ea2a"
+    },
+    {
+      "path": "frontend/src/components/AppModal.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a90559133dc8b5eed04be6e961a931762b4a1636",
+      "size": 1637,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/a90559133dc8b5eed04be6e961a931762b4a1636"
+    },
+    {
+      "path": "frontend/src/components/AppPagination.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a9c605f23fbcced8f5ad27f952fa73d437616d24",
+      "size": 1410,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/a9c605f23fbcced8f5ad27f952fa73d437616d24"
+    },
+    {
+      "path": "frontend/src/components/AppSelect.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2b0b05068825381e528abe0ea6f041b71b9cc253",
+      "size": 772,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/2b0b05068825381e528abe0ea6f041b71b9cc253"
+    },
+    {
+      "path": "frontend/src/components/AppSkeleton.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c7f198bb09899795e82b9c78259bfc79af372c43",
+      "size": 514,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/c7f198bb09899795e82b9c78259bfc79af372c43"
+    },
+    {
+      "path": "frontend/src/components/AppTable.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e49297d0198749d5956abd01e5c688fd3c67a2f4",
+      "size": 1669,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/e49297d0198749d5956abd01e5c688fd3c67a2f4"
+    },
+    {
+      "path": "frontend/src/components/AppTag.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b93a658d5e4741d05dbabc90e12549545bace90a",
+      "size": 304,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/b93a658d5e4741d05dbabc90e12549545bace90a"
+    },
+    {
+      "path": "frontend/src/components/AppToast.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a682a1abb5cec2c8543543f336d1c1bfa276399a",
+      "size": 307,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/a682a1abb5cec2c8543543f336d1c1bfa276399a"
+    },
+    {
+      "path": "frontend/src/components/StatCard.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "73779f789a0345bc9e32d4ad27e2e0b6a55f457a",
+      "size": 482,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/73779f789a0345bc9e32d4ad27e2e0b6a55f457a"
+    },
+    {
+      "path": "frontend/src/components/TripForm.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "63afbd4b341bd05b0b24b54d87859e22c30dc62f",
+      "size": 7507,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/63afbd4b341bd05b0b24b54d87859e22c30dc62f"
+    },
+    {
+      "path": "frontend/src/composables/useToast.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "beddc8420009033889b383ffbfa5238b11736c3e",
+      "size": 591,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/beddc8420009033889b383ffbfa5238b11736c3e"
+    },
+    {
+      "path": "frontend/src/env.d.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "366a649681901ea2f8f03165c951f24fe4d2668e",
+      "size": 697,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/366a649681901ea2f8f03165c951f24fe4d2668e"
+    },
+    {
+      "path": "frontend/src/layouts/AdminLayout.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a9e3c6b7cfb0f2394cc6bc437dd7de1d48ab8d02",
+      "size": 2137,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/a9e3c6b7cfb0f2394cc6bc437dd7de1d48ab8d02"
+    },
+    {
+      "path": "frontend/src/layouts/UserLayout.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c610664b7ee74cefca4466f251d3f96c0560a711",
+      "size": 3209,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/c610664b7ee74cefca4466f251d3f96c0560a711"
+    },
+    {
+      "path": "frontend/src/main.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ccf7b11566005fc61400ed9eca455abfc8acc8ec",
+      "size": 3582,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/ccf7b11566005fc61400ed9eca455abfc8acc8ec"
+    },
+    {
+      "path": "frontend/src/router/index.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d474613ea03c9bb563bff7e229780e25cdcb7ed6",
+      "size": 5061,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/d474613ea03c9bb563bff7e229780e25cdcb7ed6"
+    },
+    {
+      "path": "frontend/src/stores/user.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9d763554295212afe1866f40efb989a621d99ca2",
+      "size": 2626,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/9d763554295212afe1866f40efb989a621d99ca2"
+    },
+    {
+      "path": "frontend/src/styles/base.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aac841279f4918e973af4505c46a87bf94641e2d",
+      "size": 1926,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/aac841279f4918e973af4505c46a87bf94641e2d"
+    },
+    {
+      "path": "frontend/src/styles/components.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f730a0e19906cb410ce90be954e2ac2fd89282ae",
+      "size": 25212,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/f730a0e19906cb410ce90be954e2ac2fd89282ae"
+    },
+    {
+      "path": "frontend/src/styles/tokens.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4f615d2aba48520d7085b6eacbae7ec75f67d2f4",
+      "size": 1615,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/4f615d2aba48520d7085b6eacbae7ec75f67d2f4"
+    },
+    {
+      "path": "frontend/src/types/index.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8546e25682460f8a4519ae446f3adec8283b430a",
+      "size": 3669,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/8546e25682460f8a4519ae446f3adec8283b430a"
+    },
+    {
+      "path": "frontend/src/utils/constants.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7fee709786812991f0426506705e3aada1114b5e",
+      "size": 2170,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/7fee709786812991f0426506705e3aada1114b5e"
+    },
+    {
+      "path": "frontend/src/utils/format.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b9d66d8de679e280c3304d53078b139d99699f4d",
+      "size": 2325,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/b9d66d8de679e280c3304d53078b139d99699f4d"
+    },
+    {
+      "path": "frontend/src/views/admin/AdminOrdersView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2ee9235ea3c9454a462a7d68611eadce47564b3f",
+      "size": 11441,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/2ee9235ea3c9454a462a7d68611eadce47564b3f"
+    },
+    {
+      "path": "frontend/src/views/admin/DashboardView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4f74423560e1720768e05d497eea88a658aa2460",
+      "size": 3282,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/4f74423560e1720768e05d497eea88a658aa2460"
+    },
+    {
+      "path": "frontend/src/views/admin/ProductsView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "94f4889ed909acb63ba54b469ad59c5e1a707906",
+      "size": 10483,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/94f4889ed909acb63ba54b469ad59c5e1a707906"
+    },
+    {
+      "path": "frontend/src/views/admin/ReconciliationView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "74751da5e92779684a87887d0b115bcc0aafc05f",
+      "size": 5185,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/74751da5e92779684a87887d0b115bcc0aafc05f"
+    },
+    {
+      "path": "frontend/src/views/admin/RulesView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2c3014ed238609b177683981d0d7dfb08456138d",
+      "size": 11529,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/2c3014ed238609b177683981d0d7dfb08456138d"
+    },
+    {
+      "path": "frontend/src/views/admin/UsersView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9d1cc4cdb85315e171991d1362dd79c7ad999e1a",
+      "size": 3274,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/9d1cc4cdb85315e171991d1362dd79c7ad999e1a"
+    },
+    {
+      "path": "frontend/src/views/auth/LoginView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f9ae5f9c0100e4f6e92675231eebc367ad840b23",
+      "size": 3309,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/f9ae5f9c0100e4f6e92675231eebc367ad840b23"
+    },
+    {
+      "path": "frontend/src/views/auth/RegisterView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7550b92e24938a3711fd706d618f2f859b5387fe",
+      "size": 3936,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/7550b92e24938a3711fd706d618f2f859b5387fe"
+    },
+    {
+      "path": "frontend/src/views/state/ForbiddenView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4b6e3891475faad10b8bbf9220051127c16b8759",
+      "size": 839,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/4b6e3891475faad10b8bbf9220051127c16b8759"
+    },
+    {
+      "path": "frontend/src/views/state/NotFoundView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "965f11396f2d6c2fa81c83118ed098a045e8620b",
+      "size": 637,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/965f11396f2d6c2fa81c83118ed098a045e8620b"
+    },
+    {
+      "path": "frontend/src/views/user/HomeView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e2221a790d6d315a14a611e1c71690f0c1ad756d",
+      "size": 4938,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/e2221a790d6d315a14a611e1c71690f0c1ad756d"
+    },
+    {
+      "path": "frontend/src/views/user/MallView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "caa7bc7c39da1d319e6209e1a834c245d2268ef7",
+      "size": 4426,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/caa7bc7c39da1d319e6209e1a834c245d2268ef7"
+    },
+    {
+      "path": "frontend/src/views/user/OrdersView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "58641c057a64117755327f108f4c547d8c0489e2",
+      "size": 7092,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/58641c057a64117755327f108f4c547d8c0489e2"
+    },
+    {
+      "path": "frontend/src/views/user/PointsView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "61c34bb71c39eec45f2a66888a52c088abfb9a89",
+      "size": 5465,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/61c34bb71c39eec45f2a66888a52c088abfb9a89"
+    },
+    {
+      "path": "frontend/src/views/user/ProductView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4cd227d091bd49a818016b54e22d24ae816c1409",
+      "size": 8147,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/4cd227d091bd49a818016b54e22d24ae816c1409"
+    },
+    {
+      "path": "frontend/src/views/user/ProfileView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5ccb4e523a2022cbc22727545b8b0a9fc09c483c",
+      "size": 1651,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/5ccb4e523a2022cbc22727545b8b0a9fc09c483c"
+    },
+    {
+      "path": "frontend/src/views/user/TripDetailView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1f22b80d73a744ead12366bfa30b2db7260960fd",
+      "size": 6967,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/1f22b80d73a744ead12366bfa30b2db7260960fd"
+    },
+    {
+      "path": "frontend/src/views/user/TripListView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3c87cd94c923202c08d340fe7c265760908fa77b",
+      "size": 6218,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/3c87cd94c923202c08d340fe7c265760908fa77b"
+    },
+    {
+      "path": "frontend/src/views/user/TripNewView.vue",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4a0990e9f0d58e277474b80fcf206b578d2f2600",
+      "size": 655,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/4a0990e9f0d58e277474b80fcf206b578d2f2600"
+    },
+    {
+      "path": "frontend/tools/preview-api.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "64ef84594a4453e187dc25ad04c9f19a56e18422",
+      "size": 2478,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/64ef84594a4453e187dc25ad04c9f19a56e18422"
+    },
+    {
+      "path": "frontend/tools/stub-api.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b712850a0c24f9e68f7d648971cc5ca304ea400f",
+      "size": 3619,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/b712850a0c24f9e68f7d648971cc5ca304ea400f"
+    },
+    {
+      "path": "frontend/tsconfig.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "621217be42a6f00cd10981f79259937199649827",
+      "size": 661,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/621217be42a6f00cd10981f79259937199649827"
+    },
+    {
+      "path": "frontend/verify-ui.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ad7659a9002600645f0fb724e4c7b7b53c505134",
+      "size": 5365,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/ad7659a9002600645f0fb724e4c7b7b53c505134"
+    },
+    {
+      "path": "frontend/vite.config.ts",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a6ffc6a385ba4bcdd18b8ff1308dc0043aca11a4",
+      "size": 2101,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/a6ffc6a385ba4bcdd18b8ff1308dc0043aca11a4"
+    },
+    {
+      "path": "frontend/启动桌面版.bat",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "caeb1544d3c26d099edca79f546ea6667d47969e",
+      "size": 786,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/caeb1544d3c26d099edca79f546ea6667d47969e"
+    },
+    {
+      "path": "frontend/启动演示.bat",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "53e0f0481f7a425a5cc6a154d4dab57ab87328b2",
+      "size": 40,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/53e0f0481f7a425a5cc6a154d4dab57ab87328b2"
+    },
+    {
+      "path": "frontend/学习清单.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cd3457e7d840de0d0289ad6efe477d7c544750d8",
+      "size": 5106,
+      "url": "https://api.github.com/repos/Yeal-cline/SE-Carbon-neutlrality/git/blobs/cd3457e7d840de0d0289ad6efe477d7c544750d8"
+    }
+  ]
+}

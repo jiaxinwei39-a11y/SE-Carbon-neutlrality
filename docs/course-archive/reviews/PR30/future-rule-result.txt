@@ -1,0 +1,14 @@
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "ruleId": "R-20261117085922368-641-BUS",
+    "version": "R-20261117085922368-641-BUS",
+    "mode": "BUS",
+    "baseFactor": 0.2,
+    "modeFactor": 0.05,
+    "pointsRatio": 20.0,
+    "effectiveFrom": "2026-11-17T01:09:22.343Z",
+    "status": "ACTIVE"
+  }
+}

@@ -1,0 +1,1 @@
+package com.gts.common; public final class Api { public static class Codes { public static final int PARAM_INVALID=40000,TIME_INVALID=40011; } public static class BizException extends RuntimeException { public final int code; public BizException(int c,int h,String m){super(m);code=c;} } }

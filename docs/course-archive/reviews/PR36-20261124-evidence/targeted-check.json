@@ -1,0 +1,513 @@
+{
+  "head": "e026ea5b5a1b2942ee8036ff94aeea1061768887",
+  "results": [
+    {
+      "name": "different users receive different trip IDs",
+      "ok": true,
+      "detail": [
+        "T202611240021",
+        "T202611240022"
+      ]
+    },
+    {
+      "name": "different users receive different order IDs",
+      "ok": true,
+      "detail": [
+        "O202611240004",
+        "O202611240005"
+      ]
+    },
+    {
+      "name": "cancelling B leaves A order CREATED",
+      "ok": true
+    },
+    {
+      "name": "cancelling B restores B balance only",
+      "ok": true,
+      "detail": [
+        10,
+        30
+      ]
+    },
+    {
+      "name": "B has one linked reversal worth 20",
+      "ok": true
+    },
+    {
+      "name": "A has no reversal",
+      "ok": true
+    },
+    {
+      "name": "cancellation restores one stock",
+      "ok": true,
+      "detail": 1
+    },
+    {
+      "name": "repeated cancellation preserves balances",
+      "ok": true
+    },
+    {
+      "name": "repeated cancellation keeps one reversal and one stock",
+      "ok": true
+    },
+    {
+      "name": "fulfilling A does not alter B cancelled status",
+      "ok": true
+    },
+    {
+      "name": "fulfillment does not refund or change stock",
+      "ok": true
+    },
+    {
+      "name": "old snapshot without cursor still allocates new trip ID",
+      "ok": true,
+      "detail": "T202611240023"
+    },
+    {
+      "name": "old snapshot without cursor still allocates new order ID",
+      "ok": true,
+      "detail": "O202611240006"
+    },
+    {
+      "name": "global cursors persist to snapshot",
+      "ok": true,
+      "detail": {
+        "trip": 23,
+        "order": 6
+      }
+    },
+    {
+      "name": "refresh preserves unique trip allocation",
+      "ok": true,
+      "detail": "T202611240024"
+    },
+    {
+      "name": "refresh preserves unique order allocation",
+      "ok": true,
+      "detail": "O202611240007"
+    },
+    {
+      "name": "historical duplicate order IDs reject cancel and fulfill",
+      "ok": true,
+      "detail": [
+        50000,
+        50000
+      ]
+    },
+    {
+      "name": "duplicate rejection changes no account/order/flow/inventory",
+      "ok": true
+    }
+  ],
+  "initial": {
+    "rows": [
+      {
+        "userId": "U0X9SRTK9",
+        "tripId": "T202611240021",
+        "orderId": "O202611240004"
+      },
+      {
+        "userId": "UNAJ542DG",
+        "tripId": "T202611240022",
+        "orderId": "O202611240005"
+      }
+    ],
+    "once": {
+      "users": [
+        {
+          "account": {
+            "balance": 10,
+            "totalEarned": 30,
+            "totalSpent": 20,
+            "tripCount": 1,
+            "totalReductionKg": 3.0000000000000004
+          },
+          "orders": {
+            "items": [
+              {
+                "orderId": "O202611240004",
+                "productId": "G05",
+                "productName": "减碳徽章套装",
+                "productIcon": "🏅",
+                "quantity": 1,
+                "unitPoints": 20,
+                "totalPoints": 20,
+                "status": "CREATED",
+                "createdAt": "2026-11-24T08:42:00.285Z"
+              }
+            ],
+            "total": 1,
+            "page": 1,
+            "size": 50
+          },
+          "flows": {
+            "items": [
+              {
+                "id": "F1795509720286",
+                "type": "SPEND",
+                "title": "兑换 · 减碳徽章套装 × 1",
+                "amount": -20,
+                "balanceAfter": 10,
+                "createdAt": "2026-11-24T08:42:00.285Z",
+                "refId": "O202611240004"
+              },
+              {
+                "id": "F1795509719836",
+                "type": "EARN",
+                "title": "行程核算入账 · BUS 20 公里",
+                "amount": 30,
+                "balanceAfter": 30,
+                "createdAt": "2026-11-24T08:41:59.836Z",
+                "refId": "T202611240021"
+              }
+            ],
+            "total": 2,
+            "page": 1,
+            "size": 50
+          }
+        },
+        {
+          "account": {
+            "balance": 30,
+            "totalEarned": 30,
+            "totalSpent": 0,
+            "tripCount": 1,
+            "totalReductionKg": 3.0000000000000004
+          },
+          "orders": {
+            "items": [
+              {
+                "orderId": "O202611240005",
+                "productId": "G05",
+                "productName": "减碳徽章套装",
+                "productIcon": "🏅",
+                "quantity": 1,
+                "unitPoints": 20,
+                "totalPoints": 20,
+                "status": "CANCELLED",
+                "createdAt": "2026-11-24T08:42:01.679Z",
+                "cancelReason": "independent cancel B"
+              }
+            ],
+            "total": 1,
+            "page": 1,
+            "size": 50
+          },
+          "flows": {
+            "items": [
+              {
+                "id": "F1795509722394",
+                "type": "REVERSE",
+                "title": "订单取消冲正 · 减碳徽章套装",
+                "amount": 20,
+                "balanceAfter": 30,
+                "createdAt": "2026-11-24T08:42:02.394Z",
+                "refId": "O202611240005"
+              },
+              {
+                "id": "F1795509721679",
+                "type": "SPEND",
+                "title": "兑换 · 减碳徽章套装 × 1",
+                "amount": -20,
+                "balanceAfter": 10,
+                "createdAt": "2026-11-24T08:42:01.679Z",
+                "refId": "O202611240005"
+              },
+              {
+                "id": "F1795509721183",
+                "type": "EARN",
+                "title": "行程核算入账 · BUS 20 公里",
+                "amount": 30,
+                "balanceAfter": 30,
+                "createdAt": "2026-11-24T08:42:01.183Z",
+                "refId": "T202611240022"
+              }
+            ],
+            "total": 3,
+            "page": 1,
+            "size": 50
+          }
+        }
+      ],
+      "product": {
+        "productId": "G05",
+        "name": "减碳徽章套装",
+        "icon": "🏅",
+        "points": 20,
+        "stock": 1,
+        "status": "ON"
+      }
+    },
+    "twice": {
+      "users": [
+        {
+          "account": {
+            "balance": 10,
+            "totalEarned": 30,
+            "totalSpent": 20,
+            "tripCount": 1,
+            "totalReductionKg": 3.0000000000000004
+          },
+          "orders": {
+            "items": [
+              {
+                "orderId": "O202611240004",
+                "productId": "G05",
+                "productName": "减碳徽章套装",
+                "productIcon": "🏅",
+                "quantity": 1,
+                "unitPoints": 20,
+                "totalPoints": 20,
+                "status": "CREATED",
+                "createdAt": "2026-11-24T08:42:00.285Z"
+              }
+            ],
+            "total": 1,
+            "page": 1,
+            "size": 50
+          },
+          "flows": {
+            "items": [
+              {
+                "id": "F1795509720286",
+                "type": "SPEND",
+                "title": "兑换 · 减碳徽章套装 × 1",
+                "amount": -20,
+                "balanceAfter": 10,
+                "createdAt": "2026-11-24T08:42:00.285Z",
+                "refId": "O202611240004"
+              },
+              {
+                "id": "F1795509719836",
+                "type": "EARN",
+                "title": "行程核算入账 · BUS 20 公里",
+                "amount": 30,
+                "balanceAfter": 30,
+                "createdAt": "2026-11-24T08:41:59.836Z",
+                "refId": "T202611240021"
+              }
+            ],
+            "total": 2,
+            "page": 1,
+            "size": 50
+          }
+        },
+        {
+          "account": {
+            "balance": 30,
+            "totalEarned": 30,
+            "totalSpent": 0,
+            "tripCount": 1,
+            "totalReductionKg": 3.0000000000000004
+          },
+          "orders": {
+            "items": [
+              {
+                "orderId": "O202611240005",
+                "productId": "G05",
+                "productName": "减碳徽章套装",
+                "productIcon": "🏅",
+                "quantity": 1,
+                "unitPoints": 20,
+                "totalPoints": 20,
+                "status": "CANCELLED",
+                "createdAt": "2026-11-24T08:42:01.679Z",
+                "cancelReason": "independent cancel B"
+              }
+            ],
+            "total": 1,
+            "page": 1,
+            "size": 50
+          },
+          "flows": {
+            "items": [
+              {
+                "id": "F1795509722394",
+                "type": "REVERSE",
+                "title": "订单取消冲正 · 减碳徽章套装",
+                "amount": 20,
+                "balanceAfter": 30,
+                "createdAt": "2026-11-24T08:42:02.394Z",
+                "refId": "O202611240005"
+              },
+              {
+                "id": "F1795509721679",
+                "type": "SPEND",
+                "title": "兑换 · 减碳徽章套装 × 1",
+                "amount": -20,
+                "balanceAfter": 10,
+                "createdAt": "2026-11-24T08:42:01.679Z",
+                "refId": "O202611240005"
+              },
+              {
+                "id": "F1795509721183",
+                "type": "EARN",
+                "title": "行程核算入账 · BUS 20 公里",
+                "amount": 30,
+                "balanceAfter": 30,
+                "createdAt": "2026-11-24T08:42:01.183Z",
+                "refId": "T202611240022"
+              }
+            ],
+            "total": 3,
+            "page": 1,
+            "size": 50
+          }
+        }
+      ],
+      "product": {
+        "productId": "G05",
+        "name": "减碳徽章套装",
+        "icon": "🏅",
+        "points": 20,
+        "stock": 1,
+        "status": "ON"
+      }
+    },
+    "fulfilled": {
+      "users": [
+        {
+          "account": {
+            "balance": 10,
+            "totalEarned": 30,
+            "totalSpent": 20,
+            "tripCount": 1,
+            "totalReductionKg": 3.0000000000000004
+          },
+          "orders": {
+            "items": [
+              {
+                "orderId": "O202611240004",
+                "productId": "G05",
+                "productName": "减碳徽章套装",
+                "productIcon": "🏅",
+                "quantity": 1,
+                "unitPoints": 20,
+                "totalPoints": 20,
+                "status": "FULFILLED",
+                "createdAt": "2026-11-24T08:42:00.285Z"
+              }
+            ],
+            "total": 1,
+            "page": 1,
+            "size": 50
+          },
+          "flows": {
+            "items": [
+              {
+                "id": "F1795509720286",
+                "type": "SPEND",
+                "title": "兑换 · 减碳徽章套装 × 1",
+                "amount": -20,
+                "balanceAfter": 10,
+                "createdAt": "2026-11-24T08:42:00.285Z",
+                "refId": "O202611240004"
+              },
+              {
+                "id": "F1795509719836",
+                "type": "EARN",
+                "title": "行程核算入账 · BUS 20 公里",
+                "amount": 30,
+                "balanceAfter": 30,
+                "createdAt": "2026-11-24T08:41:59.836Z",
+                "refId": "T202611240021"
+              }
+            ],
+            "total": 2,
+            "page": 1,
+            "size": 50
+          }
+        },
+        {
+          "account": {
+            "balance": 30,
+            "totalEarned": 30,
+            "totalSpent": 0,
+            "tripCount": 1,
+            "totalReductionKg": 3.0000000000000004
+          },
+          "orders": {
+            "items": [
+              {
+                "orderId": "O202611240005",
+                "productId": "G05",
+                "productName": "减碳徽章套装",
+                "productIcon": "🏅",
+                "quantity": 1,
+                "unitPoints": 20,
+                "totalPoints": 20,
+                "status": "CANCELLED",
+                "createdAt": "2026-11-24T08:42:01.679Z",
+                "cancelReason": "independent cancel B"
+              }
+            ],
+            "total": 1,
+            "page": 1,
+            "size": 50
+          },
+          "flows": {
+            "items": [
+              {
+                "id": "F1795509722394",
+                "type": "REVERSE",
+                "title": "订单取消冲正 · 减碳徽章套装",
+                "amount": 20,
+                "balanceAfter": 30,
+                "createdAt": "2026-11-24T08:42:02.394Z",
+                "refId": "O202611240005"
+              },
+              {
+                "id": "F1795509721679",
+                "type": "SPEND",
+                "title": "兑换 · 减碳徽章套装 × 1",
+                "amount": -20,
+                "balanceAfter": 10,
+                "createdAt": "2026-11-24T08:42:01.679Z",
+                "refId": "O202611240005"
+              },
+              {
+                "id": "F1795509721183",
+                "type": "EARN",
+                "title": "行程核算入账 · BUS 20 公里",
+                "amount": 30,
+                "balanceAfter": 30,
+                "createdAt": "2026-11-24T08:42:01.183Z",
+                "refId": "T202611240022"
+              }
+            ],
+            "total": 3,
+            "page": 1,
+            "size": 50
+          }
+        }
+      ],
+      "product": {
+        "productId": "G05",
+        "name": "减碳徽章套装",
+        "icon": "🏅",
+        "points": 20,
+        "stock": 1,
+        "status": "ON"
+      }
+    }
+  },
+  "migrated": {
+    "tripId": "T202611240023",
+    "orderId": "O202611240006",
+    "seq": {
+      "trip": 23,
+      "order": 6
+    }
+  },
+  "persisted": {
+    "tripId": "T202611240024",
+    "orderId": "O202611240007"
+  },
+  "guarded": {
+    "errors": [
+      50000,
+      50000
+    ],
+    "unchanged": true
+  }
+}

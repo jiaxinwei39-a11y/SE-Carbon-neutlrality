@@ -1,0 +1,1 @@
+import com.gts.common.TimeUtil; import com.gts.common.Api; public class TimeCheck {public static void main(String[]args){for(String s:new String[]{"2026-12-01","2026-12-01T00:00:00+08:00"}){try{System.out.println(s+" -> "+TimeUtil.parseIso(s));}catch(Api.BizException e){System.out.println(s+" -> code="+e.code+" "+e.getMessage());}}}}

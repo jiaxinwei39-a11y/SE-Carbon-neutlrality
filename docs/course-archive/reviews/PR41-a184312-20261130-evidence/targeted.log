@@ -1,0 +1,61 @@
+[
+  {
+    "name": "pure-date-rejected",
+    "ok": true,
+    "code": 40011
+  },
+  {
+    "name": "new-rule-applied-to-trip",
+    "ok": false,
+    "expected": {
+      "modeFactor": 0.04,
+      "pointsRatio": 20,
+      "awardedPoints": 32,
+      "version": "QA-LIVE"
+    },
+    "actual": {
+      "modeFactor": 0.05,
+      "pointsRatio": 10,
+      "awardedPoints": 15,
+      "version": "R-2026-11"
+    },
+    "rule": {
+      "ruleId": "R-202611301629-BUS",
+      "version": "QA-LIVE",
+      "mode": "BUS",
+      "baseFactor": 0.2,
+      "modeFactor": 0.04,
+      "pointsRatio": 20,
+      "effectiveFrom": "2026-11-30T16:29:47",
+      "status": "ACTIVE"
+    }
+  },
+  {
+    "name": "earlier-open-interval-rejected",
+    "ok": true,
+    "code": 40907
+  },
+  {
+    "name": "description-write-mapped",
+    "ok": true,
+    "body": {
+      "name": "QA",
+      "points": 20,
+      "stock": 2,
+      "description": "说明保留"
+    }
+  },
+  {
+    "name": "rule-full-time-preserved",
+    "ok": true,
+    "body": {
+      "mode": "BUS",
+      "baseFactor": 0.2,
+      "modeFactor": 0.04,
+      "pointsRatio": 20,
+      "effectiveFrom": "2026-12-31T12:00:00",
+      "version": "custom"
+    }
+  }
+]
+Targeted 4/5 passed

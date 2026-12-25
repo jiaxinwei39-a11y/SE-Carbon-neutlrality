@@ -1,0 +1,144 @@
+{
+  "run_at": "2026-12-05T14:37:16.329523+08:00",
+  "executor": "Codex辅助执行；不代记任何组员本人执行",
+  "jdk": "openjdk version \"25.0.1\" 2025-10-21",
+  "source_commit": "396b909c9fced8c57edc6279d2b8708eb77de41c",
+  "method_sha256": "2cfc75507229f099dc76abf1e58c9da6e7d731a510c273a7b0ce25cf0ddf825c",
+  "calc_block_sha256": "17336fc32b89d7fdf74dd7de43fc09be243c3dce36c3d0234fda80215376aee8",
+  "boundary": "按原样提取requireIntegral与TripService核算代码块，使用实际Api异常类；无Spring、无HTTP、无数据库，不能替代生产Bean集成测试。",
+  "cases": [
+    {
+      "id": "BP-01",
+      "status": "PASS",
+      "actual": "40041",
+      "input": "value=1.5, range=[1,100]",
+      "expected": "40041"
+    },
+    {
+      "id": "BP-02",
+      "status": "PASS",
+      "actual": "40041",
+      "input": "value=0, range=[1,100]",
+      "expected": "40041"
+    },
+    {
+      "id": "BP-03",
+      "status": "PASS",
+      "actual": "40041",
+      "input": "value=101, range=[1,100]",
+      "expected": "40041"
+    },
+    {
+      "id": "BP-04",
+      "status": "PASS",
+      "actual": "2",
+      "input": "value=2.0, range=[1,100]",
+      "expected": "2"
+    },
+    {
+      "id": "BP-05",
+      "status": "PASS",
+      "actual": "1",
+      "input": "value=1, range=[1,100]",
+      "expected": "1"
+    },
+    {
+      "id": "BP-06",
+      "status": "PASS",
+      "actual": "100",
+      "input": "value=100, range=[1,100]",
+      "expected": "100"
+    },
+    {
+      "id": "BP-07",
+      "status": "PASS",
+      "actual": "40041",
+      "input": "value=-1, range=[0,100]",
+      "expected": "40041"
+    },
+    {
+      "id": "BP-08",
+      "status": "PASS",
+      "actual": "0",
+      "input": "value=0, range=[0,100]",
+      "expected": "0"
+    },
+    {
+      "id": "CALC-01",
+      "status": "PASS",
+      "actual": "15",
+      "input": "distance=10, base=.2, mode=.05, ratio=10",
+      "expected": "15"
+    },
+    {
+      "id": "CALC-02",
+      "status": "PASS",
+      "actual": "17",
+      "input": "distance=10, base=.2, mode=.03, ratio=10",
+      "expected": "17"
+    },
+    {
+      "id": "CALC-03",
+      "status": "PASS",
+      "actual": "0",
+      "input": "distance=.333, base=.2, mode=.05, ratio=10",
+      "expected": "0"
+    },
+    {
+      "id": "CALC-04",
+      "status": "PASS",
+      "actual": "300",
+      "input": "distance=200, base=.2, mode=.05, ratio=10",
+      "expected": "300"
+    },
+    {
+      "id": "CALC-05",
+      "status": "PASS",
+      "actual": "0",
+      "input": "distance=5, base=.2, mode=.3, ratio=10",
+      "expected": "0"
+    },
+    {
+      "id": "CALC-06",
+      "status": "PASS",
+      "actual": "0",
+      "input": "distance=10, base=.2, mode=.2, ratio=10",
+      "expected": "0"
+    },
+    {
+      "id": "CALC-07",
+      "status": "PASS",
+      "actual": "20",
+      "input": "distance=10, base=.2, mode=0, ratio=10",
+      "expected": "20"
+    },
+    {
+      "id": "CALC-08",
+      "status": "PASS",
+      "actual": "0",
+      "input": "distance=10, base=.2, mode=.05, ratio=0",
+      "expected": "0"
+    },
+    {
+      "id": "CALC-09",
+      "status": "PASS",
+      "actual": "0",
+      "input": "distance=.999, base=1.100000, mode=.098999, ratio=1",
+      "expected": "0"
+    },
+    {
+      "id": "CALC-10",
+      "status": "PASS",
+      "actual": "3",
+      "input": "distance=2, base=.2, mode=.05, ratio=10",
+      "expected": "3"
+    },
+    {
+      "id": "CALC-11",
+      "status": "PASS",
+      "actual": "ArithmeticException",
+      "input": "distance=1, base=1000000000, mode=0, ratio=100000000000",
+      "expected": "OVERFLOW"
+    }
+  ]
+}

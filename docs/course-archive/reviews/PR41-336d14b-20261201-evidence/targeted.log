@@ -1,0 +1,395 @@
+[
+  {
+    "name": "before-activation-uses-old-rule",
+    "ok": true,
+    "detail": 15
+  },
+  {
+    "name": "new-rule-gives-32-and-snapshot",
+    "ok": true,
+    "detail": {
+      "points": 32,
+      "factor": 0.04,
+      "ratio": 20,
+      "version": "R-20261201"
+    }
+  },
+  {
+    "name": "account-increases-once-by32",
+    "ok": true,
+    "detail": {
+      "before": 857,
+      "after": 889
+    }
+  },
+  {
+    "name": "idempotent-new-rule-one-ledger",
+    "ok": true,
+    "detail": {
+      "trip": "T202612010022",
+      "balance": 889
+    }
+  },
+  {
+    "name": "future-rule-does-not-affect-current",
+    "ok": true,
+    "detail": 32
+  },
+  {
+    "name": "old-snapshot-unchanged",
+    "ok": true,
+    "detail": "R-20261201"
+  },
+  {
+    "name": "half-open-left-boundary",
+    "ok": true,
+    "detail": {
+      "before": 32,
+      "at": 57
+    }
+  },
+  {
+    "name": "no-rule40905-no-account-change",
+    "ok": true,
+    "detail": 40905
+  },
+  {
+    "name": "overlap40907-no-partial-rule-change",
+    "ok": true,
+    "detail": 40907
+  },
+  {
+    "name": "strict-floor-below-one",
+    "ok": true,
+    "detail": {
+      "input": {
+        "distance": 0.999,
+        "base": 1.1,
+        "mode": 0.098999,
+        "ratio": 1
+      },
+      "exactReduction": "0.999999999",
+      "expected": 0,
+      "actual": 0,
+      "reduction": 0.999999999
+    }
+  },
+  {
+    "name": "exact-integer-three-not-lost",
+    "ok": true,
+    "detail": 3
+  },
+  {
+    "name": "decimal-matrix-0",
+    "ok": true,
+    "detail": {
+      "distance": 1,
+      "base": 0.2,
+      "mode": 0.098999,
+      "ratio": 1,
+      "expected": 0,
+      "actual": 0
+    }
+  },
+  {
+    "name": "decimal-matrix-1",
+    "ok": true,
+    "detail": {
+      "distance": 8.919,
+      "base": 0.370003,
+      "mode": 0.100776,
+      "ratio": 32,
+      "expected": 76,
+      "actual": 76
+    }
+  },
+  {
+    "name": "decimal-matrix-2",
+    "ok": true,
+    "detail": {
+      "distance": 16.838,
+      "base": 0.540006,
+      "mode": 0.102553,
+      "ratio": 63,
+      "expected": 464,
+      "actual": 464
+    }
+  },
+  {
+    "name": "decimal-matrix-3",
+    "ok": true,
+    "detail": {
+      "distance": 24.757,
+      "base": 0.710009,
+      "mode": 0.10433,
+      "ratio": 94,
+      "expected": 1409,
+      "actual": 1409
+    }
+  },
+  {
+    "name": "decimal-matrix-4",
+    "ok": true,
+    "detail": {
+      "distance": 32.676,
+      "base": 0.880012,
+      "mode": 0.106107,
+      "ratio": 125,
+      "expected": 3161,
+      "actual": 3161
+    }
+  },
+  {
+    "name": "decimal-matrix-5",
+    "ok": true,
+    "detail": {
+      "distance": 40.595,
+      "base": 1.050015,
+      "mode": 0.107884,
+      "ratio": 156,
+      "expected": 5966,
+      "actual": 5966
+    }
+  },
+  {
+    "name": "decimal-matrix-6",
+    "ok": true,
+    "detail": {
+      "distance": 48.514,
+      "base": 0.2,
+      "mode": 0.109661,
+      "ratio": 187,
+      "expected": 819,
+      "actual": 819
+    }
+  },
+  {
+    "name": "decimal-matrix-7",
+    "ok": true,
+    "detail": {
+      "distance": 56.433,
+      "base": 0.370003,
+      "mode": 0.111438,
+      "ratio": 218,
+      "expected": 3180,
+      "actual": 3180
+    }
+  },
+  {
+    "name": "decimal-matrix-8",
+    "ok": true,
+    "detail": {
+      "distance": 64.352,
+      "base": 0.540006,
+      "mode": 0.113215,
+      "ratio": 249,
+      "expected": 6838,
+      "actual": 6838
+    }
+  },
+  {
+    "name": "decimal-matrix-9",
+    "ok": true,
+    "detail": {
+      "distance": 72.271,
+      "base": 0.710009,
+      "mode": 0.114992,
+      "ratio": 280,
+      "expected": 12040,
+      "actual": 12040
+    }
+  },
+  {
+    "name": "decimal-matrix-10",
+    "ok": true,
+    "detail": {
+      "distance": 80.19,
+      "base": 0.880012,
+      "mode": 0.116769,
+      "ratio": 311,
+      "expected": 19034,
+      "actual": 19034
+    }
+  },
+  {
+    "name": "decimal-matrix-11",
+    "ok": true,
+    "detail": {
+      "distance": 88.109,
+      "base": 1.050015,
+      "mode": 0.118546,
+      "ratio": 342,
+      "expected": 28068,
+      "actual": 28068
+    }
+  },
+  {
+    "name": "decimal-matrix-12",
+    "ok": true,
+    "detail": {
+      "distance": 96.028,
+      "base": 0.2,
+      "mode": 0.120323,
+      "ratio": 373,
+      "expected": 2853,
+      "actual": 2853
+    }
+  },
+  {
+    "name": "decimal-matrix-13",
+    "ok": true,
+    "detail": {
+      "distance": 103.947,
+      "base": 0.370003,
+      "mode": 0.1221,
+      "ratio": 404,
+      "expected": 10410,
+      "actual": 10410
+    }
+  },
+  {
+    "name": "decimal-matrix-14",
+    "ok": true,
+    "detail": {
+      "distance": 111.866,
+      "base": 0.540006,
+      "mode": 0.123877,
+      "ratio": 435,
+      "expected": 20249,
+      "actual": 20249
+    }
+  },
+  {
+    "name": "decimal-matrix-15",
+    "ok": true,
+    "detail": {
+      "distance": 119.785,
+      "base": 0.710009,
+      "mode": 0.125654,
+      "ratio": 466,
+      "expected": 32618,
+      "actual": 32618
+    }
+  },
+  {
+    "name": "decimal-matrix-16",
+    "ok": true,
+    "detail": {
+      "distance": 127.704,
+      "base": 0.880012,
+      "mode": 0.127431,
+      "ratio": 497,
+      "expected": 47765,
+      "actual": 47765
+    }
+  },
+  {
+    "name": "decimal-matrix-17",
+    "ok": true,
+    "detail": {
+      "distance": 135.623,
+      "base": 1.050015,
+      "mode": 0.129208,
+      "ratio": 528,
+      "expected": 65938,
+      "actual": 65938
+    }
+  },
+  {
+    "name": "decimal-matrix-18",
+    "ok": true,
+    "detail": {
+      "distance": 143.542,
+      "base": 0.2,
+      "mode": 0.130985,
+      "ratio": 559,
+      "expected": 5537,
+      "actual": 5537
+    }
+  },
+  {
+    "name": "decimal-matrix-19",
+    "ok": true,
+    "detail": {
+      "distance": 151.461,
+      "base": 0.370003,
+      "mode": 0.132762,
+      "ratio": 590,
+      "expected": 21200,
+      "actual": 21200
+    }
+  },
+  {
+    "name": "decimal-matrix-20",
+    "ok": true,
+    "detail": {
+      "distance": 159.38,
+      "base": 0.540006,
+      "mode": 0.134539,
+      "ratio": 621,
+      "expected": 40131,
+      "actual": 40131
+    }
+  },
+  {
+    "name": "decimal-matrix-21",
+    "ok": true,
+    "detail": {
+      "distance": 167.299,
+      "base": 0.710009,
+      "mode": 0.136316,
+      "ratio": 652,
+      "expected": 62577,
+      "actual": 62577
+    }
+  },
+  {
+    "name": "decimal-matrix-22",
+    "ok": true,
+    "detail": {
+      "distance": 175.218,
+      "base": 0.880012,
+      "mode": 0.138093,
+      "ratio": 683,
+      "expected": 88788,
+      "actual": 88788
+    }
+  },
+  {
+    "name": "decimal-matrix-23",
+    "ok": true,
+    "detail": {
+      "distance": 183.137,
+      "base": 1.050015,
+      "mode": 0.13987,
+      "ratio": 714,
+      "expected": 119010,
+      "actual": 119010
+    }
+  },
+  {
+    "name": "scientific-factor-1e-7",
+    "ok": true,
+    "detail": {
+      "expected": 0,
+      "actual": 0
+    }
+  },
+  {
+    "name": "scientific-factor-1e-9",
+    "ok": true,
+    "detail": {
+      "expected": 0,
+      "actual": 0
+    }
+  },
+  {
+    "name": "scientific-base-exact-integer",
+    "ok": true,
+    "detail": {
+      "expected": 1,
+      "actual": 1
+    }
+  }
+]
+Targeted 38/38 passed

@@ -1,0 +1,1 @@
+{"requestedFrom":"2026-11-17T00:51:12.953Z","finishedAt":"2026-11-17T00:51:20.299Z","response":{"code":0,"message":"ok","data":{"ruleId":"R-20261117085120284-343-BUS","version":"R-20261117085120284-343-BUS","mode":"BUS","baseFactor":0.2,"modeFactor":0.05,"pointsRatio":99,"effectiveFrom":"2026-11-17T00:51:12.953Z","status":"ACTIVE"}}}

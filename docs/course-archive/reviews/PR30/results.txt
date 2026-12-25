@@ -1,0 +1,8 @@
+SAME KEY LAST STOCK [{"code":0,"message":"ok","data":{"orderId":"RO202611170838190872772","productId":"P001","productName":"共享单车 7 天卡","productIcon":"🚲","quantity":1,"unitPoints":1,"totalPoints":1,"status":"CREATED","createdAt":"2026-11-17T00:38:19.091Z","cancelReason":null}},{"code":40901,"message":"库存不足，请减少兑换数量","data":null}]
+BACKDATED RULE {"code":0,"message":"ok","data":{"ruleId":"R-20261117083819-BUS","version":"R-20261117083819-BUS","mode":"BUS","baseFactor":0.2,"modeFactor":0.05,"pointsRatio":99,"effectiveFrom":"2026-11-01T00:00:00.000Z","status":"ACTIVE"}}
+rule_id	effective_from	effective_to	points_ratio
+R-2026-11-BUS	2026-01-01 00:00:00.000	2026-11-01 08:00:00.000	10.000000000
+R-20261117083819-BUS	2026-11-01 08:00:00.000	NULL	99.000000000
+orders
+1
+

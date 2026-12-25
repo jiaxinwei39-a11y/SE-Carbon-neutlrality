@@ -1,0 +1,145 @@
+{
+  "id": 1,
+  "result": {
+    "result": {
+      "type": "object",
+      "value": {
+        "created": [
+          {
+            "userId": "U0DTET7HY",
+            "tripId": "T202611230001",
+            "orderId": "O202611230001"
+          },
+          {
+            "userId": "UWVH34G74",
+            "tripId": "T202611230001",
+            "orderId": "O202611230001"
+          }
+        ],
+        "adminList": {
+          "items": [
+            {
+              "orderId": "O202611230001",
+              "productId": "G05",
+              "productName": "减碳徽章套装",
+              "productIcon": "🏅",
+              "quantity": 1,
+              "unitPoints": 1,
+              "totalPoints": 1,
+              "status": "CREATED",
+              "createdAt": "2026-11-23T07:15:53.919Z"
+            },
+            {
+              "orderId": "O202611230001",
+              "productId": "G05",
+              "productName": "减碳徽章套装",
+              "productIcon": "🏅",
+              "quantity": 1,
+              "unitPoints": 1,
+              "totalPoints": 1,
+              "status": "CANCELLED",
+              "createdAt": "2026-11-23T07:15:52.866Z",
+              "cancelReason": "cancel second user order"
+            },
+            {
+              "orderId": "O202611080001",
+              "productId": "G02",
+              "productName": "咖啡券（中杯）",
+              "productIcon": "☕",
+              "quantity": 1,
+              "unitPoints": 300,
+              "totalPoints": 300,
+              "status": "FULFILLED",
+              "createdAt": "2026-11-12T02:05:00.000Z"
+            },
+            {
+              "orderId": "O202611050002",
+              "productId": "G06",
+              "productName": "共享单车月卡",
+              "productIcon": "🚲",
+              "quantity": 1,
+              "unitPoints": 1200,
+              "totalPoints": 1200,
+              "status": "CANCELLED",
+              "createdAt": "2026-11-07T01:40:00.000Z",
+              "cancelReason": "暂无库存，无法发放"
+            },
+            {
+              "orderId": "O202611020003",
+              "productId": "G01",
+              "productName": "定制环保帆布袋",
+              "productIcon": "👜",
+              "quantity": 1,
+              "unitPoints": 600,
+              "totalPoints": 600,
+              "status": "CREATED",
+              "createdAt": "2026-11-03T06:20:00.000Z"
+            }
+          ],
+          "total": 5,
+          "page": 1,
+          "size": 10
+        },
+        "after": [
+          {
+            "userId": "U0DTET7HY",
+            "account": {
+              "balance": 15,
+              "totalEarned": 15,
+              "totalSpent": 0,
+              "tripCount": 1,
+              "totalReductionKg": 1.5000000000000002
+            },
+            "orders": {
+              "items": [
+                {
+                  "orderId": "O202611230001",
+                  "productId": "G05",
+                  "productName": "减碳徽章套装",
+                  "productIcon": "🏅",
+                  "quantity": 1,
+                  "unitPoints": 1,
+                  "totalPoints": 1,
+                  "status": "CANCELLED",
+                  "createdAt": "2026-11-23T07:15:52.866Z",
+                  "cancelReason": "cancel second user order"
+                }
+              ],
+              "total": 1,
+              "page": 1,
+              "size": 10
+            }
+          },
+          {
+            "userId": "UWVH34G74",
+            "account": {
+              "balance": 14,
+              "totalEarned": 15,
+              "totalSpent": 1,
+              "tripCount": 1,
+              "totalReductionKg": 1.5000000000000002
+            },
+            "orders": {
+              "items": [
+                {
+                  "orderId": "O202611230001",
+                  "productId": "G05",
+                  "productName": "减碳徽章套装",
+                  "productIcon": "🏅",
+                  "quantity": 1,
+                  "unitPoints": 1,
+                  "totalPoints": 1,
+                  "status": "CREATED",
+                  "createdAt": "2026-11-23T07:15:53.919Z"
+                }
+              ],
+              "total": 1,
+              "page": 1,
+              "size": 10
+            }
+          }
+        ]
+      }
+    }
+  }
+}

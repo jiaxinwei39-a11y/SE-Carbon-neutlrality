@@ -1,0 +1,81 @@
+{
+  "head": "0725d7e9082ebcdf16a4f8eab6605aaee179a34a",
+  "harness": "Exact TS module, isolated storage and advanced clock; decimal expected value via BigInt",
+  "results": [
+    {
+      "name": "before-activation-uses-old-rule",
+      "ok": true,
+      "detail": 15
+    },
+    {
+      "name": "new-rule-gives-32-and-snapshot",
+      "ok": true,
+      "detail": {
+        "points": 32,
+        "factor": 0.04,
+        "ratio": 20,
+        "version": "R-20261130"
+      }
+    },
+    {
+      "name": "account-increases-once-by32",
+      "ok": true,
+      "detail": {
+        "before": 857,
+        "after": 889
+      }
+    },
+    {
+      "name": "idempotent-new-rule-one-ledger",
+      "ok": true,
+      "detail": {
+        "trip": "T202611300022",
+        "balance": 889
+      }
+    },
+    {
+      "name": "future-rule-does-not-affect-current",
+      "ok": true,
+      "detail": 32
+    },
+    {
+      "name": "old-snapshot-unchanged",
+      "ok": true,
+      "detail": "R-20261130"
+    },
+    {
+      "name": "half-open-left-boundary",
+      "ok": true,
+      "detail": {
+        "before": 32,
+        "at": 57
+      }
+    },
+    {
+      "name": "no-rule40905-no-account-change",
+      "ok": true,
+      "detail": 40905
+    },
+    {
+      "name": "overlap40907-no-partial-rule-change",
+      "ok": true,
+      "detail": 40907
+    },
+    {
+      "name": "strict-floor-below-one",
+      "ok": false,
+      "detail": {
+        "input": {
+          "distance": 0.999,
+          "base": 1.1,
+          "mode": 0.098999,
+          "ratio": 1
+        },
+        "exactReduction": "0.999999999",
+        "expected": 0,
+        "actual": 1,
+        "reduction": 0.999999999
+      }
+    }
+  ]
+}
