@@ -1,6 +1,6 @@
 # 归档文件校验清单
 
-每行的 SHA-256 对应链接指向的归档文件。路径按资料来源组织；仓库已存在的文件通过固定提交链接复用。
+SHA-256 按链接所指 GitHub 原始文件字节计算。Windows 下载后如自动转换换行符，校验时请以原始文件为准。路径按资料来源组织；仓库已存在的文件通过固定提交链接复用。
 
 | 资料路径 | 保存方式 | SHA-256 |
 | --- | --- | --- |
@@ -64,7 +64,7 @@
 | [reviews/PR40-41-20261130-evidence/targeted.mjs](./reviews/PR40-41-20261130-evidence/targeted.mjs) | 脱敏副本 | `f1dba0f2d2d7104f82a5a3cf573c525bc2be8eeb0df7b6b5b67a00bf013dba0b` |
 | [reviews/PR40-41-20261130-evidence/time-parser-repro/TimeCheck.java](./reviews/PR40-41-20261130-evidence/time-parser-repro/TimeCheck.java) | 原件 | `fa228ddedc888013baea86e89b3830d0186d384e3f77e64abdfa307bd5862130` |
 | [reviews/PR40-41-20261130-evidence/time-parser-repro/com/gts/common/Api.java](./reviews/PR40-41-20261130-evidence/time-parser-repro/com/gts/common/Api.java) | 原件 | `36b96e6c93f9f1bf81567c58d6b93619e48ff7dc26fb8bf418c32c4b2022a578` |
-| [reviews/PR40-41-20261130-evidence/time-parser-repro/com/gts/common/TimeUtil.java](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/gts-backend/src/main/java/com/gts/common/TimeUtil.java) | 仅换行不同 | `15a58ee505c003898dd378952653721992b5bb18badda6db6b58b397faab861f` |
+| [reviews/PR40-41-20261130-evidence/time-parser-repro/com/gts/common/TimeUtil.java](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/gts-backend/src/main/java/com/gts/common/TimeUtil.java) | 仅换行不同 | `0c4bed6a52b94974b514f387331ee915e9cc3f6e7060123d75072da33a0d168f` |
 | [reviews/PR40-41-20261130-evidence/typecheck.log](./reviews/PR40-41-20261130-evidence/typecheck.log) | 原件 | `fd5d795437f1bc9301facbd08006d67b09a758f6f183e325a58b2c83706ed74d` |
 | [reviews/PR40-41-20261130-evidence/verified-files.json](./reviews/PR40-41-20261130-evidence/verified-files.json) | 原件 | `5e0b3a0c40fb0e70010aef2444e7829592a995224c7c1ac2222aeb1e4af1a924` |
 | [reviews/PR41-0725d7e-20261130-evidence/author-smoke-admin-1640.txt](./reviews/PR41-0725d7e-20261130-evidence/author-smoke-admin-1640.txt) | 原件 | `3c83439fdd4f2e5ea18fa2e2287212b2d6bf6128be02e178c0ad27f3d25b1444` |
@@ -103,8 +103,8 @@
 | [reviews/backend/migration-results.txt](./reviews/backend/migration-results.txt) | 原件 | `b0f2857da40e34ab15e61d936b87fc066895f8edd67ecc576a90b8f9d42616cd` |
 | [reviews/backend/独立实测报告.md](./reviews/backend/%E7%8B%AC%E7%AB%8B%E5%AE%9E%E6%B5%8B%E6%8A%A5%E5%91%8A.md) | 原件 | `8b74ddeab06b6b3646f4b09d3e3a64848836806286a8ce9a82a6c9d58eb90341` |
 | [ui/绿色出行积分系统UI页面跳转与交互设计说明.docx](./ui/%E7%BB%BF%E8%89%B2%E5%87%BA%E8%A1%8C%E7%A7%AF%E5%88%86%E7%B3%BB%E7%BB%9FUI%E9%A1%B5%E9%9D%A2%E8%B7%B3%E8%BD%AC%E4%B8%8E%E4%BA%A4%E4%BA%92%E8%AE%BE%E8%AE%A1%E8%AF%B4%E6%98%8E.docx) | 去除作者属性 | `d2f34a4c37621d842e8416f85234a994c9f00f205c16f801f5ec51d4dfe2ab87` |
-| [uml/course/gts-database.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/02-design/uml/gts-database.mdj) | 已有文件 | `e5a4d88c2b36ac58e00549e8f79ed339ea5e6861dc949b9940b971fc5e2ed1da` |
-| [uml/course/gts-design.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/02-design/uml/gts-design.mdj) | 已有文件 | `59f6d478f085d857b6c46a7e64ea0da991fc7e8b63971cc2c70b45f2c70a4217` |
+| [uml/course/gts-database.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/02-design/uml/gts-database.mdj) | 已有文件 | `ad3b15516482850cc5b81e6c4f028df55b312ebdb1c831be118ac4a01b0cbf73` |
+| [uml/course/gts-design.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/02-design/uml/gts-design.mdj) | 已有文件 | `b7a6f085a556f5c028eb544b2c683d4c2a79aecfc08f988a272ccf97ddf6f611` |
 | [uml/course/previews/ACT-04.jpg](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/02-design/uml/previews/ACT-04.jpg) | 已有文件 | `be9253b6b746d477d976644fc4388685b51e208a463decad7bb032e0539ffc98` |
 | [uml/course/previews/ACT-10.jpg](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/02-design/uml/previews/ACT-10.jpg) | 已有文件 | `4255836beaab8917fa755b223b719020e702fd25965dfc9de812366670e0716c` |
 | [uml/course/previews/ACT-13.jpg](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/02-design/uml/previews/ACT-13.jpg) | 已有文件 | `25ab5a90634fba01b008c2db798d6bbf9e08abd53252b074478e9c2783b92ade` |
@@ -153,13 +153,13 @@
 | [uml/course/previews/账户与权限模块用例图.jpg](./uml/course/previews/%E8%B4%A6%E6%88%B7%E4%B8%8E%E6%9D%83%E9%99%90%E6%A8%A1%E5%9D%97%E7%94%A8%E4%BE%8B%E5%9B%BE.jpg) | 原件 | `3eec857403023942bf96289fa78957f619ee1afbbdebab907e98c9e6fc397ec4` |
 | [uml/course/previews/运营统计与对账用例图.jpg](./uml/course/previews/%E8%BF%90%E8%90%A5%E7%BB%9F%E8%AE%A1%E4%B8%8E%E5%AF%B9%E8%B4%A6%E7%94%A8%E4%BE%8B%E5%9B%BE.jpg) | 原件 | `ce8af225f648a656f888dc06b09245606b5feddf86b77e8e6bab4a1d785c969e` |
 | [uml/course/previews/领域模型类图.jpg](./uml/course/previews/%E9%A2%86%E5%9F%9F%E6%A8%A1%E5%9E%8B%E7%B1%BB%E5%9B%BE.jpg) | 原件 | `76b1b43b53f64eb46b086aa9f7c56dc688ddc4d14f27db6f595c568042ebe88c` |
-| [uml/course/requirements/account-use-cases.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/account-use-cases.mdj) | 已有文件 | `32bc3214d2566e132db3371f97576767f044f8f5fcb5963fd4c8ca7a2fce51b0` |
-| [uml/course/requirements/domain-model.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/domain-model.mdj) | 已有文件 | `15439d4617b445943fabda2a87449c1c11ebfc17fe38ab654631d7872502cc61` |
-| [uml/course/requirements/lab1-all-models.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/lab1-all-models.mdj) | 已有文件 | `78168d9fd7e2f0e97d95f950d4e7866153ae4faf1fef86eaf4098814a38d16e7` |
-| [uml/course/requirements/mall-use-cases.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/mall-use-cases.mdj) | 已有文件 | `c04d588399c462672ca162a3bb199d249207e362e24ffd63c43e9d6801e7ceb9` |
-| [uml/course/requirements/operations-use-cases.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/operations-use-cases.mdj) | 已有文件 | `5ec16c1638ff2bdb98c99fe36906fcebdbd3330283ddaf4db3e48d124fc584d2` |
-| [uml/course/requirements/points-use-cases.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/points-use-cases.mdj) | 已有文件 | `96d0763dccc7d52b7203016678e0b91b201583bdfb5d8406da4ec2de4cf39321` |
-| [uml/course/requirements/trip-use-cases.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/trip-use-cases.mdj) | 已有文件 | `898823e00276085f1cda1186005377ace5f912dbce6c967ce5e49b03cecd8853` |
+| [uml/course/requirements/account-use-cases.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/account-use-cases.mdj) | 已有文件 | `3d3ef59ee81e0156dc9351b8157a90e18c6d26faab7f5bd2b05a37bf5c2de400` |
+| [uml/course/requirements/domain-model.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/domain-model.mdj) | 已有文件 | `2873c80a75e9f556c7763499f9bdf680e37a5ca2d303f6c795080a84ea6469d3` |
+| [uml/course/requirements/lab1-all-models.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/lab1-all-models.mdj) | 已有文件 | `a880ba4aa9b6713ecbd63d3228c457b9cf8ad77089aaf1ffb82860908b16b29c` |
+| [uml/course/requirements/mall-use-cases.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/mall-use-cases.mdj) | 已有文件 | `25e2ad1f58e91dac135f3c3efc996f09123dc9e52c9f134ab6e45f5a34775a17` |
+| [uml/course/requirements/operations-use-cases.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/operations-use-cases.mdj) | 已有文件 | `7a76d1f802efd5b5a13140fbceb5f38005513330dc9fc33d069786f3aee060e8` |
+| [uml/course/requirements/points-use-cases.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/points-use-cases.mdj) | 已有文件 | `6745b220ab2f6d0ce04972ef4051c8d4c94e5deb7b4f78226e3ef06bf3814208` |
+| [uml/course/requirements/trip-use-cases.mdj](https://github.com/jiaxinwei39-a11y/SE-Carbon-neutlrality/blob/05cda1c5dd28252bd33efb7e2c6ce9098f732f32/docs/01-requirements/diagrams/trip-use-cases.mdj) | 已有文件 | `2bcf7bc33cf454c64634e5156fc636ee6f8f99dc68c3bbc8c939524cb19cd927` |
 | [uml/early/README.md](./uml/early/README.md) | 原件 | `90a19d6c23d9d84b66b9eef94c729be35aedac72c8a77e6dba2dc282f3070891` |
 | [uml/early/gts-design.mdj](./uml/early/gts-design.mdj) | 原件 | `a24788dc1f60fb4bd53b5dee30664497d1a2e66a54c76ca04406ea6b5d19824c` |
 | [uml/early/previews/包图.jpg](./uml/early/previews/%E5%8C%85%E5%9B%BE.jpg) | 原件 | `fb2c7fe70b421bc681a31e3f628f5f93e75879a06d7bcabecd05fab64d0a03fa` |
